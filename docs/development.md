@@ -146,11 +146,20 @@ cancelled rather than failed, which reddens a run for something the build did no
 the machine the package is developed on, and `mix hex.build` → `Mix.install` is how a release is
 verified there.
 
-`mujoco-main.yml` runs once a week against upstream `main` and is information, not a gate: it
-builds MuJoCo from source at `heads/main`, regenerates the bindings from its headers, and steps a
-model, so a pin that can no longer be moved is known before somebody tries to move it. The three
-answers — the generator reads the headers, the NIF builds, a model steps — are a table in the run
-summary and warnings in the log. The job is red only when it could not ask at all.
+### The `mujoco main` probe
+
+`mujoco-main.yml` asks, weekly, whether upstream `main` still goes through the generator. It is
+not a gate and not a release check: it is the earliest place our parser meets an API it was not
+written against. A pinned build only sees the headers it was generated from, so a renamed field, a
+reworked struct or an unfamiliar enum becomes a failure at the next bump; the probe buys that
+warning a week at a time. Its three answers — the generator reads `main`'s headers, the NIF builds
+from its output, a model steps — are a table in the run summary, a `::notice::` when yes and a
+`::warning::` when no. Red means the question could not be asked: the source could not be fetched
+or built, or the prepared directory was not `main`.
+
+Reproduce a warning with `EX_MUJOCO_SOURCE_REF=<ref> mix ex_mujoco.gen`. The log names the field
+or function, and the work is a `c_src/manifest.exs` entry or the hand-written core. Adopting a
+release is that same regeneration once `mujoco.version` and its checksums have moved.
 
 ## Docs
 
