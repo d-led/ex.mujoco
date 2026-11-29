@@ -9,8 +9,8 @@ the answer to all three.
 
 ```
 <MUJOCO_DIR>/include/mujoco/*.h          the headers every binding is generated from
-<MUJOCO_DIR>/lib/libmujoco.so.4.0.1     linux             (and the libmujoco.so link)
-<MUJOCO_DIR>/lib/libmujoco.4.0.1.dylib  macOS source build
+<MUJOCO_DIR>/lib/libmujoco.so.<version>  linux             (and the libmujoco.so link)
+<MUJOCO_DIR>/lib/libmujoco.<version>.dylib  macOS source build
 <MUJOCO_DIR>/framework/Versions/A/…     macOS release (mujoco.framework)
 <MUJOCO_DIR>/lib/mujoco.lib             windows           (import library)
 <MUJOCO_DIR>/bin/mujoco.dll             windows           (the runtime DLL)
@@ -31,10 +31,9 @@ inside your directory is written to. Use it for Conan, vcpkg, a system package, 
 your own, or an air-gapped CI. If the directory does not hold a MuJoCo, the build stops and
 says what it wanted to find.
 
-Neither Conan Center nor vcpkg ships current MuJoCo — at the time of writing they are 3.14
-and 3.10 against upstream's 4.0.1, and both patch the tree to externalise vendored
-dependencies, so neither is an upstream build. That is why they are an escape hatch here and
-not a default.
+Neither Conan Center nor vcpkg ships the release `mujoco.version` names — both lag it — and
+both patch the tree to externalise vendored dependencies, so neither is an upstream build.
+That is why they are an escape hatch here and not a default.
 
 ### 2. `EX_MUJOCO_SOURCE_DIR` — a checkout
 
@@ -45,7 +44,7 @@ have a clone you trust. It is built with CMake like the next case.
 
 ```console
 $ EX_MUJOCO_SOURCE_REF=main mix compile
-$ EX_MUJOCO_SOURCE_REF=4.0.2 mix compile
+$ EX_MUJOCO_SOURCE_REF=<a tag or a commit> mix compile
 ```
 
 This is how to bind a MuJoCo that this package does not pin. The source archive comes from
@@ -70,7 +69,7 @@ A source build needs CMake on `PATH`. Nothing else beyond the C++ compiler the N
 
 ```console
 $ mix compile
-ex_mujoco: Fetching MuJoCo 4.0.1 for darwin-universal
+ex_mujoco: Fetching MuJoCo <version> for darwin-universal
 ```
 
 The official artifact for the host, verified against the `.sha256` MuJoCo publishes beside it:
@@ -91,7 +90,7 @@ The download goes to `<project>/_build/mujoco/<version>-<platform>-<arch>/`; set
 
 ## What a release is built against
 
-`mujoco.version` is the single statement of the pin — `4.0.1` at the time of writing. A release
+`mujoco.version` is the single statement of the pin. A release
 is built from the official artifact of exactly that version, and `scripts/prepare_mujoco.exs`
 checks the checksum published beside the artifact before it unpacks it. The four ways to fill a
 `MUJOCO_DIR` above exist for development; the release workflow refuses three of them:
@@ -113,15 +112,15 @@ source that was compiled by somebody else, with somebody else's compiler flags. 
 directory records which it was, in `.provider`:
 
 ```console
-$ cat _build/mujoco/4.0.1-darwin-arm64/.provider
-version=4.0.1
-header_version=4000001
+$ cat _build/mujoco/<version>-darwin-arm64/.provider
+version=<version>
+header_version=<as MuJoCo numbers it>
 platform=darwin
 arch=arm64
-provider=release=4.0.1
-artifact=mujoco-4.0.1-macos-universal2.dmg
-artifact_sha256=2616bb30cf48e5603e09f42ef7898e1302c2f99cdaaea650714f0fcfa3b57722
-prepared_at=2026-11-14T13:51:46.040794Z
+provider=release=<version>
+artifact=mujoco-<version>-macos-universal2.dmg
+artifact_sha256=<the checksum published beside that artifact>
+prepared_at=<when it was prepared>
 ```
 
 At run time `ExMujoco.mujoco_version/0` answers the pin (compiled in from `mujoco.version`, so
@@ -131,10 +130,10 @@ it answers inside a dependency), `ExMujoco.version/0` what the linked library sa
 `EX_MUJOCO_SOURCE_REF=main mix compile` is how to work against the latest upstream without
 waiting for a pin. It fetches `heads/main`, builds it with CMake, and names the prepared
 directory after the ref, so a made-up-version build cannot be mistaken for the release one.
-Nothing is checksummed in that mode — it is a development path — and the pin still says `4.0.1`,
-so `mix ex_mujoco.gen --check` reports the bindings as stale as soon as upstream renames
-anything, and "is the version the pin names" in the suite fails while the library is the new
-one. Both are the point of running them: a build against `main` is not a release and should not
+Nothing is checksummed in that mode — it is a development path — and the pin still names a
+release, so `mix ex_mujoco.gen --check` reports the bindings as stale as soon as upstream
+renames anything, and "is the version the pin names" in the suite fails while the library is
+the new one. Both are the point of running them: a build against `main` is not a release and should not
 look like one. The `mujoco main` workflow does that build once a week and steps a model, so a pin
 that can no longer be moved is known before somebody tries to move it.
 
@@ -143,10 +142,10 @@ that can no longer be moved is known before somebody tries to move it.
 The NIF records the library's own name as the thing to load, so the copy in `priv/` has to sit
 where the loader will look:
 
-- **Linux** — `priv/libmujoco.so.4.0.1`, found through `-Wl,-rpath,'$ORIGIN'`: the NIF's own
+- **Linux** — `priv/libmujoco.so.<version>`, found through `-Wl,-rpath,'$ORIGIN'`: the NIF's own
   directory.
 - **macOS** — the release dylib's install name is
-  `@rpath/mujoco.framework/Versions/A/libmujoco.4.0.1.dylib` and it is code-signed. Rewriting
+  `@rpath/mujoco.framework/Versions/A/libmujoco.<version>.dylib` and it is code-signed. Rewriting
   the id of a signed dylib is what makes it refuse to load on Apple Silicon, so the path is
   kept: the file is copied to `priv/mujoco.framework/Versions/A/`, and `@loader_path` supplies
   the `@rpath`. A source build names itself `@rpath/libmujoco.<v>.dylib` and sits directly in
@@ -186,8 +185,8 @@ Two things, both of them the loader's rules rather than MuJoCo's:
 compared on first use, and a mismatch raises rather than stepping a different physics:
 
 ```
-ex_mujoco: the MuJoCo library in priv/ is 4.0.0 (4000000), and the headers the NIF was
-generated from are 4.0.1 (4000001).
+ex_mujoco: the MuJoCo library in priv/ is <version it is> (<number>), and the headers the NIF
+was generated from are <version it was> (<number>).
 ```
 
 It is asked on first use rather than at load because `:erlang.load_nif` happens inside the NIF

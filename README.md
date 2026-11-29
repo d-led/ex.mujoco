@@ -41,9 +41,11 @@ platform, checked against the checksum published beside it, in about ten seconds
 
 ```console
 $ mix compile
-ex_mujoco: Fetching MuJoCo 4.0.1 for darwin-universal
-ex_mujoco: MuJoCo 4.0.1 is in _build/mujoco/4.0.1-darwin-arm64
+ex_mujoco: Fetching MuJoCo <version> for darwin-universal
+ex_mujoco: MuJoCo <version> is in _build/mujoco/<version>-darwin-arm64
 ```
+
+`<version>` here and below is whatever `mujoco.version` says: it moves when the pin moves.
 
 Four ways to point it at a MuJoCo, in the order they are tried:
 
@@ -59,13 +61,15 @@ checksum is checked before it is unpacked, and the release workflow refuses to b
 against anything else. The three overrides above are the development paths — `main` included —
 and `mix ex_mujoco.gen --check` tells you when they have moved past the committed bindings.
 
+Upstream `main` is checked once a week, not followed: the `mujoco main` workflow regenerates the
+bindings from its headers and reports whether they build and step, so an upstream change is
+known as a warning in that run rather than as a surprise at the next release.
+[`docs/development.md`](https://hexdocs.pm/ex_mujoco/development.html) says what that run is for.
+
 ```elixir
 iex> ExMujoco.mujoco_version()   # the pin, as MuJoCo spells it
-"4.0.1"
 iex> ExMujoco.version()          # what the linked library answers
-4000001
 iex> ExMujoco.header_version()   # what the bindings were generated from
-4000001
 ```
 
 All three agree, or the NIF does not load — two versions of one physics is not a difference of
@@ -173,7 +177,7 @@ That table is the shape of the documentation, on purpose: **this page is for usi
 package** — install, the pin, usage, and where each other question is answered — and everything
 about building it, planning it or working on it is a guide beside it. The API reference is
 grouped the same way, so `Physics` is the curated surface, `The C API` is MuJoCo's own
-functions, `Types` is the enums (eighty-odd tiny modules, in one group rather than loose in the
+functions, `Types` is the enums (one tiny module each, in one group rather than loose in the
 list), and the generator's modules sit at the end under `Generating the bindings` where a caller
 never has to scroll past them.
 

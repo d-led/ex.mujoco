@@ -169,9 +169,9 @@ documentation is part of a release rather than something added afterwards.
 - The front page is `README.md`, and it is written for a caller: install, the pin, usage, where
   to look. Anything about working on the package belongs here, not there.
 - `mix.exs` groups the modules with patterns: `Types` is a regular expression over
-  `ExMujoco.Types.*` against the module name, because the alternative is eighty module names in
-  a list. `Physics`, `The C API` and `Errors` are short lists; `Generating the bindings` is the
-  other pattern, so the generator's modules do not sit among the API.
+  `ExMujoco.Types.*` against the module name, because the alternative is every generated
+  module name in a list. `Physics`, `The C API` and `Errors` are short lists; `Generating the
+  bindings` is the other pattern, so the generator's modules do not sit among the API.
 - Prose names an internal module by what it does ("the NIF's load hook") or by its file
   (`priv/ex_mujoco_preload.dll`). A backticked `` `ExMujoco.Native` `` in a rendered document is
   an ex_doc warning, because that module is hidden on purpose — and warnings in a docs build are
