@@ -55,7 +55,7 @@ jobs:
             deps
             _build
             priv
-          key: lint-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock') }}
+          key: lint-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock', 'mujoco.version') }}
           restore-keys: lint-${{ runner.os }}-
       - run: mix deps.get
       # The headers are needed before anything compiles: the NIF includes them.
@@ -104,7 +104,12 @@ jobs:
             deps
             _build
             priv
-          key: test-${{ matrix.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock') }}
+          # `mujoco.version` is part of the key, not only `mix.lock`: `_build`
+          # carries a NIF compiled against that pin's headers and `priv` its
+          # library, so a bump that kept the old cache restored the two halves of
+          # two MuJoCos — the suite then failed with "the library in priv/ is
+          # 4.0.1 and the headers the NIF was generated from are 3.13.0".
+          key: test-${{ matrix.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock', 'mujoco.version') }}
           restore-keys: test-${{ matrix.os }}-
       # A cache that already holds a MuJoCo means the download and the unpack
       # never run — which is how a Linux release download stayed broken for
@@ -235,7 +240,7 @@ jobs:
             deps
             _build
             priv
-          key: gen-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock') }}
+          key: gen-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock', 'mujoco.version') }}
           restore-keys: gen-${{ runner.os }}-
       - run: mix deps.get
       - run: mix compile
@@ -257,7 +262,7 @@ jobs:
             _build
             priv
             priv/plts
-          key: types-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock') }}
+          key: types-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock', 'mujoco.version') }}
           restore-keys: types-${{ runner.os }}-
       - run: mix deps.get
       - run: mix compile

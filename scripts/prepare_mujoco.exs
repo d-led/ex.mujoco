@@ -535,9 +535,13 @@ defmodule PrepareMujoco do
     match?({:ok, %File.Stat{type: :symlink}}, File.lstat(path))
   end
 
+  # Always, not "only when it is not there yet": `priv/` is what the NIF loads at
+  # run time, and a copy left behind by an earlier MuJoCo is a different physics.
+  # One was left behind — a pin bump restored `priv/mujoco.dll` from a CI cache,
+  # the NIF was rebuilt against the new headers, and the loader refused the pair.
   defp copy!(from, to) do
     File.mkdir_p!(Path.dirname(to))
-    unless File.exists?(to), do: File.cp!(from, to)
+    File.cp!(from, to)
   end
 
   defp copy_tree!(from, to) do
