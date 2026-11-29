@@ -1,16 +1,25 @@
 name: mujoco main
 
-# MuJoCo moves; this package pins one release on purpose. This asks, once a day,
+# MuJoCo moves; this package pins one release on purpose. This asks, once a week,
 # whether the pin could still be moved: the latest `main` builds and steps a model
 # against these bindings.
 #
 # It is information, not a gate. A push is judged by `ci`; a red result here means
 # "adopting the next MuJoCo needs work", not "main is broken", so it runs on a
 # schedule and by hand, never on a push.
+#
+# What a red looks like: the bindings are generated from the pin's headers, so the
+# first field or function upstream renames stops the C++ build with "has no member
+# named ...". Mix then ends with its generic "install gcc and make / erlang-dev"
+# hint — nothing here is missing, and that hint names nothing this job lacks. The
+# next step is to regenerate the bindings against `main`'s headers, fix what the
+# hand-written core still calls, and re-run this job.
 
 on:
   schedule:
-    - cron: "17 5 * * *"
+    # A week of upstream changes is a different question from a day's, and neither
+    # answer is a gate.
+    - cron: "17 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -36,7 +45,18 @@ jobs:
           otp-version: ${{ env.OTP_VERSION }}
       - run: mix deps.get
       - name: Build against the latest MuJoCo
-        run: mix compile
+        shell: bash
+        run: |
+          mix compile || {
+            echo "::error::upstream main does not build against the committed bindings. They come from $(cat mujoco.version)'s headers, so a field upstream renamed is this job's answer — not a missing toolchain, whatever Mix's last lines suggest."
+            exit 1
+          }
+      # A green run that built the pin would say nothing, and a fallback is one
+      # env var away. The prepared directory is named after the ref, and its
+      # provenance says where it came from.
+      - name: It really is main
+        shell: bash
+        run: grep -qx 'provider=source=mujoco/main' _build/mujoco/*-main/.provider
       - name: Step a model with it
         run: |
           cat > smoke.exs <<'EXS'

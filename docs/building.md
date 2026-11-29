@@ -135,7 +135,7 @@ Nothing is checksummed in that mode — it is a development path — and the pin
 so `mix ex_mujoco.gen --check` reports the bindings as stale as soon as upstream renames
 anything, and "is the version the pin names" in the suite fails while the library is the new
 one. Both are the point of running them: a build against `main` is not a release and should not
-look like one. The `mujoco main` workflow does that build once a day and steps a model, so a pin
+look like one. The `mujoco main` workflow does that build once a week and steps a model, so a pin
 that can no longer be moved is known before somebody tries to move it.
 
 ## Where the shared library goes, and why there

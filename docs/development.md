@@ -146,9 +146,10 @@ cancelled rather than failed, which reddens a run for something the build did no
 the machine the package is developed on, and `mix hex.build` → `Mix.install` is how a release is
 verified there.
 
-`mujoco-main.yml` runs once a day against upstream `main` and is information, not a gate: it
+`mujoco-main.yml` runs once a week against upstream `main` and is information, not a gate: it
 builds MuJoCo from source at `heads/main` and steps a model, so a pin that can no longer be
-moved is known before somebody tries to move it.
+moved is known before somebody tries to move it. A red run there is upstream having renamed a
+field or a function the committed bindings name — the job's answer, not a broken runner.
 
 ## Docs
 
