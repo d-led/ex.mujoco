@@ -147,9 +147,10 @@ the machine the package is developed on, and `mix hex.build` → `Mix.install` i
 verified there.
 
 `mujoco-main.yml` runs once a week against upstream `main` and is information, not a gate: it
-builds MuJoCo from source at `heads/main` and steps a model, so a pin that can no longer be
-moved is known before somebody tries to move it. A red run there is upstream having renamed a
-field or a function the committed bindings name — the job's answer, not a broken runner.
+builds MuJoCo from source at `heads/main`, regenerates the bindings from its headers, and steps a
+model, so a pin that can no longer be moved is known before somebody tries to move it. The three
+answers — the generator reads the headers, the NIF builds, a model steps — are a table in the run
+summary and warnings in the log. The job is red only when it could not ask at all.
 
 ## Docs
 
