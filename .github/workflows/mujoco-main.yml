@@ -113,7 +113,7 @@ jobs:
           EXS
           if mix run smoke.exs > smoke.log 2>&1; then
             echo "steps=yes" >> "$GITHUB_OUTPUT"
-            echo "::notice::$(cat smoke.log)"
+            echo "::notice::$(tail -1 smoke.log)"
           else
             echo "steps=no" >> "$GITHUB_OUTPUT"
             echo "::warning title=mujoco main::main builds but does not step a model: $(tail -1 smoke.log | cut -c1-160)"
