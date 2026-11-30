@@ -5,6 +5,14 @@ Every version below is a real change, but not every one reached Hex: 0.1.2,
 patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
 contains everything these notes describe.
 
+## Unreleased
+
+A prepared MuJoCo reached `priv/` only when the file was not already there, so a
+tree that had built one pin kept that pin's library while the NIF was rebuilt
+against the next pin's headers — and the loader refused the pair. Staging
+overwrites now, and the CI caches are keyed on `mujoco.version` as well as
+`mix.lock`, which is how that tree had come about.
+
 ## 0.2.6
 
 Two renderers on one node draw the same picture. The offscreen buffer a render

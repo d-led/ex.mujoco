@@ -146,9 +146,20 @@ cancelled rather than failed, which reddens a run for something the build did no
 the machine the package is developed on, and `mix hex.build` → `Mix.install` is how a release is
 verified there.
 
-`mujoco-main.yml` runs once a day against upstream `main` and is information, not a gate: it
-builds MuJoCo from source at `heads/main` and steps a model, so a pin that can no longer be
-moved is known before somebody tries to move it.
+### The `mujoco main` probe
+
+`mujoco-main.yml` asks, weekly, whether upstream `main` still goes through the generator. It is
+not a gate and not a release check: it is the earliest place our parser meets an API it was not
+written against. A pinned build only sees the headers it was generated from, so a renamed field, a
+reworked struct or an unfamiliar enum becomes a failure at the next bump; the probe buys that
+warning a week at a time. Its three answers — the generator reads `main`'s headers, the NIF builds
+from its output, a model steps — are a table in the run summary, a `::notice::` when yes and a
+`::warning::` when no. Red means the question could not be asked: the source could not be fetched
+or built, or the prepared directory was not `main`.
+
+Reproduce a warning with `EX_MUJOCO_SOURCE_REF=<ref> mix ex_mujoco.gen`. The log names the field
+or function, and the work is a `c_src/manifest.exs` entry or the hand-written core. Adopting a
+release is that same regeneration once `mujoco.version` and its checksums have moved.
 
 ## Docs
 
@@ -158,9 +169,9 @@ documentation is part of a release rather than something added afterwards.
 - The front page is `README.md`, and it is written for a caller: install, the pin, usage, where
   to look. Anything about working on the package belongs here, not there.
 - `mix.exs` groups the modules with patterns: `Types` is a regular expression over
-  `ExMujoco.Types.*` against the module name, because the alternative is eighty module names in
-  a list. `Physics`, `The C API` and `Errors` are short lists; `Generating the bindings` is the
-  other pattern, so the generator's modules do not sit among the API.
+  `ExMujoco.Types.*` against the module name, because the alternative is every generated
+  module name in a list. `Physics`, `The C API` and `Errors` are short lists; `Generating the
+  bindings` is the other pattern, so the generator's modules do not sit among the API.
 - Prose names an internal module by what it does ("the NIF's load hook") or by its file
   (`priv/ex_mujoco_preload.dll`). A backticked `` `ExMujoco.Native` `` in a rendered document is
   an ex_doc warning, because that module is hidden on purpose — and warnings in a docs build are

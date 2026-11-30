@@ -48,6 +48,24 @@ defmodule PrepareMujoco do
         name: "mujoco-4.0.1-windows-x86_64.zip",
         sha256: "abe3104a2ae0ca18a4b50fa1e79aaf57699496c7ee78ec7214104a0d1593fc75"
       }
+    },
+    "3.13.0" => %{
+      {"linux", "x86_64"} => %{
+        name: "mujoco-3.13.0-linux-x86_64.tar.gz",
+        sha256: "a01ab187aa017b3729f01bc2a8c05e56411fa0198a6ef26e7b8b93a3edbdc28e"
+      },
+      {"linux", "arm64"} => %{
+        name: "mujoco-3.13.0-linux-aarch64.tar.gz",
+        sha256: "b591c1f4c343f11112be769af89721b5d1cf5488533dcc103a4cf424e9f96fb4"
+      },
+      {"darwin", "universal"} => %{
+        name: "mujoco-3.13.0-macos-universal2.dmg",
+        sha256: "623bb99cdfdeb5a53ebb142e1c100b1cb548277c310a1d0f7d475e9447d7656c"
+      },
+      {"win32", "x86_64"} => %{
+        name: "mujoco-3.13.0-windows-x86_64.zip",
+        sha256: "333cc18cd471aa58442f27c347637540e5382b1970c4db1cab3e9283cf37f40a"
+      }
     }
   }
 
@@ -228,19 +246,22 @@ defmodule PrepareMujoco do
     version = version!()
     label = release_target() |> Tuple.to_list() |> Enum.join("-")
 
-    artifact =
-      release_artifact() ||
-        raise """
-        MuJoCo #{version} publishes no artifact for #{label}.
+    case release_artifact() do
+      # A release this table has not checked cannot be downloaded — and a pin
+      # with no artifact is not a reason to refuse to build: it is a release
+      # MuJoCo publishes no binary for on this platform, so the source at that
+      # tag is the same MuJoCo. Asking for an env var to say so made a pinned
+      # version unbuildable in CI, which is where it matters.
+      nil ->
+        note("MuJoCo #{version} publishes no artifact for #{label}; building it from source")
+        build_source!(dir)
 
-        Two supported ways out:
+      artifact ->
+        fetch_release!(dir, version, label, artifact)
+    end
+  end
 
-          * build the pinned version from source:
-              EX_MUJOCO_BUILD=1 mix compile
-          * build whatever is latest, or a ref you name:
-              EX_MUJOCO_SOURCE_REF=main mix compile
-        """
-
+  defp fetch_release!(dir, version, label, artifact) do
     note("Fetching MuJoCo #{version} for #{label}")
     File.mkdir_p!(dir)
     work = work_dir!("release")
@@ -514,9 +535,13 @@ defmodule PrepareMujoco do
     match?({:ok, %File.Stat{type: :symlink}}, File.lstat(path))
   end
 
+  # Always, not "only when it is not there yet": `priv/` is what the NIF loads at
+  # run time, and a copy left behind by an earlier MuJoCo is a different physics.
+  # One was left behind — a pin bump restored `priv/mujoco.dll` from a CI cache,
+  # the NIF was rebuilt against the new headers, and the loader refused the pair.
   defp copy!(from, to) do
     File.mkdir_p!(Path.dirname(to))
-    unless File.exists?(to), do: File.cp!(from, to)
+    File.cp!(from, to)
   end
 
   defp copy_tree!(from, to) do

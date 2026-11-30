@@ -1,16 +1,19 @@
 name: mujoco main
 
-# MuJoCo moves; this package pins one release on purpose. This asks, once a day,
+# MuJoCo moves; this package pins one release on purpose. This asks, once a week,
 # whether the pin could still be moved: the latest `main` builds and steps a model
-# against these bindings.
+# once the bindings are generated from its own headers.
 #
-# It is information, not a gate. A push is judged by `ci`; a red result here means
-# "adopting the next MuJoCo needs work", not "main is broken", so it runs on a
-# schedule and by hand, never on a push.
+# It is information, not a gate, and it is written that way: the answers go to the
+# run summary and to warning annotations, and the job fails only when the question
+# could not be asked — the source could not be fetched and built, or what was
+# prepared was not `main`. A push is judged by `ci`, never by this.
 
 on:
   schedule:
-    - cron: "17 5 * * *"
+    # A week of upstream changes is a different question from a day's, and neither
+    # answer is a gate.
+    - cron: "17 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -20,24 +23,73 @@ env:
   MIX_ENV: test
   ELIXIR_VERSION: "1.20.5"
   OTP_VERSION: "29.1"
-  # The whole point of the job: the pin in `mujoco.version` is overridden with
-  # upstream's `main`, fetched as `heads/main` and built with CMake.
-  EX_MUJOCO_SOURCE_REF: main
 
 jobs:
   main:
     name: mujoco main
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
           elixir-version: ${{ env.ELIXIR_VERSION }}
           otp-version: ${{ env.OTP_VERSION }}
       - run: mix deps.get
-      - name: Build against the latest MuJoCo
+      # The generator is Elixir that reads headers, and it is compiled with the
+      # project, so this build comes first — against the pin, which is the tree
+      # `ci` has already passed.
+      - name: Compile against the pin
         run: mix compile
-      - name: Step a model with it
+      # From here on the pin is overridden. A red step now means the question
+      # could not be asked — the fetch or the CMake build failed — which is a
+      # defect, unlike the answer itself.
+      - name: Prepare MuJoCo main
+        env:
+          EX_MUJOCO_SOURCE_REF: main
+        run: elixir scripts/prepare_mujoco.exs --ensure
+      # A build that used the pin would say nothing, and a fallback is one env var
+      # away. The prepared directory is named after the ref, and its provenance
+      # says where it came from.
+      - name: It really is main
+        shell: bash
+        run: grep -qx 'provider=source=mujoco/main' _build/mujoco/*-main/.provider
+      # Generated from the pin's headers, the bindings can only ever answer "no" to
+      # "do they build against main". Regenerating first asks the question that
+      # matters: does adopting main mean running the generator, or fixing the
+      # hand-written core as well?
+      - name: Does the generator cope with main's headers
+        id: generate
+        shell: bash
+        env:
+          EX_MUJOCO_SOURCE_REF: main
+        run: |
+          if mix ex_mujoco.gen > generate.log 2>&1; then
+            echo "generates=yes" >> "$GITHUB_OUTPUT"
+            echo "::notice::the generator reads main's headers and rewrote the bindings"
+          else
+            echo "generates=no" >> "$GITHUB_OUTPUT"
+            echo "::warning title=mujoco main::the generator refuses main's headers: $(grep -m1 -iE 'error|raise' generate.log | cut -c1-160)"
+          fi
+      - name: Do the regenerated bindings build
+        id: build
+        if: steps.generate.outputs.generates == 'yes'
+        shell: bash
+        env:
+          EX_MUJOCO_SOURCE_REF: main
+        run: |
+          if mix compile > build.log 2>&1; then
+            echo "builds=yes" >> "$GITHUB_OUTPUT"
+            echo "::notice::main builds: the regenerated bindings and the NIF agree"
+          else
+            echo "builds=no" >> "$GITHUB_OUTPUT"
+            echo "::warning title=mujoco main::the regenerated bindings do not build the NIF: $(grep -m1 'error:' build.log | cut -c1-160)"
+          fi
+      - name: Does a model step
+        id: step
+        if: steps.build.outputs.builds == 'yes'
+        shell: bash
+        env:
+          EX_MUJOCO_SOURCE_REF: main
         run: |
           cat > smoke.exs <<'EXS'
           xml = """
@@ -59,4 +111,24 @@ jobs:
 
           IO.puts("mujoco main builds: library #{ExMujoco.version()}, headers #{ExMujoco.header_version()}, nq #{ExMujoco.Model.nq(model)}")
           EXS
-          mix run smoke.exs
+          if mix run smoke.exs > smoke.log 2>&1; then
+            echo "steps=yes" >> "$GITHUB_OUTPUT"
+            echo "::notice::$(tail -1 smoke.log)"
+          else
+            echo "steps=no" >> "$GITHUB_OUTPUT"
+            echo "::warning title=mujoco main::main builds but does not step a model: $(tail -1 smoke.log | cut -c1-160)"
+          fi
+      # One place to read the answer, whatever happened above.
+      - name: The answer
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### mujoco main"
+            echo
+            echo "| question | answer |"
+            echo "| --- | --- |"
+            echo "| generator reads main's headers | ${{ steps.generate.outputs.generates || 'not reached' }} |"
+            echo "| the regenerated bindings build the NIF | ${{ steps.build.outputs.builds || 'not reached' }} |"
+            echo "| a model steps | ${{ steps.step.outputs.steps || 'not reached' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
