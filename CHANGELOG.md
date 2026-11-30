@@ -5,7 +5,18 @@ Every version below is a real change, but not every one reached Hex: 0.1.2,
 patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
 contains everything these notes describe.
 
-## Unreleased
+## 0.3.0
+
+MuJoCo 3.13.0, which is the version Monty pins: the bindings are generated from
+that release's headers, and the artifact is checked against the checksum published
+beside it. A pin whose release publishes no artifact for a platform now builds
+MuJoCo from source instead of refusing to build.
+
+The colour pass draws with the flags the scene was made with. Clearing them before
+`mjv_updateScene` took shadows, reflections and haze with them, and a patch came
+back a constant 0.869 of MuJoCo's own renderer; the two flags a segmentation pass
+sets are saved and restored around it instead, so the next colour pass is not drawn
+in the previous one's id colours.
 
 A prepared MuJoCo reached `priv/` only when the file was not already there, so a
 tree that had built one pin kept that pin's library while the NIF was rebuilt
