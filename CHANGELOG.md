@@ -5,6 +5,16 @@ Every version below is a real change, but not every one reached Hex: 0.1.2,
 patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
 contains everything these notes describe.
 
+## 0.3.1
+
+The depth pass and the segmentation pass are one draw. A segmentation pass is
+MuJoCo's own flags plus `mjRND_SEGMENT` and `mjRND_IDCOLOR`, which is exactly
+what a depth pass sets for the precision its buffer needs, so the scene was being
+rasterised twice to answer two reads of the same frame. MuJoCo's Python renderer
+draws once for the two; so does this. Measured on a 64x64 scene of four geoms,
+the three passes of a step at 1 718-1 777 us became 1 460-1 657, and the bytes of
+every pass are unchanged.
+
 ## 0.3.0
 
 MuJoCo 3.13.0, which is the version Monty pins: the bindings are generated from

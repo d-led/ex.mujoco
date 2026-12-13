@@ -87,6 +87,23 @@ defmodule ExMujoco.RendererTest do
       assert byte_size(depth) == 64 * 64 * 4
       assert byte_size(rgb) == 64 * 64 * 3
     end
+
+    test "a pass answers the same bytes whether it is drawn beside another or alone", %{
+      renderer: renderer,
+      data: data
+    } do
+      # The depth and the segmentation share one draw — a segmentation pass is the
+      # depth pass with two flags set — so a frame drawn for a group has to answer
+      # every pass in it. A group that read a stale frame, or a pass that read
+      # another's buffer, shows up here as a byte that differs from the answer of
+      # the same pass asked for on its own.
+      together = Renderer.read(renderer, data, "cam", [:rgb, :depth, :segmentation])
+
+      alone =
+        for pass <- [:rgb, :depth, :segmentation], do: hd(Renderer.read(renderer, data, "cam", [pass]))
+
+      assert together == alone
+    end
   end
 
   describe "what the camera sees" do

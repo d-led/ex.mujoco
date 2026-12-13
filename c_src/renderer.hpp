@@ -23,7 +23,8 @@
 namespace exmujoco {
 
 // What one pass draws. The three are not alternatives — a step that wants the
-// picture, the distance and the object ids renders all three.
+// picture, the distance and the object ids renders all three — but the depth and
+// the segmentation are drawn together: one pass is the other with two flags set.
 enum class Pass {
   kRgb,
   kDepth,
@@ -58,7 +59,14 @@ struct Renderer {
   int height() const { return height_; }
 
  private:
-  void draw(mjrRect rect, Pass pass, std::string &image);
+  // One `mjr_render`, and then a read per pass that frame answers. `flagged` says
+  // whether segmentation is on, which is what the depth buffer's own precision
+  // needs and what a segmentation read packs the ids into.
+  void draw(mjrRect rect, bool flagged, const std::vector<size_t> &indices,
+            const std::vector<Pass> &passes, std::vector<std::string> &images);
+
+  // One pass's bytes out of the frame already drawn.
+  void read(mjrRect rect, Pass pass, std::string &image);
 
   fine::ResourcePtr<Model> model_;
   int width_;

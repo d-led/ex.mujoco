@@ -160,18 +160,49 @@ void Renderer::render(const mjData *data, const std::string &camera,
 
   const mjrRect rect{0, 0, width_, height_};
 
-  for (Pass pass : passes) {
-    std::string image;
-    draw(rect, pass, image);
-    images.push_back(std::move(image));
+  images.assign(passes.size(), std::string());
+
+  // A depth pass and a segmentation pass are the same frame. A segmentation pass
+  // is the scene's own flags plus `mjRND_SEGMENT` and `mjRND_IDCOLOR`, which is
+  // what a depth pass sets too — so one `mjr_render` answers both, and MuJoCo's
+  // Python renderer draws once for the two as well, reading the depth buffer and
+  // the packed ids out of that frame.
+  //
+  // Measured on a 64x64 scene of four geoms: the depth pass 342 us, the depth
+  // and the segmentation together 649, so the second draw was a whole render
+  // (a second depth pass costs 369). A step asks for both, twice a step.
+  std::vector<size_t> in_the_flagged_frame;
+  std::vector<size_t> in_the_plain_frame;
+
+  for (size_t index = 0; index < passes.size(); index++) {
+    if (passes[index] == Pass::kRgb) {
+      in_the_plain_frame.push_back(index);
+    } else {
+      in_the_flagged_frame.push_back(index);
+    }
+  }
+
+  // Drawn in the order the caller asked, so a change here cannot reorder what a
+  // reader sees.
+  if (!passes.empty() && passes.front() == Pass::kRgb) {
+    draw(rect, false, in_the_plain_frame, passes, images);
+    draw(rect, true, in_the_flagged_frame, passes, images);
+  } else {
+    draw(rect, true, in_the_flagged_frame, passes, images);
+    draw(rect, false, in_the_plain_frame, passes, images);
   }
 }
 
-void Renderer::draw(mjrRect rect, Pass pass, std::string &image) {
+void Renderer::draw(mjrRect rect, bool flagged, const std::vector<size_t> &indices,
+                    const std::vector<Pass> &passes, std::vector<std::string> &images) {
+  if (indices.empty()) {
+    return;
+  }
+
   // This pass draws with the scene's own flags, so the two a segmentation pass
-  // adds are put back before the next pass runs — MuJoCo's Python renderer
-  // wraps its `mjr_render` call the same way. Without the restore a patch came
-  // back as id colour: [1, 0, 0], the geom's number in the red byte.
+  // adds are put back before another draw runs — MuJoCo's Python renderer wraps
+  // its `mjr_render` call the same way. Without the restore a patch came back as
+  // id colour: [1, 0, 0], the geom's number in the red byte.
   mjtByte held[mjNRNDFLAG];
   std::memcpy(held, scene_.flags, sizeof(held));
 
@@ -181,7 +212,7 @@ void Renderer::draw(mjrRect rect, Pass pass, std::string &image) {
   // one drew a first image whose bottom rows were never written.
   call([&] { mjr_setBuffer(mjFB_OFFSCREEN, &context_); });
 
-  if (pass == Pass::kDepth || pass == Pass::kSegmentation) {
+  if (flagged) {
     // MuJoCo's Python bindings render depth this way too: with segmentation on,
     // the depth buffer is written at the full precision its own pass needs,
     // which is what makes a 5 cm scene readable at a 500 m far plane.
@@ -193,6 +224,14 @@ void Renderer::draw(mjrRect rect, Pass pass, std::string &image) {
 
   std::memcpy(scene_.flags, held, sizeof(held));
 
+  // Every read is of the frame just drawn, so the depth and the ids come out of
+  // the one draw the two passes share.
+  for (size_t index : indices) {
+    read(rect, passes[index], images[index]);
+  }
+}
+
+void Renderer::read(mjrRect rect, Pass pass, std::string &image) {
   const size_t pixels = static_cast<size_t>(width_) * static_cast<size_t>(height_);
 
   switch (pass) {

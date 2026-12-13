@@ -39,7 +39,7 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `renderer_available/0` — the question a caller asks before rendering; the answer is this package's own (is there an OpenGL context here), not one MuJoCo declares
 * `renderer_unavailable_reason/0` — the sentence `renderer_available/0` answers false with, so a caller can say why instead of only 'no'
 * `renderer_new/3` — a render context uploads the model's meshes and textures into GL objects, so it is a resource that holds its model and needs an OpenGL context of this package's own
-* `renderer_render/4` — one scene update and one draw per pass, answering this pass's bytes rather than a caller-sized buffer — the depth conversion and the vertical flip belong to the answer
+* `renderer_render/4` — one scene update, then a draw per frame the asked passes need and a read per pass, answering this pass's bytes rather than a caller-sized buffer — the depth conversion and the vertical flip belong to the answer
 
 ### Not bound
 
