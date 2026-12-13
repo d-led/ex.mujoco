@@ -65,7 +65,7 @@ map = %{
     %{name: "renderer_available", c: nil, arity: 0, why: "the question a caller asks before rendering; the answer is this package's own (is there an OpenGL context here), not one MuJoCo declares"},
     %{name: "renderer_unavailable_reason", c: nil, arity: 0, why: "the sentence `renderer_available/0` answers false with, so a caller can say why instead of only 'no'"},
     %{name: "renderer_new", c: "mjr_makeContext", arity: 3, why: "a render context uploads the model's meshes and textures into GL objects, so it is a resource that holds its model and needs an OpenGL context of this package's own"},
-    %{name: "renderer_render", c: "mjr_render", arity: 4, why: "one scene update and one draw per pass, answering this pass's bytes rather than a caller-sized buffer — the depth conversion and the vertical flip belong to the answer"}
+    %{name: "renderer_render", c: "mjr_render", arity: 4, why: "one scene update, then a draw per frame the asked passes need and a read per pass, answering this pass's bytes rather than a caller-sized buffer — the depth conversion and the vertical flip belong to the answer"}
   ],
 
   # Choices that would otherwise look like omissions.
