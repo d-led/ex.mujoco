@@ -78,5 +78,7 @@ IO.puts("""
 near = for(<<value::float-32-little <- depth_image>>, value < 1.0, do: value) |> length()
 drawn = for <<id::signed-32-little <- ids>>, id >= 0, do: id
 
-IO.puts("  #{near} of #{size * size} pixels nearer than a metre, " <>
-          "#{length(drawn)} pixels drawn")
+IO.puts(
+  "  #{near} of #{size * size} pixels nearer than a metre, " <>
+    "#{length(drawn)} pixels drawn"
+)

@@ -100,7 +100,8 @@ defmodule ExMujoco.RendererTest do
       together = Renderer.read(renderer, data, "cam", [:rgb, :depth, :segmentation])
 
       alone =
-        for pass <- [:rgb, :depth, :segmentation], do: hd(Renderer.read(renderer, data, "cam", [pass]))
+        for pass <- [:rgb, :depth, :segmentation],
+            do: hd(Renderer.read(renderer, data, "cam", [pass]))
 
       assert together == alone
     end
