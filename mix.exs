@@ -64,7 +64,8 @@ defmodule ExMujoco.MixProject do
       # Two minor versions, on purpose: nothing this package calls changed
       # between them, and one application wants both this package and one that
       # pinned `fine ~> 0.1.2` (pythonx), which a narrower range makes impossible
-      # to resolve. Verified by building and running the whole suite against 0.1.6.
+      # to resolve. Verified by building and running the whole suite against
+      # 0.1.6 and 0.2.0.
       {:fine, ">= 0.1.6 and < 0.3.0", runtime: false},
       {:elixir_make, "~> 0.10", runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
