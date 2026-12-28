@@ -30,7 +30,7 @@ The plan is phased — physics first, then scene building, then rendering — an
 
 ```elixir
 def deps do
-  [{:ex_mujoco, "~> 0.3.0"}]
+  [{:ex_mujoco, "~> 0.3.2"}]
 end
 ```
 

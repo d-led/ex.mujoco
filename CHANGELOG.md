@@ -5,6 +5,15 @@ Every version below is a real change, but not every one reached Hex: 0.1.2,
 patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
 contains everything these notes describe.
 
+## 0.3.2
+
+A source build installs everything MuJoCo's configure step added. Upstream `main`
+now installs its bundled plugins (`actuator`, `sensor`, `sdf_plugin`,
+`package_uri`) beside `mujoco`, so a build that asked only for the `mujoco`
+target failed at `cmake --install` with `cannot find .../libactuator.so`.
+`scripts/prepare_mujoco.exs --ensure` now builds every target the configure step
+left in, and `fine` is 0.2.0.
+
 ## 0.3.1
 
 The depth pass and the segmentation pass are one draw. A segmentation pass is
