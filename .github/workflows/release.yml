@@ -23,7 +23,7 @@ env:
   # built by ex_doc — a development dependency — so this job runs in `dev`.
   MIX_ENV: dev
   ELIXIR_VERSION: "1.20.5"
-  OTP_VERSION: "29.1"
+  OTP_VERSION: "29.2.1"
 
 jobs:
   publish:
