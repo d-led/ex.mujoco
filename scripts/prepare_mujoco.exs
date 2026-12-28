@@ -407,11 +407,13 @@ defmodule PrepareMujoco do
         clean_build_env()
       )
 
-      run!(
-        "cmake",
-        ["--build", build, "--target", "mujoco", "--parallel", jobs() | config],
-        clean_build_env()
-      )
+      # Everything the configure step added that `--install` below will look for,
+      # not only `mujoco`: MuJoCo main now installs its bundled plugins
+      # (actuator, sensor, sdf, package_uri), and an install of a library this
+      # build never made fails the whole step. Examples, tests, simulate and
+      # studio are off in `@cmake_configure`, so "all" is `mujoco` plus those
+      # plugins — a few extra seconds, and the install is always complete.
+      run!("cmake", ["--build", build, "--parallel", jobs() | config], clean_build_env())
 
       run!("cmake", ["--install", build | config], clean_build_env())
     after
