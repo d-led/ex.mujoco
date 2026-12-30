@@ -37,6 +37,19 @@ with names rather than counts: what is bound, what a name in the manifest would 
 heading MuJoCo's header gives each block of functions — and, per area, what cannot be bound
 from a signature at all. Its rows are one decomposition of the same list, so they add up.
 
+`mix ex_mujoco.coverage` is the other reading of the same headers: what a caller can reach, not
+only what is named. It reads the headers through `clang -Xclang -ast-dump=json`, so a typedef'd
+callback and a struct passed by value are seen for what they are, and judges the compiled
+modules against them: which C functions a NIF can carry, which fields have a getter, which
+`mjData` members are writable through `put_state/3`'s `mjtState` elements, and which structs are
+reachable at all. From those it names what a caller can then do — driving actuators and applying
+a force are reachable through `put_state/3`; reading simulation options or editing a model in
+memory is not — and a cross-check says where clang's types and the generator's expressibility
+rule disagree. `--json` prints the report and the cross-check as one document, and `--out FILE`
+writes it to a file without Mix's compile note in front. It is a judgement, not a generator:
+every rule is named beside its verdict, and `test/ex_mujoco/coverage_test.exs` fixes the rules
+by hand.
+
 A change to a template in `lib/ex_mujoco/gen/` can emit C++ the compiler rejects, and
 `mix ex_mujoco.gen` compiles the project before it runs — a deadlock. Make the edit to
 `c_src/generated/*.inc` by hand first, compile, then generate.

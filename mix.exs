@@ -134,7 +134,8 @@ defmodule ExMujoco.MixProject do
         "The C API": [ExMujoco.Api],
         Types: ~r/^ExMujoco\.Types(\.|$)/,
         Errors: [ExMujoco.Error, ExMujoco.Loader],
-        "Generating the bindings": ~r/^ExMujoco\.Gen(\.|$)/
+        "Generating the bindings": ~r/^ExMujoco\.Gen(\.|$)/,
+        "Judging coverage": ~r/^ExMujoco\.Coverage(\.|$)/
       ]
     ]
   end
