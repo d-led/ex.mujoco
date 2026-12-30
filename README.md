@@ -86,6 +86,7 @@ artifact checksum, platform, timestamp) is in `_build/mujoco/<version>-<platform
 | `ExMujoco.data/1`                         | an `mjData` for a model                  |
 | `ExMujoco.forward/1`, `step/1`, `reset/1` | the three things you do to data          |
 | `ExMujoco.state/1,2`, `put_state/3`       | save and restore the integration state   |
+| `ExMujoco.Spec`                           | build and edit a model in memory         |
 | `ExMujoco.contact_force/2`                | one contact's six numbers                |
 | `ExMujoco.Renderer`                       | the scene as pictures, through a camera  |
 
@@ -136,12 +137,31 @@ machine with no GL still loads this package and steps models; `available?/0` say
 machine it is on, and `unavailable_reason/0` says why not in words. Windows has no offscreen
 context yet.
 
+## Building a model in memory
+
+`ExMujoco.Spec` is MuJoCo's `mjSpec`: parse MJCF into an editable spec, add or
+change an element by kind and name, and compile it. `recompile/3` recompiles
+into the model and data already in hand, carrying the state across.
+
+```elixir
+{:ok, spec} = ExMujoco.Spec.parse_xml("g1.xml")
+:ok = ExMujoco.Spec.set_option(spec, timestep: 0.002, gravity: [0.0, 0.0, -9.81])
+:ok = ExMujoco.Spec.set(spec, :geom, "left_foot", friction: [0.9, 0.005, 0.0001])
+:ok = ExMujoco.Spec.add(spec, :geom, "pelvis", "payload",
+        type: ExMujoco.Types.Geom.sphere(), size: [0.05, 0.05, 0.05], mass: 1.0)
+
+{:ok, model} = ExMujoco.Spec.compile(spec)
+data = ExMujoco.data(model)
+ExMujoco.step(data)
+
+:ok = ExMujoco.Spec.set_option(spec, timestep: 0.001)
+:ok = ExMujoco.Spec.recompile(spec, model, data)
+```
+
 ## What is not here yet
 
 In [`docs/plan.md`](docs/plan.md), with the reason it is its own phase:
 
-- **`mjSpec`** — building a model in memory (`mjs_addBody` and the rest). Compiling XML, from
-  a path or from a string, covers everything that can be expressed in MJCF.
 - **WGL** — offscreen rendering on Windows. The classic renderer needs a hidden window there,
   which is a platform binding this package has not written; macOS and Linux are carried.
 

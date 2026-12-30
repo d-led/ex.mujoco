@@ -10,6 +10,7 @@ reference cover that.
 | `lib/ex_mujoco.ex`                | the curated API, hand-written                                             |
 | `lib/ex_mujoco/`                  | `Model`, `Data`, `Api`, `Native` and `Types/*` — **generated**, committed |
 | `c_src/ex_mujoco_nif.cpp`         | the hand-written half of the NIF: loading, state, contacts, rendering     |
+| `c_src/spec.cpp`                  | `mjSpec`: the spec resource, the element field tables, add and edit       |
 | `c_src/renderer.cpp`, `.hpp`      | `mjv_*`/`mjr_*` in a resource: scene, options, context, three passes      |
 | `c_src/gl.cpp`, `.hpp`            | the offscreen OpenGL context: CGL on macOS, EGL on Linux, `dlopen` only   |
 | `lib/ex_mujoco/renderer.ex`       | `ExMujoco.Renderer`, hand-written                                         |
