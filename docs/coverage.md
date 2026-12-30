@@ -11,13 +11,14 @@ disagrees with the headers.
 | bound 1:1 by the generator | 25 |
 | bound by hand | 17 |
 | not bound | 499 |
+| not bound, a signature a NIF can carry — a name in the manifest | 94 |
+| not bound, a signature a NIF cannot — a decision per function | 405 |
 
 ### Bound by hand
 
 These need a decision per call — an error buffer to allocate, an output array
 whose length is the caller's business, a state signature, a GL context — so
 they are written out in `c_src/ex_mujoco_nif.cpp` rather than generated.
-17 of MuJoCo's functions are covered this way:
 `state_size/2` and `data_state_size/2` are the same call, `header_version/0`
 answers a constant in the header rather than a call, and the rendering
 entries are this package's own questions rather than MuJoCo's (`renderer_new/3`
@@ -58,11 +59,11 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 
 ### Not bound
 
-405 of the 499 take something a NIF cannot
-honestly invent — a callback, a `void*`, an output array whose length nothing
-states, a variadic argument list — and binding one means deciding that
-question, one function at a time. The other 94 need a name in
-`c_src/manifest.exs` and `mix ex_mujoco.gen`, and nothing else.
+A function a NIF cannot honestly carry asks for something a signature does not
+give it — a callback, a `void*`, an output array whose length nothing states,
+a variadic argument list — and binding one means deciding that question, one
+function at a time. The rest need a name in `c_src/manifest.exs` and
+`mix ex_mujoco.gen`, and nothing else.
 
 Both lists are below, under the heading MuJoCo's header gives each block of
 functions, so a reader can look where MuJoCo would put the answer.
@@ -145,6 +146,9 @@ MuJoCo's, and its documentation is the documentation for the field.
 
 ## Enums
 
-All 77 enums MuJoCo declares are generated into `ExMujoco.Types`
+| MuJoCo's enums | 77 |
+| --- | --- |
+
+Every enum MuJoCo declares is generated into `ExMujoco.Types`
 with the values resolved from the headers — including the ones C numbers
 implicitly and the ones that are an OR of their siblings.

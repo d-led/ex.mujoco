@@ -668,6 +668,19 @@ defmodule ExMujoco.Gen.Template do
     out_of_reach = Enum.reject(unbound, &expressible?/1)
     in_reach = Enum.filter(unbound, &expressible?/1)
 
+    # Every count the page states, computed once and written in a table. The
+    # prose names the rows and counts nothing itself: a number written into a
+    # sentence goes on saying "the other 94" after the next function is bound.
+    counts = %{
+      functions: length(functions),
+      generated: MapSet.size(bound),
+      by_hand: MapSet.size(by_hand),
+      unbound: length(unbound),
+      in_reach: length(in_reach),
+      out_of_reach: length(out_of_reach),
+      enums: length(enums)
+    }
+
     """
     # What is bound
 
@@ -677,14 +690,13 @@ defmodule ExMujoco.Gen.Template do
 
     ## Functions
 
-    #{table([["MuJoCo functions", length(functions)], ["bound 1:1 by the generator", MapSet.size(bound)], ["bound by hand", MapSet.size(by_hand)], ["not bound", length(unbound)]])}
+    #{table([["MuJoCo functions", counts.functions], ["bound 1:1 by the generator", counts.generated], ["bound by hand", counts.by_hand], ["not bound", counts.unbound], ["not bound, a signature a NIF can carry — a name in the manifest", counts.in_reach], ["not bound, a signature a NIF cannot — a decision per function", counts.out_of_reach]])}
 
     ### Bound by hand
 
     These need a decision per call — an error buffer to allocate, an output array
     whose length is the caller's business, a state signature, a GL context — so
     they are written out in `c_src/ex_mujoco_nif.cpp` rather than generated.
-    #{MapSet.size(by_hand)} of MuJoCo's functions are covered this way:
     `state_size/2` and `data_state_size/2` are the same call, `header_version/0`
     answers a constant in the header rather than a call, and the rendering
     entries are this package's own questions rather than MuJoCo's (`renderer_new/3`
@@ -694,11 +706,11 @@ defmodule ExMujoco.Gen.Template do
 
     ### Not bound
 
-    #{length(out_of_reach)} of the #{length(unbound)} take something a NIF cannot
-    honestly invent — a callback, a `void*`, an output array whose length nothing
-    states, a variadic argument list — and binding one means deciding that
-    question, one function at a time. The other #{length(in_reach)} need a name in
-    `c_src/manifest.exs` and `mix ex_mujoco.gen`, and nothing else.
+    A function a NIF cannot honestly carry asks for something a signature does not
+    give it — a callback, a `void*`, an output array whose length nothing states,
+    a variadic argument list — and binding one means deciding that question, one
+    function at a time. The rest need a name in `c_src/manifest.exs` and
+    `mix ex_mujoco.gen`, and nothing else.
 
     Both lists are below, under the heading MuJoCo's header gives each block of
     functions, so a reader can look where MuJoCo would put the answer.
@@ -722,7 +734,9 @@ defmodule ExMujoco.Gen.Template do
 
     ## Enums
 
-    All #{length(enums)} enums MuJoCo declares are generated into `ExMujoco.Types`
+    #{table([["MuJoCo's enums", counts.enums]])}
+
+    Every enum MuJoCo declares is generated into `ExMujoco.Types`
     with the values resolved from the headers — including the ones C numbers
     implicitly and the ones that are an OR of their siblings.
     """
@@ -784,8 +798,8 @@ defmodule ExMujoco.Gen.Template do
   defp table([header | rows]) do
     line = "| " <> Enum.join(header, " | ") <> " |"
     rule = "| " <> Enum.map_join(header, " | ", fn _ -> "---" end) <> " |"
-    body = Enum.map_join(rows, "\n", fn row -> "| " <> Enum.join(row, " | ") <> " |" end)
-    Enum.join([line, rule, body], "\n")
+    rows = Enum.map(rows, fn row -> "| " <> Enum.join(row, " | ") <> " |" end)
+    Enum.join([line, rule | rows], "\n")
   end
 
   defp bullets(lines), do: Enum.map_join(lines, "\n", &"* #{&1}")
