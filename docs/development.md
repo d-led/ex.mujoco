@@ -100,6 +100,19 @@ offwidth=… offheight=…/>`), and asking for more is refused by name rather th
   (`== true`), and keep one test that runs where the suite runs, not only where it renders:
   the renderer cases skip on a machine without OpenGL, and the refusal is exactly the path
   that had the bug.
+- **MuJoCo's Linux release is built with libc++, this NIF with libstdc++.** An `mjString*`
+  held by a spec is a `std::string` of _MuJoCo's_ standard library: writing through it with
+  this side's layout (`**slot = value`) corrupted the heap on Linux and took `mix test` down
+  with a segfault, while macOS (libc++ on both sides) and Windows (MSVC on both) hid it. Keep
+  the pointer opaque and let MuJoCo read and write it — `mjs_setString` and `mjs_getString`
+  in `c_src/spec.cpp`.
+- **An argument error thrown in a NIF loses its class on Windows.** Fine builds the
+  `ArgumentError` map from atoms it cached at load, and under MSVC those terms come back
+  broken; what arrives is an `ErlangError` carrying a bare binary, which
+  `ExMujoco.Error.wrap/1` then reads as a MuJoCo error. So a NIF entry point that throws
+  `std::invalid_argument` runs its body through `exmujoco::argument_errors/2`
+  (`c_src/exceptions.hpp`), which raises `ArgumentError` with the atoms made for the call —
+  the same rule as the `bool` bullet above.
 
 ## What the build compiles
 
