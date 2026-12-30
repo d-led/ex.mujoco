@@ -1,0 +1,322 @@
+defmodule ExMujoco.SpecTest do
+  use ExUnit.Case, async: true
+
+  alias ExMujoco.{Data, Model, Spec, Tensor, Types}
+
+  @fixture Path.join(__DIR__, "../fixtures/pendulum.xml")
+
+  @box """
+  <mujoco>
+    <worldbody>
+      <geom name="floor" type="plane" size="5 5 0.1"/>
+      <body name="box" pos="0 0 1">
+        <freejoint name="box_free"/>
+        <geom name="box_geom" type="box" size="0.1 0.1 0.1" mass="1"/>
+      </body>
+    </worldbody>
+  </mujoco>
+  """
+
+  @hinge """
+  <mujoco>
+    <worldbody>
+      <body name="arm" pos="0 0 0">
+        <joint name="j" type="hinge" axis="0 1 0"/>
+        <geom name="arm_geom" size="0.1" mass="1"/>
+      </body>
+    </worldbody>
+  </mujoco>
+  """
+
+  defp spec!(xml \\ @box) do
+    {:ok, spec} = Spec.parse_string(xml)
+    spec
+  end
+
+  defp step(model, steps) do
+    data = ExMujoco.data(model)
+    for _ <- 1..steps, do: ExMujoco.step(data)
+    data
+  end
+
+  describe "a spec parsed from MJCF" do
+    test "compiles into a model that steps" do
+      spec = spec!()
+      assert {:ok, model} = Spec.compile(spec)
+
+      data = ExMujoco.data(model)
+      before = Data.qpos(data) |> Tensor.to_list()
+      for _ <- 1..10, do: ExMujoco.step(data)
+
+      refute Data.qpos(data) |> Tensor.to_list() == before
+    end
+
+    test "answers MuJoCo's message when the file is not there" do
+      assert {:error, %ExMujoco.Error{message: message}} = Spec.parse_xml("/nope.xml")
+      assert message =~ "Error opening file"
+    end
+  end
+
+  describe "options" do
+    test "are what the spec reads back, element by element" do
+      spec = spec!()
+
+      :ok = Spec.set_option(spec, timestep: 0.004, gravity: [0.0, 0.0, -3.0])
+
+      assert Spec.get_option(spec, :timestep) == 0.004
+      assert Spec.get_option(spec, :gravity) == [0.0, 0.0, -3.0]
+    end
+
+    test "are the physics the compiled model steps with" do
+      spec = spec!()
+      :ok = Spec.set_option(spec, timestep: 0.004, gravity: [0.0, 0.0, 0.0])
+
+      {:ok, model} = Spec.compile(spec)
+      data = step(model, 10)
+
+      assert_in_delta Data.time(data), 0.04, 1.0e-9
+    end
+
+    test "an array of the wrong length is refused, with the length it wants" do
+      spec = spec!()
+
+      assert_raise ArgumentError, ~r/holds 3 number/, fn ->
+        Spec.set_option(spec, gravity: [0.0, 0.0])
+      end
+    end
+  end
+
+  describe "a field" do
+    test "set on an element is what the compiled model carries" do
+      spec = spec!()
+      :ok = Spec.set(spec, :geom, "floor", friction: [0.7, 0.02, 0.001])
+
+      assert Spec.get(spec, :geom, "floor", :friction) == [0.7, 0.02, 0.001]
+
+      {:ok, model} = Spec.compile(spec)
+      assert Model.geom_friction(model) |> Tensor.to_list() |> hd() == [0.7, 0.02, 0.001]
+    end
+
+    test "answers a number for a scalar and a list for an array" do
+      spec = spec!()
+      :ok = Spec.set(spec, :geom, "floor", priority: 2)
+
+      assert Spec.get(spec, :geom, "floor", :priority) == 2.0
+      assert is_list(Spec.get(spec, :geom, "floor", :size))
+    end
+
+    test "of a geom is the mass the compiled body carries" do
+      spec = spec!()
+      :ok = Spec.set(spec, :geom, "box_geom", mass: 3.5)
+
+      {:ok, model} = Spec.compile(spec)
+      assert Model.body_mass(model) |> Tensor.to_list() |> Enum.at(1) == 3.5
+    end
+
+    test "a string field is set and read as a string" do
+      spec = spec!(@hinge)
+      :ok = Spec.set(spec, :body, "arm", childclass: "main")
+      assert Spec.get_string(spec, :body, "arm", :childclass) == "main"
+    end
+
+    test "a numeric read of a string field, and a string write of a numeric one, are refused" do
+      spec = spec!(@hinge)
+
+      assert_raise ArgumentError, ~r/not a numeric field/, fn ->
+        Spec.get(spec, :body, "arm", :childclass)
+      end
+
+      assert_raise ArgumentError, ~r/not a string field/, fn ->
+        Spec.set(spec, :body, "arm", mass: "heavy")
+      end
+    end
+  end
+
+  describe "adding and deleting" do
+    test "a body and a geom are in the next compiled model" do
+      spec = spec!()
+      {:ok, model} = Spec.compile(spec)
+      before = Model.nbody(model)
+
+      :ok = Spec.add(spec, :body, "box", "tip", pos: [0.0, 0.0, 0.5], mass: 0.5)
+
+      :ok =
+        Spec.add(spec, :geom, "tip", "tip_geom",
+          type: Types.Geom.sphere(),
+          size: [0.05, 0.05, 0.05],
+          mass: 0.1
+        )
+
+      assert Spec.get(spec, :body, "tip", :mass) == 0.5
+
+      {:ok, model2} = Spec.compile(spec)
+      assert Model.nbody(model2) == before + 1
+    end
+
+    test "a joint added to a body adds its degree of freedom" do
+      {:ok, spec} = Spec.parse_xml(@fixture)
+      {:ok, model} = Spec.compile(spec)
+
+      :ok =
+        Spec.add(spec, :joint, "arm", "second_hinge",
+          type: Types.Joint.hinge(),
+          axis: [1.0, 0.0, 0.0]
+        )
+
+      {:ok, model2} = Spec.compile(spec)
+      assert Model.nv(model2) == Model.nv(model) + 1
+    end
+
+    test "an actuator and a sensor added to a spec drive and read the model" do
+      spec = spec!(@hinge)
+
+      :ok =
+        Spec.add(spec, :actuator, nil, "motor",
+          trntype: Types.Trn.joint(),
+          gainprm: List.replace_at(List.duplicate(0.0, 10), 0, 10.0),
+          ctrlrange: [-1.0, 1.0],
+          forcelimited: 1,
+          forcerange: [-10.0, 10.0],
+          target: "j"
+        )
+
+      :ok =
+        Spec.add(spec, :sensor, nil, "angle",
+          type: Types.Sensor.jointpos(),
+          objtype: Types.Obj.joint(),
+          objname: "j"
+        )
+
+      assert Spec.get_string(spec, :actuator, "motor", :target) == "j"
+
+      {:ok, model} = Spec.compile(spec)
+      assert Model.nu(model) == 1
+      assert Model.nsensordata(model) == 1
+
+      data = ExMujoco.data(model)
+      :ok = ExMujoco.put_state(data, Types.State.ctrl(), <<1.0::float-native-64>>)
+      for _ <- 1..10, do: ExMujoco.step(data)
+
+      assert [angle] = Data.sensordata(data) |> Tensor.to_list()
+      assert angle > 0.0
+    end
+
+    test "a geom deleted from a spec is not in the next compiled model" do
+      spec = spec!()
+      {:ok, model} = Spec.compile(spec)
+
+      :ok = Spec.delete(spec, :geom, "floor")
+
+      {:ok, model2} = Spec.compile(spec)
+      assert Model.ngeom(model2) == Model.ngeom(model) - 1
+    end
+  end
+
+  describe "recompiling" do
+    test "keeps the state across and steps with the spec's new option" do
+      spec = spec!()
+      {:ok, model} = Spec.compile(spec)
+      data = ExMujoco.data(model)
+      for _ <- 1..20, do: ExMujoco.step(data)
+
+      time = Data.time(data)
+      qpos = Data.qpos(data) |> Tensor.to_list()
+
+      :ok = Spec.set_option(spec, timestep: 0.005)
+      assert :ok = Spec.recompile(spec, model, data)
+
+      assert Data.time(data) == time
+      assert Data.qpos(data) |> Tensor.to_list() == qpos
+
+      for _ <- 1..10, do: ExMujoco.step(data)
+      assert_in_delta Data.time(data) - time, 0.05, 1.0e-9
+    end
+
+    test "brings a field change into the model already in hand" do
+      spec = spec!()
+      {:ok, model} = Spec.compile(spec)
+      data = ExMujoco.data(model)
+
+      :ok = Spec.set(spec, :geom, "floor", friction: [0.5, 0.01, 0.001])
+      :ok = Spec.recompile(spec, model, data)
+
+      assert Model.geom_friction(model) |> Tensor.to_list() |> hd() == [0.5, 0.01, 0.001]
+    end
+
+    test "refuses data that was not made from the model it is given with" do
+      spec = spec!()
+      {:ok, model} = Spec.compile(spec)
+      {:ok, other} = Spec.compile(spec)
+      other_data = ExMujoco.data(other)
+
+      assert_raise ArgumentError, ~r/not made from this model/, fn ->
+        Spec.recompile(spec, model, other_data)
+      end
+    end
+
+    test "answers MuJoCo's message when the spec no longer compiles, and the spec still compiles again" do
+      spec = spec!()
+      {:ok, model} = Spec.compile(spec)
+      data = ExMujoco.data(model)
+
+      :ok = Spec.add(spec, :geom, "box", "broken", type: Types.Geom.mesh())
+
+      assert {:error, %ExMujoco.Error{message: message}} = Spec.recompile(spec, model, data)
+      assert message =~ "mesh"
+
+      :ok = Spec.delete(spec, :geom, "broken")
+      assert {:ok, _fresh} = Spec.compile(spec)
+    end
+  end
+
+  describe "a spec built from nothing" do
+    test "holds the body and geom it is given and falls under gravity" do
+      spec = Spec.new()
+
+      :ok = Spec.set_option(spec, timestep: 0.01, gravity: [0.0, 0.0, -9.81])
+      :ok = Spec.add(spec, :body, "world", "box", pos: [0.0, 0.0, 1.0])
+
+      :ok =
+        Spec.add(spec, :geom, "box", "box_geom",
+          type: Types.Geom.box(),
+          size: [0.1, 0.1, 0.1],
+          mass: 1.0
+        )
+
+      :ok = Spec.add(spec, :joint, "box", "box_free", type: Types.Joint.free())
+
+      {:ok, model} = Spec.compile(spec)
+      assert Model.nbody(model) == 2
+
+      data = step(model, 10)
+      assert [z | _] = Data.qpos(data) |> Tensor.to_list()
+      assert z < 1.0
+    end
+  end
+
+  describe "a name that is not in the spec" do
+    test "is refused by kind and name" do
+      spec = spec!()
+
+      assert_raise ArgumentError, ~r/no geom named 'nope'/, fn ->
+        Spec.set(spec, :geom, "nope", priority: 1)
+      end
+    end
+
+    test "a field the kind does not have is refused, naming the fields it has" do
+      spec = spec!()
+
+      assert_raise ArgumentError, ~r/a geom has no field 'nonsense'/, fn ->
+        Spec.set(spec, :geom, "floor", nonsense: 1)
+      end
+    end
+
+    test "a kind that is not a spec element is refused, naming the kinds there are" do
+      spec = spec!()
+
+      assert_raise ArgumentError, ~r/unknown element kind :default/, fn ->
+        Spec.set(spec, :default, "x", mass: 1.0)
+      end
+    end
+  end
+end

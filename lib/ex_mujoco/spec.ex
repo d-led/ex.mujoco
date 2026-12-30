@@ -1,0 +1,320 @@
+defmodule ExMujoco.Spec do
+  @moduledoc """
+  A model you build and edit in memory — MuJoCo's `mjSpec`.
+
+      {:ok, spec} = ExMujoco.Spec.parse_string(xml)
+      :ok = ExMujoco.Spec.set_option(spec, timestep: 0.001, gravity: [0.0, 0.0, -9.81])
+      :ok = ExMujoco.Spec.set(spec, :geom, "floor", friction: [0.9, 0.005, 0.0001])
+      {:ok, model} = ExMujoco.Spec.compile(spec)
+
+  Where `ExMujoco.load_xml/1` compiles MJCF straight to a model, a spec stays
+  editable: an element is added or changed by kind and name, its numeric fields
+  are set, and `compile/1` makes a model of it. `recompile/3` compiles into the
+  model and data already in hand, carrying the state across — the loop for
+  changing a scene between episodes.
+
+  An element is addressed by its kind (`:body`, `:geom`, `:joint`, … — the names
+  `ExMujoco.Types.Obj` uses) and its name. A pointer into the spec's tree would
+  dangle at the next delete or re-parent, and the names are what the caller
+  already has.
+
+  A field is numeric — a scalar or a fixed-size array of numbers (`pos`,
+  `quat`, `size`, `friction`, `range`, gains, …) — or a string (`target`,
+  `objname`, `material`, `childclass`, …). A nested struct or a variable-length
+  vector is refused by name rather than guessed at.
+  """
+
+  alias ExMujoco.{Error, Loader, Native, Types}
+
+  @typedoc "An `mjSpec`, owned by the caller's reference."
+  @type t :: reference()
+
+  @typedoc "An element kind: an atom `ExMujoco.Types.Obj` knows, or its number."
+  @type kind :: atom() | integer()
+
+  @type name :: String.t() | atom()
+
+  @typedoc "Field name to a number, a list of numbers, or a string."
+  @type changes :: Enumerable.t()
+
+  # The element kinds a spec here has tables for; anything else is refused with
+  # this list in the message rather than an `mju_type2Str` number.
+  @kinds [
+    :body,
+    :frame,
+    :joint,
+    :geom,
+    :site,
+    :camera,
+    :light,
+    :flex,
+    :mesh,
+    :hfield,
+    :skin,
+    :texture,
+    :material,
+    :pair,
+    :exclude,
+    :equality,
+    :tendon,
+    :actuator,
+    :sensor,
+    :numeric,
+    :text,
+    :tuple,
+    :key,
+    :plugin
+  ]
+
+  @doc "An empty spec: nothing but the world body."
+  @spec new() :: t()
+  def new do
+    Loader.ensure_compatible!()
+    Error.wrap(fn -> Native.spec_new() end)
+  end
+
+  @doc "Parses MJCF from a file into an editable spec."
+  @spec parse_xml(Path.t()) :: {:ok, t()} | {:error, Error.t()}
+  def parse_xml(path) when is_binary(path) do
+    Loader.ensure_compatible!()
+    {:ok, Error.wrap(fn -> Native.spec_parse_xml(path) end)}
+  rescue
+    error in Error -> {:error, error}
+  end
+
+  @doc "Parses MJCF from a string into an editable spec."
+  @spec parse_string(String.t()) :: {:ok, t()} | {:error, Error.t()}
+  def parse_string(xml) when is_binary(xml) do
+    Loader.ensure_compatible!()
+    {:ok, Error.wrap(fn -> Native.spec_parse_string(xml) end)}
+  rescue
+    error in Error -> {:error, error}
+  end
+
+  @doc """
+  Compiles the spec into a model.
+
+  The spec stays usable: a model is a snapshot, and a later compile makes
+  another. An error is MuJoCo's own message for the spec — `mjs_getError` —
+  returned as `{:error, %ExMujoco.Error{}}`.
+  """
+  @spec compile(t()) :: {:ok, ExMujoco.model()} | {:error, Error.t()}
+  def compile(spec) do
+    Loader.ensure_compatible!()
+    {:ok, Error.wrap(fn -> Native.spec_compile(spec) end)}
+  rescue
+    error in Error -> {:error, error}
+  end
+
+  @doc """
+  Recompiles the spec into `model` and `data`, in place.
+
+  MuJoCo saves the state, compiles the tree into a new model, makes the data for
+  it and restores the state. The model and data references stay the ones the
+  caller holds — their contents are replaced — so a recompile is the loop for
+  changing a scene between episodes.
+
+  On an error the references are dead: MuJoCo frees the model and data it was
+  given whether it succeeds or fails, so a failed call leaves them empty. The
+  spec is still there, and `compile/1` makes a fresh pair from it. Other `Data`
+  blocks of the same model are not tracked here and must be made again.
+  """
+  @spec recompile(t(), ExMujoco.model(), ExMujoco.data()) :: :ok | {:error, Error.t()}
+  def recompile(spec, model, data) do
+    Loader.ensure_compatible!()
+    Error.wrap(fn -> Native.spec_recompile(spec, model, data) end)
+  rescue
+    error in Error -> {:error, error}
+  end
+
+  @doc """
+  Sets fields of the element of `kind` named `name`.
+
+  ```elixir
+  ExMujoco.Spec.set(spec, :geom, "left_foot", friction: [0.9, 0.005, 0.0001])
+  ExMujoco.Spec.set(spec, :body, "pelvis", mass: 3.2)
+  ```
+
+  A scalar field takes a number, a fixed-size array a list of that many
+  numbers, and a string field a string. A field that is neither numeric nor a
+  string, a wrong length, or a name the spec has no element for raises
+  `ArgumentError` naming it.
+  """
+  @spec set(t(), kind(), name(), changes()) :: :ok
+  def set(spec, kind, name, changes) do
+    apply_changes(spec, object_type!(kind), element_name!(name), changes)
+  end
+
+  @doc """
+  Reads one numeric field of the element of `kind` named `name`.
+
+  A scalar answers a number, an array a list of numbers. A string field is
+  read with `get_string/4`; `get/4` refuses it by name.
+  """
+  @spec get(t(), kind(), name(), atom() | String.t()) :: number() | [number()]
+  def get(spec, kind, name, field) do
+    Loader.ensure_compatible!()
+    type = object_type!(kind)
+    name = element_name!(name)
+    field = field_name!(field)
+
+    values = Error.wrap(fn -> Native.spec_get(spec, type, name, field) end)
+    single_or_list(values)
+  end
+
+  @doc "Reads one string field of the element of `kind` named `name`."
+  @spec get_string(t(), kind(), name(), atom() | String.t()) :: String.t()
+  def get_string(spec, kind, name, field) do
+    Loader.ensure_compatible!()
+    type = object_type!(kind)
+    name = element_name!(name)
+    field = field_name!(field)
+
+    Error.wrap(fn -> Native.spec_get_string(spec, type, name, field) end)
+  end
+
+  @doc """
+  Adds one element of `kind`, named `name`, and sets its fields.
+
+  An element that hangs off a body — body, geom, joint, site, camera, light,
+  frame — is added to the body `parent` names (`"world"` for the root); every
+  other kind hangs off the spec and ignores `parent`.
+
+      :ok = ExMujoco.Spec.add(spec, :geom, "pelvis", "payload",
+              type: ExMujoco.Types.Geom.sphere(),
+              size: [0.05, 0.05, 0.05],
+              mass: 1.0)
+  """
+  @spec add(t(), kind(), name() | nil, name(), changes()) :: :ok
+  def add(spec, kind, parent, name, changes \\ []) do
+    Loader.ensure_compatible!()
+    type = object_type!(kind)
+    parent = if parent == nil, do: "", else: element_name!(parent)
+    name = element_name!(name)
+
+    Error.wrap(fn ->
+      Native.spec_add(spec, type, parent, name)
+      apply_changes(spec, type, name, changes)
+    end)
+  end
+
+  @doc "Removes the element of `kind` named `name` from the spec."
+  @spec delete(t(), kind(), name()) :: :ok
+  def delete(spec, kind, name) do
+    Loader.ensure_compatible!()
+    type = object_type!(kind)
+    name = element_name!(name)
+
+    Error.wrap(fn -> Native.spec_delete(spec, type, name) end)
+  end
+
+  @doc """
+  Sets fields of the spec's physics options — the `mjOption` struct.
+
+  ```elixir
+  ExMujoco.Spec.set_option(spec, timestep: 0.001, gravity: [0.0, 0.0, -9.81])
+  ```
+
+  The field names are MuJoCo's: `timestep`, `gravity`, `integrator`, `cone`,
+  `solver`, `iterations`, `tolerance`, …
+  """
+  @spec set_option(t(), changes()) :: :ok
+  def set_option(spec, changes) do
+    Loader.ensure_compatible!()
+
+    Error.wrap(fn ->
+      Enum.each(changes, &set_option_change(spec, &1))
+      :ok
+    end)
+  end
+
+  @doc "Reads one field of the spec's physics options — the `mjOption` struct."
+  @spec get_option(t(), atom() | String.t()) :: number() | [number()]
+  def get_option(spec, field) do
+    Loader.ensure_compatible!()
+    field = field_name!(field)
+
+    values = Error.wrap(fn -> Native.spec_option_get(spec, field) end)
+    single_or_list(values)
+  end
+
+  # ------------------------------------------------------------------ changes
+
+  defp apply_changes(spec, type, name, changes) do
+    Loader.ensure_compatible!()
+
+    Error.wrap(fn ->
+      Enum.each(changes, &set_change(spec, type, name, &1))
+      :ok
+    end)
+  end
+
+  defp set_change(spec, type, name, {field, value}) do
+    field = field_name!(field)
+
+    cond do
+      is_number(value) ->
+        Native.spec_set_number(spec, type, name, field, value * 1.0)
+
+      is_list(value) ->
+        Native.spec_set_numbers(spec, type, name, field, floats!(value, field))
+
+      is_binary(value) ->
+        Native.spec_set_string(spec, type, name, field, value)
+
+      true ->
+        raise ArgumentError,
+              "field #{field} takes a number, a list of numbers or a string, got: #{inspect(value)}"
+    end
+  end
+
+  defp set_option_change(spec, {field, value}) do
+    field = field_name!(field)
+
+    cond do
+      is_number(value) ->
+        Native.spec_option_set_number(spec, field, value * 1.0)
+
+      is_list(value) ->
+        Native.spec_option_set_numbers(spec, field, floats!(value, field))
+
+      true ->
+        raise ArgumentError,
+              "field #{field} takes a number or a list of numbers, got: #{inspect(value)}"
+    end
+  end
+
+  defp floats!(values, field) do
+    Enum.map(values, fn
+      value when is_number(value) -> value * 1.0
+      other -> raise ArgumentError, "field #{field} takes numbers, got: #{inspect(other)}"
+    end)
+  end
+
+  # ------------------------------------------------------------------ names
+
+  defp object_type!(kind) when kind in @kinds, do: Types.Obj.to_integer(kind)
+  defp object_type!(kind) when is_integer(kind), do: kind
+
+  defp object_type!(kind) do
+    known = Enum.map_join(@kinds, ", ", &inspect/1)
+    raise ArgumentError, "unknown element kind #{inspect(kind)}; one of: #{known}"
+  end
+
+  defp element_name!(name) when is_binary(name), do: name
+  defp element_name!(name) when is_atom(name), do: Atom.to_string(name)
+
+  defp element_name!(name) do
+    raise ArgumentError, "an element name is a string or an atom, got: #{inspect(name)}"
+  end
+
+  defp field_name!(field) when is_atom(field), do: Atom.to_string(field)
+  defp field_name!(field) when is_binary(field), do: field
+
+  defp field_name!(field) do
+    raise ArgumentError, "a field name is an atom or a string, got: #{inspect(field)}"
+  end
+
+  defp single_or_list([value]), do: value
+  defp single_or_list(values), do: values
+end

@@ -63,11 +63,12 @@ defmodule ExMujoco do
   a machine without one still runs everything above;
   `ExMujoco.Renderer.available?/0` answers which machine it is.
 
-  ## What is not here yet
+  ## Building a model in memory
 
-  `mjSpec` — building a model in memory, rather than compiling XML. It is in
-  `docs/plan.md` with the reason it is its own phase: a scene edited at run time
-  is a different lifetime from a compiled one.
+  `ExMujoco.Spec` is MuJoCo's `mjSpec`: parse XML into a spec, add or change an
+  element by kind and name, compile it and recompile into the model and data
+  already in hand. `ExMujoco.load_xml/1` remains the one-step path when nothing
+  is to be edited.
 
   ## Errors
 
@@ -217,47 +218,10 @@ defmodule ExMujoco do
   @spec header_version() :: non_neg_integer()
   def header_version, do: Native.header_version()
 
-  # The library and the headers have to be one version: two versions of one
-  # physics is not a difference of behaviour, it is a difference of answer. Asked
+  # The library and the headers have to be one version; `ExMujoco.Loader` asks
   # once per node, on the first thing a caller does with a model.
-  @compatible {__MODULE__, :compatible}
+  defp ensure_compatible!, do: ExMujoco.Loader.ensure_compatible!()
 
-  defp ensure_compatible! do
-    if :persistent_term.get(@compatible, :unknown) == :unknown do
-      case ExMujoco.Loader.check() do
-        :ok ->
-          :persistent_term.put(@compatible, :ok)
-
-        {:error, message} ->
-          raise Error, message: message
-      end
-    end
-
-    :ok
-  end
-
-  # MuJoCo's own message, in this package's exception. A NIF error that is not a
-  # MuJoCo error — `:nif_not_loaded` from a build that never linked — is left
-  # alone, because that is a build problem and should look like one.
-  # Whatever the NIF layer raises comes out as `ExMujoco.Error`, because the
-  # message is MuJoCo's either way. A `RuntimeError` is the struct the NIF
-  # runtime builds on macOS and Linux; on Windows it declines to build one and
-  # the text arrives as the reason of a bare `ErlangError`. An `ErlangError`
-  # whose reason is not a binary is not that — it is a fault in the binding —
-  # and is left alone.
-  defp guarded(fun) do
-    fun.()
-  rescue
-    error in RuntimeError ->
-      reraise Error, [message: error.message], __STACKTRACE__
-
-    error in ErlangError ->
-      complaint(error, __STACKTRACE__)
-  end
-
-  defp complaint(%ErlangError{original: text}, stacktrace) when is_binary(text) do
-    reraise Error, [message: text], stacktrace
-  end
-
-  defp complaint(error, stacktrace), do: reraise(error, stacktrace)
+  # MuJoCo's own message, in this package's exception: see `ExMujoco.Error.wrap/1`.
+  defp guarded(fun), do: Error.wrap(fun)
 end

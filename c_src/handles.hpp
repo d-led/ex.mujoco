@@ -16,6 +16,11 @@ namespace exmujoco {
 
 // An mjModel, owned. MuJoCo's model is immutable once compiled, so a resource
 // shared between processes is safe to read.
+//
+// `model` is written in one place only: `ExMujoco.Spec.recompile/3` detaches it,
+// lets MuJoCo replace the model behind the `mj_recompile` call, and attaches the
+// new one. A failed recompile leaves it null — MuJoCo freed the model — and the
+// resource's destructor has nothing to free.
 struct Model {
   mjModel *model;
 
@@ -27,6 +32,25 @@ struct Model {
   ~Model() {
     if (model != nullptr) {
       mj_deleteModel(model);
+    }
+  }
+};
+
+// An mjSpec, owned: the editable description a model is compiled from. A spec
+// outlives the models compiled from it, and is the thing an edit is made to;
+// `spec.cpp` addresses its elements by name, because a pointer into the tree
+// would dangle at the next delete or re-parent.
+struct Spec {
+  mjSpec *spec;
+
+  explicit Spec(mjSpec *s) : spec(s) {}
+
+  Spec(const Spec &) = delete;
+  Spec &operator=(const Spec &) = delete;
+
+  ~Spec() {
+    if (spec != nullptr) {
+      mj_deleteSpec(spec);
     }
   }
 };

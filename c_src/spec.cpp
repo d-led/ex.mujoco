@@ -1,0 +1,692 @@
+// MuJoCo's model specification — `mjSpec`: a model a caller builds and edits in
+// memory, rather than compiling MJCF text again for every change.
+//
+// Elements are addressed by `(kind, name)` and not by pointer. `mjs_addBody` and
+// the rest answer a pointer into the spec's own tree, so a pointer handed to
+// Elixir would dangle at the next delete or re-parent; a name is what the caller
+// already has — from the MJCF it parsed, or from the name it gave the element —
+// and `mjs_findElement` is MuJoCo's own lookup.
+//
+// A field is set through a table built at compile time from MuJoCo's own field
+// lists: `mjspecmacro.h` for the element structs and `mjxmacro.h` for
+// `mjOption`. Nothing here is a hand-kept list of field names, so a field
+// MuJoCo adds or renames arrives with the next regeneration.
+//
+// Only numeric fields are settable: a scalar, or a fixed-size array of numbers
+// (`pos`, `quat`, `friction`, `gainprm` …). A string, a nested struct or a
+// variable-length vector keeps its entry and answers "not a numeric field"
+// rather than guessing at what was meant.
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <fine.hpp>
+#include <mujoco/mjspecmacro.h>
+#include <mujoco/mujoco.h>
+#include <mujoco/mjxmacro.h>
+
+#include "handles.hpp"
+#include "mj_call.hpp"
+
+FINE_RESOURCE(exmujoco::Spec);
+
+namespace {
+
+using exmujoco::Data;
+using exmujoco::Model;
+using exmujoco::Spec;
+
+inline fine::Atom spec_ok() { return fine::Atom("ok"); }
+
+// --------------------------------------------------------------------- fields
+
+// One member of a spec struct: where it sits, how many numbers it holds, and how
+// to read or write them. A member that is neither numeric nor a string keeps
+// its entry with null functions, so "this field exists and is not a number"
+// can be told apart from "there is no such field".
+struct Field {
+  const char *name;
+  std::size_t offset;
+  int dims;
+  bool (*write)(void *addr, int dims, const std::vector<double> &values);
+  bool (*read)(const void *addr, int dims, std::vector<double> &values);
+  bool (*write_string)(void *addr, const std::string &value);
+  bool (*read_string)(const void *addr, std::string &value);
+};
+
+template <typename T>
+T from_value(double value) {
+  if constexpr (std::is_enum_v<T>) {
+    return static_cast<T>(static_cast<int64_t>(value));
+  } else {
+    return static_cast<T>(value);
+  }
+}
+
+template <typename T>
+bool write_values(void *addr, int dims, const std::vector<double> &values) {
+  T *slot = static_cast<T *>(addr);
+
+  for (int i = 0; i < dims; ++i) {
+    slot[i] = from_value<T>(values[static_cast<std::size_t>(i)]);
+  }
+
+  return true;
+}
+
+template <typename T>
+bool read_values(const void *addr, int dims, std::vector<double> &values) {
+  const T *slot = static_cast<const T *>(addr);
+  values.resize(static_cast<std::size_t>(dims));
+
+  for (int i = 0; i < dims; ++i) {
+    values[static_cast<std::size_t>(i)] = static_cast<double>(slot[i]);
+  }
+
+  return true;
+}
+
+// A string member is an `mjString*` — MuJoCo's own `std::string`, owned by the
+// object the field belongs to. The value is assigned through the pointer, so
+// the storage stays MuJoCo's.
+bool set_string(void *addr, const std::string &value) {
+  auto *slot = static_cast<std::string **>(addr);
+
+  if (slot == nullptr || *slot == nullptr) {
+    return false;
+  }
+
+  **slot = value;
+  return true;
+}
+
+bool get_string(const void *addr, std::string &value) {
+  auto *slot = static_cast<std::string *const *>(addr);
+
+  if (slot == nullptr || *slot == nullptr) {
+    return false;
+  }
+
+  value = **slot;
+  return true;
+}
+
+template <typename S, typename T>
+Field field(const char *name, std::size_t offset, int dims) {
+  if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>) {
+    return Field{name, offset, dims, &write_values<T>, &read_values<T>, nullptr, nullptr};
+  } else if constexpr (std::is_same_v<T, mjString *>) {
+    return Field{name, offset, dims, nullptr, nullptr, &set_string, &get_string};
+  } else {
+    return Field{name, offset, dims, nullptr, nullptr, nullptr, nullptr};
+  }
+}
+
+// The macro lists name each field's type and extent; `S` is the struct the
+// table is being built for, an alias inside the generated function.
+#define X(T, N, D) t.push_back(field<S, T>(#N, offsetof(S, N), static_cast<int>(D)));
+#define XVEC(T, N, D) X(T, N, D)
+
+#define DEFINE_TABLE(NAME, STRUCT, FIELDS)  \
+  const std::vector<Field> &NAME() {        \
+    static const std::vector<Field> table = \
+        [] {                                \
+          using S = STRUCT;                 \
+          std::vector<Field> t;             \
+          FIELDS                            \
+          return t;                         \
+        }();                                \
+    return table;                           \
+  }
+
+DEFINE_TABLE(body_fields, mjsBody, MJSBODY_FIELDS)
+DEFINE_TABLE(frame_fields, mjsFrame, MJSFRAME_FIELDS)
+DEFINE_TABLE(joint_fields, mjsJoint, MJSJOINT_FIELDS)
+DEFINE_TABLE(geom_fields, mjsGeom, MJSGEOM_FIELDS)
+DEFINE_TABLE(site_fields, mjsSite, MJSSITE_FIELDS)
+DEFINE_TABLE(camera_fields, mjsCamera, MJSCAMERA_FIELDS)
+DEFINE_TABLE(light_fields, mjsLight, MJSLIGHT_FIELDS)
+DEFINE_TABLE(flex_fields, mjsFlex, MJSFLEX_FIELDS)
+DEFINE_TABLE(mesh_fields, mjsMesh, MJSMESH_FIELDS)
+DEFINE_TABLE(hfield_fields, mjsHField, MJSHFIELD_FIELDS)
+DEFINE_TABLE(skin_fields, mjsSkin, MJSSKIN_FIELDS)
+DEFINE_TABLE(texture_fields, mjsTexture, MJSTEXTURE_FIELDS)
+DEFINE_TABLE(material_fields, mjsMaterial, MJSMATERIAL_FIELDS)
+DEFINE_TABLE(pair_fields, mjsPair, MJSPAIR_FIELDS)
+DEFINE_TABLE(exclude_fields, mjsExclude, MJSEXCLUDE_FIELDS)
+DEFINE_TABLE(equality_fields, mjsEquality, MJSEQUALITY_FIELDS)
+DEFINE_TABLE(tendon_fields, mjsTendon, MJSTENDON_FIELDS)
+DEFINE_TABLE(actuator_fields, mjsActuator, MJSACTUATOR_FIELDS)
+DEFINE_TABLE(sensor_fields, mjsSensor, MJSSENSOR_FIELDS)
+DEFINE_TABLE(numeric_fields, mjsNumeric, MJSNUMERIC_FIELDS)
+DEFINE_TABLE(text_fields, mjsText, MJSTEXT_FIELDS)
+DEFINE_TABLE(tuple_fields, mjsTuple, MJSTUPLE_FIELDS)
+DEFINE_TABLE(key_fields, mjsKey, MJSKEY_FIELDS)
+DEFINE_TABLE(plugin_fields, mjsPlugin, MJSPLUGIN_FIELDS)
+
+// `mjOption` is not an element: it is the spec's own `option` member, and its
+// field list is MuJoCo's `MJOPTION_FIELDS`.
+DEFINE_TABLE(option_fields, mjOption, MJOPTION_FIELDS)
+
+#undef DEFINE_TABLE
+#undef XVEC
+#undef X
+
+const Field &find_field(const std::vector<Field> &fields, const char *owner,
+                        const std::string &name) {
+  const auto found = std::find_if(fields.begin(), fields.end(),
+                                  [&](const Field &candidate) { return name == candidate.name; });
+
+  if (found != fields.end()) {
+    return *found;
+  }
+
+  std::string names;
+
+  for (const Field &candidate : fields) {
+    if (!names.empty()) {
+      names += ", ";
+    }
+    names += candidate.name;
+  }
+
+  throw std::invalid_argument(std::string("a ") + owner + " has no field '" + name +
+                              "'; its fields are: " + names);
+}
+
+template <typename S>
+void set_typed(S *element, const std::vector<Field> &fields, const char *owner,
+               const std::string &name, const std::vector<double> &values) {
+  const Field &member = find_field(fields, owner, name);
+
+  if (member.write == nullptr) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " is not a numeric field");
+  }
+
+  if (static_cast<int>(values.size()) != member.dims) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " holds " +
+                                std::to_string(member.dims) + " number(s), got " +
+                                std::to_string(values.size()));
+  }
+
+  member.write(reinterpret_cast<char *>(element) + member.offset, member.dims, values);
+}
+
+template <typename S>
+std::vector<double> get_typed(const S *element, const std::vector<Field> &fields,
+                              const char *owner, const std::string &name) {
+  const Field &member = find_field(fields, owner, name);
+
+  if (member.read == nullptr) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " is not a numeric field");
+  }
+
+  std::vector<double> values;
+  member.read(reinterpret_cast<const char *>(element) + member.offset, member.dims, values);
+
+  return values;
+}
+
+template <typename S>
+void set_string_typed(S *element, const std::vector<Field> &fields, const char *owner,
+                      const std::string &name, const std::string &value) {
+  const Field &member = find_field(fields, owner, name);
+
+  if (member.write_string == nullptr) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " is not a string field");
+  }
+
+  bool written = member.write_string(reinterpret_cast<char *>(element) + member.offset, value);
+
+  if (!written) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " has no string storage");
+  }
+}
+
+template <typename S>
+std::string get_string_typed(const S *element, const std::vector<Field> &fields,
+                             const char *owner, const std::string &name) {
+  const Field &member = find_field(fields, owner, name);
+
+  if (member.read_string == nullptr) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " is not a string field");
+  }
+
+  std::string value;
+  bool read = member.read_string(reinterpret_cast<const char *>(element) + member.offset, value);
+
+  if (!read) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " has no string storage");
+  }
+
+  return value;
+}
+
+// -------------------------------------------------------------------- elements
+
+const char *kind_name(int type) {
+  const char *name = ::mju_type2Str(type);
+
+  if (name == nullptr) {
+    throw std::invalid_argument("unknown element type " + std::to_string(type));
+  }
+
+  return name;
+}
+
+mjsElement *find_element(mjSpec *spec, int type, const std::string &name) {
+  mjtObj obj = static_cast<mjtObj>(type);
+  const char *wanted = name.c_str();
+
+  mjsElement *element = exmujoco::call([&] { return ::mjs_findElement(spec, obj, wanted); });
+
+  // MuJoCo 3.13's `mjs_findElement` trusts the index the last compile left, so
+  // an element added after `mj_compile` is not found by name until the next
+  // compile. The element walk reads the lists as they are now, and answers;
+  // it is the second attempt, not the first, because the index is faster while
+  // it is right.
+  if (element == nullptr) {
+    element = exmujoco::call([&] {
+      for (mjsElement *candidate = ::mjs_firstElement(spec, obj); candidate != nullptr;
+           candidate = ::mjs_nextElement(spec, candidate)) {
+        const char *candidate_name = ::mjs_getString(::mjs_getName(candidate));
+
+        if (candidate_name != nullptr && std::strcmp(candidate_name, wanted) == 0) {
+          return candidate;
+        }
+      }
+
+      return static_cast<mjsElement *>(nullptr);
+    });
+  }
+
+  if (element == nullptr) {
+    throw std::invalid_argument(std::string("the spec has no ") + kind_name(type) + " named '" +
+                                name + "'");
+  }
+
+  return element;
+}
+
+mjsBody *find_body(mjSpec *spec, const std::string &parent_name) {
+  return ::mjs_asBody(find_element(spec, mjOBJ_BODY, parent_name));
+}
+
+// Every element kind with a field table: the object type, the cast from a
+// `mjsElement*`, the table, and the word errors use. One list, four switches.
+#define FOR_EACH_ELEMENT(F)                     \
+  F(mjOBJ_BODY, mjs_asBody, body_fields, "body")             \
+  F(mjOBJ_FRAME, mjs_asFrame, frame_fields, "frame")         \
+  F(mjOBJ_JOINT, mjs_asJoint, joint_fields, "joint")         \
+  F(mjOBJ_GEOM, mjs_asGeom, geom_fields, "geom")             \
+  F(mjOBJ_SITE, mjs_asSite, site_fields, "site")             \
+  F(mjOBJ_CAMERA, mjs_asCamera, camera_fields, "camera")     \
+  F(mjOBJ_LIGHT, mjs_asLight, light_fields, "light")         \
+  F(mjOBJ_FLEX, mjs_asFlex, flex_fields, "flex")             \
+  F(mjOBJ_MESH, mjs_asMesh, mesh_fields, "mesh")             \
+  F(mjOBJ_HFIELD, mjs_asHField, hfield_fields, "hfield")     \
+  F(mjOBJ_SKIN, mjs_asSkin, skin_fields, "skin")             \
+  F(mjOBJ_TEXTURE, mjs_asTexture, texture_fields, "texture") \
+  F(mjOBJ_MATERIAL, mjs_asMaterial, material_fields, "material") \
+  F(mjOBJ_PAIR, mjs_asPair, pair_fields, "pair")             \
+  F(mjOBJ_EXCLUDE, mjs_asExclude, exclude_fields, "exclude") \
+  F(mjOBJ_EQUALITY, mjs_asEquality, equality_fields, "equality") \
+  F(mjOBJ_TENDON, mjs_asTendon, tendon_fields, "tendon")     \
+  F(mjOBJ_ACTUATOR, mjs_asActuator, actuator_fields, "actuator") \
+  F(mjOBJ_SENSOR, mjs_asSensor, sensor_fields, "sensor")     \
+  F(mjOBJ_NUMERIC, mjs_asNumeric, numeric_fields, "numeric") \
+  F(mjOBJ_TEXT, mjs_asText, text_fields, "text")             \
+  F(mjOBJ_TUPLE, mjs_asTuple, tuple_fields, "tuple")         \
+  F(mjOBJ_KEY, mjs_asKey, key_fields, "key")                 \
+  F(mjOBJ_PLUGIN, mjs_asPlugin, plugin_fields, "plugin")
+
+void set_element_field(mjSpec *spec, int type, const std::string &name,
+                       const std::string &field_name, const std::vector<double> &values) {
+  mjsElement *element = find_element(spec, type, name);
+
+#define SET_CASE(OBJ, AS, TABLE, OWNER)                         \
+  case OBJ:                                                     \
+    set_typed(AS(element), TABLE(), OWNER, field_name, values); \
+    break;
+
+  switch (element->elemtype) {
+    FOR_EACH_ELEMENT(SET_CASE)
+
+    default:
+      throw std::invalid_argument(std::string("a ") + kind_name(type) +
+                                  " has no editable fields here");
+  }
+
+#undef SET_CASE
+}
+
+std::vector<double> get_element_field(mjSpec *spec, int type, const std::string &name,
+                                      const std::string &field_name) {
+  mjsElement *element = find_element(spec, type, name);
+
+#define GET_CASE(OBJ, AS, TABLE, OWNER) \
+  case OBJ:                             \
+    return get_typed(AS(element), TABLE(), OWNER, field_name);
+
+  switch (element->elemtype) {
+    FOR_EACH_ELEMENT(GET_CASE)
+
+    default:
+      throw std::invalid_argument(std::string("a ") + kind_name(type) +
+                                  " has no readable fields here");
+  }
+
+#undef GET_CASE
+}
+
+void set_element_string(mjSpec *spec, int type, const std::string &name,
+                        const std::string &field_name, const std::string &value) {
+  mjsElement *element = find_element(spec, type, name);
+
+#define SET_STRING_CASE(OBJ, AS, TABLE, OWNER)                          \
+  case OBJ:                                                             \
+    set_string_typed(AS(element), TABLE(), OWNER, field_name, value);   \
+    break;
+
+  switch (element->elemtype) {
+    FOR_EACH_ELEMENT(SET_STRING_CASE)
+
+    default:
+      throw std::invalid_argument(std::string("a ") + kind_name(type) +
+                                  " has no editable fields here");
+  }
+
+#undef SET_STRING_CASE
+}
+
+std::string get_element_string(mjSpec *spec, int type, const std::string &name,
+                               const std::string &field_name) {
+  mjsElement *element = find_element(spec, type, name);
+
+#define GET_STRING_CASE(OBJ, AS, TABLE, OWNER) \
+  case OBJ:                                    \
+    return get_string_typed(AS(element), TABLE(), OWNER, field_name);
+
+  switch (element->elemtype) {
+    FOR_EACH_ELEMENT(GET_STRING_CASE)
+
+    default:
+      throw std::invalid_argument(std::string("a ") + kind_name(type) +
+                                  " has no readable fields here");
+  }
+
+#undef GET_STRING_CASE
+}
+
+#undef FOR_EACH_ELEMENT
+
+// Whether an element of this kind hangs off a body, which is the parent the
+// caller names; every other kind hangs off the spec itself.
+bool body_rooted(int type) {
+  switch (type) {
+    case mjOBJ_BODY:
+    case mjOBJ_SITE:
+    case mjOBJ_JOINT:
+    case mjOBJ_GEOM:
+    case mjOBJ_CAMERA:
+    case mjOBJ_LIGHT:
+    case mjOBJ_FRAME:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// Adds one element and names it. The element's fields are set afterwards through
+// `set_element_field`, by the name it was just given.
+//
+// Everything this can answer "no" to is decided before the guarded call: an
+// exception thrown out of the lambda would leave the guard's jump target
+// pointing at a frame that is gone.
+void add_element(mjSpec *spec, int type, const std::string &parent_name,
+                 const std::string &name) {
+  mjsBody *parent = body_rooted(type) ? find_body(spec, parent_name) : nullptr;
+
+  mjsElement *element = exmujoco::call([&]() -> mjsElement * {
+    switch (type) {
+      case mjOBJ_BODY:
+        return ::mjs_addBody(parent, nullptr)->element;
+      case mjOBJ_SITE:
+        return ::mjs_addSite(parent, nullptr)->element;
+      case mjOBJ_JOINT:
+        return ::mjs_addJoint(parent, nullptr)->element;
+      case mjOBJ_GEOM:
+        return ::mjs_addGeom(parent, nullptr)->element;
+      case mjOBJ_CAMERA:
+        return ::mjs_addCamera(parent, nullptr)->element;
+      case mjOBJ_LIGHT:
+        return ::mjs_addLight(parent, nullptr)->element;
+      case mjOBJ_FRAME:
+        return ::mjs_addFrame(parent, nullptr)->element;
+      case mjOBJ_ACTUATOR:
+        return ::mjs_addActuator(spec, nullptr)->element;
+      case mjOBJ_SENSOR:
+        return ::mjs_addSensor(spec)->element;
+      case mjOBJ_FLEX:
+        return ::mjs_addFlex(spec)->element;
+      case mjOBJ_PAIR:
+        return ::mjs_addPair(spec, nullptr)->element;
+      case mjOBJ_EXCLUDE:
+        return ::mjs_addExclude(spec)->element;
+      case mjOBJ_EQUALITY:
+        return ::mjs_addEquality(spec, nullptr)->element;
+      case mjOBJ_TENDON:
+        return ::mjs_addTendon(spec, nullptr)->element;
+      case mjOBJ_NUMERIC:
+        return ::mjs_addNumeric(spec)->element;
+      case mjOBJ_TEXT:
+        return ::mjs_addText(spec)->element;
+      case mjOBJ_TUPLE:
+        return ::mjs_addTuple(spec)->element;
+      case mjOBJ_KEY:
+        return ::mjs_addKey(spec)->element;
+      case mjOBJ_PLUGIN:
+        return ::mjs_addPlugin(spec)->element;
+      case mjOBJ_MESH:
+        return ::mjs_addMesh(spec, nullptr)->element;
+      case mjOBJ_HFIELD:
+        return ::mjs_addHField(spec)->element;
+      case mjOBJ_SKIN:
+        return ::mjs_addSkin(spec)->element;
+      case mjOBJ_TEXTURE:
+        return ::mjs_addTexture(spec)->element;
+      case mjOBJ_MATERIAL:
+        return ::mjs_addMaterial(spec, nullptr)->element;
+      default:
+        return nullptr;
+    }
+  });
+
+  if (element == nullptr) {
+    throw std::invalid_argument(std::string("a ") + kind_name(type) +
+                                " cannot be added to a spec");
+  }
+
+  int status = exmujoco::call([&] { return ::mjs_setName(element, name.c_str()); });
+
+  if (status != 0) {
+    const char *message = ::mjs_getError(spec);
+    throw std::invalid_argument(message != nullptr ? message : "mjs_setName failed");
+  }
+}
+
+void delete_element(mjSpec *spec, int type, const std::string &name) {
+  mjsElement *element = find_element(spec, type, name);
+  int status = exmujoco::call([&] { return ::mjs_delete(spec, element); });
+
+  if (status != 0) {
+    const char *message = ::mjs_getError(spec);
+    throw std::invalid_argument(message != nullptr ? message : "mjs_delete failed");
+  }
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------- specs
+
+namespace {
+
+fine::ResourcePtr<Spec> spec_new(ErlNifEnv *) {
+  mjSpec *spec = exmujoco::call([] { return ::mj_makeSpec(); });
+
+  if (spec == nullptr) {
+    throw std::runtime_error("mj_makeSpec returned nothing");
+  }
+
+  return fine::make_resource<Spec>(spec);
+}
+FINE_NIF(spec_new, 0);
+
+fine::ResourcePtr<Spec> spec_parse_xml(ErlNifEnv *, std::string path) {
+  char error[1024] = {0};
+
+  mjSpec *spec = exmujoco::call(
+      [&] { return ::mj_parseXML(path.c_str(), nullptr, error, sizeof(error)); });
+
+  if (spec == nullptr) {
+    throw std::runtime_error(error[0] != '\0' ? error : "MuJoCo could not read " + path);
+  }
+
+  return fine::make_resource<Spec>(spec);
+}
+FINE_NIF(spec_parse_xml, 0);
+
+fine::ResourcePtr<Spec> spec_parse_string(ErlNifEnv *, std::string xml) {
+  char error[1024] = {0};
+
+  mjSpec *spec = exmujoco::call(
+      [&] { return ::mj_parseXMLString(xml.c_str(), nullptr, error, sizeof(error)); });
+
+  if (spec == nullptr) {
+    throw std::runtime_error(error[0] != '\0' ? error : "MuJoCo could not parse the model");
+  }
+
+  return fine::make_resource<Spec>(spec);
+}
+FINE_NIF(spec_parse_string, 0);
+
+fine::ResourcePtr<Model> spec_compile(ErlNifEnv *, fine::ResourcePtr<Spec> spec) {
+  mjModel *model = exmujoco::call([&] { return ::mj_compile(spec->spec, nullptr); });
+
+  if (model == nullptr) {
+    const char *message = ::mjs_getError(spec->spec);
+    throw std::runtime_error(message != nullptr ? message : "mj_compile failed");
+  }
+
+  return fine::make_resource<Model>(model);
+}
+FINE_NIF(spec_compile, 0);
+
+// Recompiles the spec into the model and data given, as MuJoCo's own
+// `mj_recompile` does: the state is saved, the tree compiled into a new model,
+// and the state restored into the data made for it. Both pointers are replaced,
+// so the two resources let go of the old ones first — MuJoCo frees them whether
+// the compile succeeds or fails, and a resource destructor that freed them again
+// would be a double free. On failure the resources are left empty and the spec
+// still compiles afresh with `compile/1`.
+fine::Atom spec_recompile(ErlNifEnv *, fine::ResourcePtr<Spec> spec,
+                          fine::ResourcePtr<Model> model, fine::ResourcePtr<Data> data) {
+  if (data->model.get() != model.get()) {
+    throw std::invalid_argument("the data was not made from this model");
+  }
+
+  mjModel *m = model->model;
+  mjData *d = data->data;
+
+  model->model = nullptr;
+  data->data = nullptr;
+
+  int status = exmujoco::call([&] { return ::mj_recompile(spec->spec, nullptr, m, d); });
+
+  if (status != 0) {
+    const char *message = ::mjs_getError(spec->spec);
+    throw std::runtime_error(message != nullptr ? message : "mj_recompile failed");
+  }
+
+  model->model = m;
+  data->data = d;
+
+  return spec_ok();
+}
+FINE_NIF(spec_recompile, 0);
+
+// --------------------------------------------------------------------- fields
+
+fine::Atom spec_set_number(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+                           std::string name, std::string field, double value) {
+  set_element_field(spec->spec, static_cast<int>(type), name, field, {value});
+  return spec_ok();
+}
+FINE_NIF(spec_set_number, 0);
+
+fine::Atom spec_set_numbers(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+                            std::string name, std::string field, std::vector<double> values) {
+  set_element_field(spec->spec, static_cast<int>(type), name, field, values);
+  return spec_ok();
+}
+FINE_NIF(spec_set_numbers, 0);
+
+std::vector<double> spec_get(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+                             std::string name, std::string field) {
+  return get_element_field(spec->spec, static_cast<int>(type), name, field);
+}
+FINE_NIF(spec_get, 0);
+
+fine::Atom spec_set_string(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+                           std::string name, std::string field, std::string value) {
+  set_element_string(spec->spec, static_cast<int>(type), name, field, value);
+  return spec_ok();
+}
+FINE_NIF(spec_set_string, 0);
+
+std::string spec_get_string(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+                            std::string name, std::string field) {
+  return get_element_string(spec->spec, static_cast<int>(type), name, field);
+}
+FINE_NIF(spec_get_string, 0);
+
+fine::Atom spec_option_set_number(ErlNifEnv *, fine::ResourcePtr<Spec> spec, std::string field,
+                                  double value) {
+  set_typed(&spec->spec->option, option_fields(), "mjOption", field, {value});
+  return spec_ok();
+}
+FINE_NIF(spec_option_set_number, 0);
+
+fine::Atom spec_option_set_numbers(ErlNifEnv *, fine::ResourcePtr<Spec> spec, std::string field,
+                                   std::vector<double> values) {
+  set_typed(&spec->spec->option, option_fields(), "mjOption", field, values);
+  return spec_ok();
+}
+FINE_NIF(spec_option_set_numbers, 0);
+
+std::vector<double> spec_option_get(ErlNifEnv *, fine::ResourcePtr<Spec> spec, std::string field) {
+  return get_typed(&spec->spec->option, option_fields(), "mjOption", field);
+}
+FINE_NIF(spec_option_get, 0);
+
+fine::Atom spec_add(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+                    std::string parent, std::string name) {
+  add_element(spec->spec, static_cast<int>(type), parent, name);
+  return spec_ok();
+}
+FINE_NIF(spec_add, 0);
+
+fine::Atom spec_delete(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+                       std::string name) {
+  delete_element(spec->spec, static_cast<int>(type), name);
+  return spec_ok();
+}
+FINE_NIF(spec_delete, 0);
+
+}  // namespace

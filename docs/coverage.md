@@ -9,15 +9,15 @@ disagrees with the headers.
 | MuJoCo functions | 541 |
 | --- | --- |
 | bound 1:1 by the generator | 25 |
-| bound by hand | 13 |
-| not bound | 503 |
+| bound by hand | 17 |
+| not bound | 499 |
 
 ### Bound by hand
 
 These need a decision per call — an error buffer to allocate, an output array
 whose length is the caller's business, a state signature, a GL context — so
 they are written out in `c_src/ex_mujoco_nif.cpp` rather than generated.
-13 of MuJoCo's functions are covered this way:
+17 of MuJoCo's functions are covered this way:
 `state_size/2` and `data_state_size/2` are the same call, `header_version/0`
 answers a constant in the header rather than a call, and the rendering
 entries are this package's own questions rather than MuJoCo's (`renderer_new/3`
@@ -40,10 +40,25 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `renderer_unavailable_reason/0` — the sentence `renderer_available/0` answers false with, so a caller can say why instead of only 'no'
 * `renderer_new/3` — a render context uploads the model's meshes and textures into GL objects, so it is a resource that holds its model and needs an OpenGL context of this package's own
 * `renderer_render/4` — one scene update, then a draw per frame the asked passes need and a read per pass, answering this pass's bytes rather than a caller-sized buffer — the depth conversion and the vertical flip belong to the answer
+* `spec_new/0` — a spec is a resource of its own, freed when its last reference goes
+* `spec_parse_xml/1` — an mjSpec instead of a model: the result is editable, and a parse failure is MuJoCo's own message
+* `spec_parse_string/1` — the same, from XML in memory
+* `spec_compile/1` — compiles a spec into a model; a failure is the spec's own message, not a buffer
+* `spec_recompile/3` — replaces the model and data in place, which is a pointer swap inside two resources
+* `spec_set_number/5` — one numeric field of an element found by kind and name; the field table is built from mjspecmacro.h
+* `spec_set_numbers/5` — the same for a fixed-size numeric array
+* `spec_get/4` — reads a numeric field of an element found by kind and name
+* `spec_set_string/5` — one string field (an `mjString*` MuJoCo owns) of a named element: an actuator's target, a sensor's objname, a geom's material
+* `spec_get_string/4` — reads a string field of a named element
+* `spec_option_set_number/3` — a numeric mjOption field of the spec, from MJOPTION_FIELDS
+* `spec_option_set_numbers/3` — the same for an mjOption array
+* `spec_option_get/2` — reads an mjOption field
+* `spec_add/4` — one dispatch over the mjs_add* calls: the kind picks the call, and the name it is given is how it is addressed afterwards
+* `spec_delete/3` — mjs_delete by kind and name
 
 ### Not bound
 
-409 of the 503 take something a NIF cannot
+405 of the 499 take something a NIF cannot
 honestly invent — a callback, a `void*`, an output array whose length nothing
 states, a variadic argument list — and binding one means deciding that
 question, one function at a time. The other 94 need a name in
@@ -81,7 +96,7 @@ functions, so a reader can look where MuJoCo would put the answer.
 | Element casting | 24 |
 | OpenGL rendering | 23 |
 | Find and get utilities | 22 |
-| Initialization | 19 |
+| Initialization | 18 |
 | Interaction | 18 |
 | Non-tree elements | 18 |
 | Plugins | 14 |
@@ -92,11 +107,11 @@ functions, so a reader can look where MuJoCo would put the answer.
 | Decompositions / Solvers | 11 |
 | Set actuator parameters | 11 |
 | Miscellaneous | 10 |
-| Parse and compile | 10 |
 | Spec utilities | 9 |
 | Tree elements | 9 |
 | Virtual file system | 9 |
 | UI framework | 8 |
+| Parse and compile | 7 |
 | Ray casting | 7 |
 | Resources | 7 |
 | Assets | 6 |
@@ -112,10 +127,11 @@ functions, so a reader can look where MuJoCo would put the answer.
 
 Decisions worth naming:
 
-* `mjSpec` — building a model at run time (mjs_addBody and the rest) is v0.2; loading XML, from a path or from a string, is enough to run anything meanwhile
 * `mj_copyData` — it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`
+* `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from
 * `mj_printData, mj_printModel` — they write into a buffer the caller sizes; a string-returning wrapper is a design decision, not a translation
 * `mjr_readPixels, mjv_updateScene, mjv_makeScene, mjr_setBuffer, mjv_defaultScene` — the renderer's own plumbing: `renderer_render/4` calls them in MuJoCo's own order, and binding them one by one would offer a caller a way to break that order
+* `mjs_*` — building and editing a spec is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name
 
 ## Fields
 

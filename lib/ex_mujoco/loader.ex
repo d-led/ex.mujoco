@@ -11,6 +11,27 @@ defmodule ExMujoco.Loader do
   loads a library whose `ERL_NIF_INIT` name is the calling module's.
   """
 
+  # The library and the headers have to be one version: two versions of one
+  # physics is not a difference of behaviour, it is a difference of answer. Asked
+  # once per node, on the first thing a caller does with a model.
+  @compatible {ExMujoco, :compatible}
+
+  @doc false
+  @spec ensure_compatible!() :: :ok
+  def ensure_compatible! do
+    if :persistent_term.get(@compatible, :unknown) == :unknown do
+      case check() do
+        :ok ->
+          :persistent_term.put(@compatible, :ok)
+
+        {:error, message} ->
+          raise ExMujoco.Error, message: message
+      end
+    end
+
+    :ok
+  end
+
   @doc """
   Whether the library and the headers agree.
 

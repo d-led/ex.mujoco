@@ -88,13 +88,22 @@ auto call(Function &&function) -> std::invoke_result_t<Function> {
 
   jump_target = &buffer;
 
-  if constexpr (std::is_void_v<Result>) {
-    function();
+  // A C++ exception thrown by `function` leaves this frame too, and a
+  // `jump_target` still pointing at it would send the next fatal error into a
+  // dead frame. The longjmp path below skips this handler, which is the point:
+  // there is nothing on the MuJoCo stack worth unwinding.
+  try {
+    if constexpr (std::is_void_v<Result>) {
+      function();
+      jump_target = previous;
+    } else {
+      Result result = function();
+      jump_target = previous;
+      return result;
+    }
+  } catch (...) {
     jump_target = previous;
-  } else {
-    Result result = function();
-    jump_target = previous;
-    return result;
+    throw;
   }
 }
 
