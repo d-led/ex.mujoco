@@ -118,7 +118,11 @@ jobs:
       - run: rm -rf _build/mujoco
         shell: bash
       - run: mix deps.get
-      - run: mix compile
+      # Warnings are errors on every platform, as in `lint`: an Elixir warning one
+      # runner emits and another does not is still a warning. The C++ side is
+      # `/W4 /WX` under MSVC (`Makefile.win`) and `-Wall -Wextra` here, so a
+      # platform-specific compile error is a failure in this job either way.
+      - run: mix compile --warnings-as-errors
       # What the module actually needs, when a Windows runner says it cannot find
       # something. Compile first so there is a module to ask about.
       # Three libraries have to resolve before the suite is worth running: the

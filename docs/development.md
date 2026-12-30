@@ -168,8 +168,14 @@ release of this library, starts it, and asks it the library's version over
 | `lint`                      | no warnings, formatted, credo, and that `VERSION`, `mix.exs` and the README agree               |
 | `gen`                       | `mix ex_mujoco.gen --check` — the committed bindings are the pinned headers                     |
 | `types`                     | `mix dialyzer`                                                                                  |
-| `test (ubuntu, windows)`    | the suite on both, with MuJoCo fetched fresh on every run                                       |
+| `test (ubuntu, windows)`    | compiled with each platform's toolchain, then the suite, with MuJoCo fetched fresh on every run |
 | `package (ubuntu, windows)` | the tarball Hex would ship is unpacked and installed with `Mix.install/2` in an empty directory |
+
+Nothing compiles only where it was written. `test (windows-2022)` builds the NIF through
+`Makefile.win` with the MSVC the runner installs (`/W4 /WX`), and `package (windows-2022)`
+builds it again from the tarball, so a `c_src` change that builds on Linux and not on Windows
+reddens the run instead of the release. Both test jobs compile with `--warnings-as-errors`,
+as `lint` does.
 
 There is no macOS job: this account has no macOS runner, and a job that cannot start is
 cancelled rather than failed, which reddens a run for something the build did not do. macOS is
