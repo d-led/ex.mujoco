@@ -23,8 +23,8 @@ means a `pythonx` interpreter inside the BEAM. That works, and it costs: JSON be
 layers, a thread that owns the GL context, and a second runtime to ship. The physics is a C
 library. This package calls it.
 
-The plan is phased — physics first, then scene building, then rendering — and
-[`docs/plan.md`](docs/plan.md) says what each phase is for and what it is waiting on.
+The phases were physics first, then scene building, then rendering, and all three are in.
+[`docs/plan.md`](docs/plan.md) says what is left and why it waits.
 
 ## Install
 
@@ -132,10 +132,10 @@ iex> ExMujoco.Renderer.read(renderer, data, "cam", [:rgb, :depth, :segmentation]
 | `:segmentation` | `width * height * 4` | int32 geom id, `-1` for the background |
 
 Rendering needs an OpenGL context and the package makes one itself — **nothing is linked**:
-CGL on macOS, EGL on Linux, both opened with `dlopen` when the first renderer is asked for. A
-machine with no GL still loads this package and steps models; `available?/0` says which
-machine it is on, and `unavailable_reason/0` says why not in words. Windows has no offscreen
-context yet.
+CGL on macOS, EGL on Linux and WGL on Windows, each opened when the first renderer is asked
+for (WGL against a hidden 1×1 window). A machine with no GL still loads this package and steps
+models; `available?/0` says which machine it is on, and `unavailable_reason/0` says why not in
+words.
 
 ## Building a model in memory
 
@@ -158,15 +158,9 @@ ExMujoco.step(data)
 :ok = ExMujoco.Spec.recompile(spec, model, data)
 ```
 
-## What is not here yet
-
-In [`docs/plan.md`](docs/plan.md), with the reason it is its own phase:
-
-- **WGL** — offscreen rendering on Windows. The classic renderer needs a hidden window there,
-  which is a platform binding this package has not written; macOS and Linux are carried.
-
 `docs/coverage.md` lists every MuJoCo function this package does _not_ bind, and why. Nothing
-is dropped in silence.
+is dropped in silence; `mix ex_mujoco.coverage` judges what a caller can reach with what is
+bound.
 
 ## Errors
 
@@ -189,7 +183,7 @@ iex> ExMujoco.load_string("<mujoco></mujoco>")
 | [`ExMujoco.Api`](https://hexdocs.pm/ex_mujoco/ExMujoco.Api.html)       | MuJoCo's C functions, bound one for one                      |
 | [`ExMujoco.Tensor`](https://hexdocs.pm/ex_mujoco/ExMujoco.Tensor.html) | what an array field answers, and how to read it              |
 | [`docs/coverage.md`](https://hexdocs.pm/ex_mujoco/coverage.html)       | what is bound, what is not, and why                          |
-| [`docs/plan.md`](https://hexdocs.pm/ex_mujoco/plan.html)               | what is not here yet, and when                               |
+| [`docs/plan.md`](https://hexdocs.pm/ex_mujoco/plan.html)               | what is left, and why it waits                               |
 | [`docs/building.md`](https://hexdocs.pm/ex_mujoco/building.html)       | platforms, your own MuJoCo, where the shared library goes    |
 | [`docs/development.md`](https://hexdocs.pm/ex_mujoco/development.html) | working on the package: bindings, tests, releasing           |
 

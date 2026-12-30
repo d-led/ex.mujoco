@@ -61,10 +61,13 @@ A renderer is MuJoCo's own three-part job — an abstract scene, the visualisati
 `mjrContext` with an offscreen framebuffer attached to a current OpenGL context. Nuances that
 are easy to get wrong, and are pinned by `test/ex_mujoco/renderer_test.exs`:
 
-- **The context is this package's, and nothing links OpenGL.** `c_src/gl.cpp` opens the
-  platform library with `dlopen` — `/System/Library/Frameworks/OpenGL.framework/OpenGL` for CGL,
-  `libEGL.so.1` for EGL — so a machine without GL still loads the package. MuJoCo's glad loader
-  then finds the same library by itself. Windows has no branch; `available?/0` says so.
+- **The context is this package's, and nothing links OpenGL.** `c_src/gl.cpp` reaches the
+  platform library through `dlopen` (CGL, EGL) or `LoadLibraryW` and `GetProcAddress` (WGL), so
+  a machine without GL still loads the package. MuJoCo's glad loader then finds the same
+  library by itself. The Windows branch makes a hidden 1×1 window because WGL creates a
+  context against a device context: MuJoCo draws into an offscreen framebuffer of its own, the
+  window only gives `wglCreateContext` its `HDC`. A machine with no GL — or a GDI-generic
+  context without `glBindFramebuffer` — is refused by the same status check as EGL's.
 - **A GL context belongs to the thread that made it current**, and the BEAM hands successive
   NIF calls to whichever scheduler is free, so `gl::Session` makes it current _and holds a lock_
   for the length of a render. Freeing a context is a session too: its GL objects are only

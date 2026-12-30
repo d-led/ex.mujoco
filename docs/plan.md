@@ -3,14 +3,7 @@
 The physics, the model spec and rendering are here: a model compiled from MJCF, every field of
 `mjModel` and `mjData`, the C functions named in `c_src/manifest.exs`, the enums, the state,
 an editable `mjSpec` (`ExMujoco.Spec`: add, edit, compile, recompile) and offscreen rendering
-through CGL on macOS and EGL on Linux. This is the remainder, and why each part waits.
-
-## WGL — offscreen rendering on Windows
-
-`c_src/gl.cpp` makes an offscreen OpenGL context through CGL on macOS and EGL on Linux, both
-opened with `dlopen`. Windows has no branch: WGL needs a hidden window to make a context
-against, which is a platform binding this package has not written. `Renderer.available?/0`
-answers false there with a sentence, and everything that does not render still runs.
+through CGL on macOS, EGL on Linux and WGL on Windows. This is the remainder.
 
 ## Beyond
 
