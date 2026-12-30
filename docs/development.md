@@ -108,8 +108,8 @@ offwidth=… offheight=…/>`), and asking for more is refused by name rather th
   in `c_src/spec.cpp`.
 - **An argument error thrown in a NIF loses its class on Windows.** Fine builds the
   `ArgumentError` map from atoms it cached at load, and under MSVC those terms come back
-  broken; what arrives is an `ErlangError` carrying a bare binary, which
-  `ExMujoco.Error.wrap/1` then reads as a MuJoCo error. So a NIF entry point that throws
+  broken; what arrives is an `ErlangError` carrying a bare binary, so the call arrives as an
+  `ExMujoco.Error` instead of an `ArgumentError`. So a NIF entry point that throws
   `std::invalid_argument` runs its body through `exmujoco::argument_errors/2`
   (`c_src/exceptions.hpp`), which raises `ArgumentError` with the atoms made for the call —
   the same rule as the `bool` bullet above.
