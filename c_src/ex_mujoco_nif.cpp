@@ -20,6 +20,7 @@
 #include <fine.hpp>
 #include <mujoco/mujoco.h>
 
+#include "exceptions.hpp"
 #include "gl.hpp"
 #include "handles.hpp"
 #include "mj_call.hpp"
@@ -187,20 +188,22 @@ fine::Term get_state(ErlNifEnv *env, fine::ResourcePtr<Data> handle,
 }
 FINE_NIF(get_state, 0);
 
-fine::Atom set_state(ErlNifEnv *, fine::ResourcePtr<Data> handle, int64_t signature,
+fine::Atom set_state(ErlNifEnv *env, fine::ResourcePtr<Data> handle, int64_t signature,
                       ErlNifBinary values) {
-  int size = exmujoco::call([&] {
-    return ::mj_stateSize(handle->model->model, static_cast<int>(signature));
+  return exmujoco::argument_errors(env, [&] {
+    int size = exmujoco::call([&] {
+      return ::mj_stateSize(handle->model->model, static_cast<int>(signature));
+    });
+
+    const mjtNum *state = exmujoco::as_mjtNum(values, static_cast<size_t>(size));
+
+    exmujoco::call([&] {
+      ::mj_setState(handle->model->model, handle->data, state,
+                    static_cast<int>(signature));
+    });
+
+    return exmujoco::ok();
   });
-
-  const mjtNum *state = exmujoco::as_mjtNum(values, static_cast<size_t>(size));
-
-  exmujoco::call([&] {
-    ::mj_setState(handle->model->model, handle->data, state,
-                  static_cast<int>(signature));
-  });
-
-  return exmujoco::ok();
 }
 FINE_NIF(set_state, 0);
 
@@ -265,11 +268,13 @@ std::string renderer_unavailable_reason(ErlNifEnv *) {
 }
 FINE_NIF(renderer_unavailable_reason, 0);
 
-fine::ResourcePtr<exmujoco::Renderer> renderer_new(ErlNifEnv *,
+fine::ResourcePtr<exmujoco::Renderer> renderer_new(ErlNifEnv *env,
                                                    fine::ResourcePtr<Model> model,
                                                    int64_t width, int64_t height) {
-  return fine::make_resource<exmujoco::Renderer>(model, static_cast<int>(width),
-                                                 static_cast<int>(height));
+  return exmujoco::argument_errors(env, [&] {
+    return fine::make_resource<exmujoco::Renderer>(model, static_cast<int>(width),
+                                                   static_cast<int>(height));
+  });
 }
 FINE_NIF(renderer_new, 0);
 
@@ -282,38 +287,40 @@ FINE_NIF(renderer_new, 0);
 fine::Term renderer_render(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Renderer> renderer,
                            fine::ResourcePtr<Data> data, std::string camera,
                            std::vector<fine::Atom> passes) {
-  std::vector<exmujoco::Pass> wanted;
-  wanted.reserve(passes.size());
+  return exmujoco::argument_errors(env, [&] {
+    std::vector<exmujoco::Pass> wanted;
+    wanted.reserve(passes.size());
 
-  for (const auto &pass : passes) {
-    const auto name = pass.to_string();
+    for (const auto &pass : passes) {
+      const auto name = pass.to_string();
 
-    if (name == "rgb") {
-      wanted.push_back(exmujoco::Pass::kRgb);
-    } else if (name == "depth") {
-      wanted.push_back(exmujoco::Pass::kDepth);
-    } else if (name == "segmentation") {
-      wanted.push_back(exmujoco::Pass::kSegmentation);
-    } else {
-      throw std::invalid_argument("there is no '" + std::string(name) +
-                                 "' pass: ask for :rgb, :depth or :segmentation");
+      if (name == "rgb") {
+        wanted.push_back(exmujoco::Pass::kRgb);
+      } else if (name == "depth") {
+        wanted.push_back(exmujoco::Pass::kDepth);
+      } else if (name == "segmentation") {
+        wanted.push_back(exmujoco::Pass::kSegmentation);
+      } else {
+        throw std::invalid_argument("there is no '" + std::string(name) +
+                                    "' pass: ask for :rgb, :depth or :segmentation");
+      }
     }
-  }
 
-  std::vector<std::string> images;
-  images.reserve(wanted.size());
+    std::vector<std::string> images;
+    images.reserve(wanted.size());
 
-  renderer->render(data->data, camera, wanted, images);
+    renderer->render(data->data, camera, wanted, images);
 
-  std::vector<ERL_NIF_TERM> terms;
-  terms.reserve(images.size());
+    std::vector<ERL_NIF_TERM> terms;
+    terms.reserve(images.size());
 
-  for (const auto &image : images) {
-    terms.push_back(fine::make_new_binary(env, image.data(), image.size()));
-  }
+    for (const auto &image : images) {
+      terms.push_back(fine::make_new_binary(env, image.data(), image.size()));
+    }
 
-  return fine::Term(enif_make_list_from_array(env, terms.data(),
-                                              static_cast<unsigned int>(terms.size())));
+    return fine::Term(enif_make_list_from_array(env, terms.data(),
+                                                static_cast<unsigned int>(terms.size())));
+  });
 }
 FINE_NIF(renderer_render, 0);
 

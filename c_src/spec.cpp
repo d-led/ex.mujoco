@@ -12,10 +12,10 @@
 // `mjOption`. Nothing here is a hand-kept list of field names, so a field
 // MuJoCo adds or renames arrives with the next regeneration.
 //
-// Only numeric fields are settable: a scalar, or a fixed-size array of numbers
-// (`pos`, `quat`, `friction`, `gainprm` …). A string, a nested struct or a
-// variable-length vector keeps its entry and answers "not a numeric field"
-// rather than guessing at what was meant.
+// A field is numeric — a scalar or a fixed-size array of numbers (`pos`,
+// `quat`, `friction`, `gainprm` …) — or a string (`target`, `objname`,
+// `childclass`). A nested struct or a variable-length vector keeps its entry
+// and answers "not a numeric field" rather than guessing at what was meant.
 
 #include <algorithm>
 #include <cmath>
@@ -31,6 +31,7 @@
 #include <mujoco/mujoco.h>
 #include <mujoco/mjxmacro.h>
 
+#include "exceptions.hpp"
 #include "handles.hpp"
 #include "mj_call.hpp"
 
@@ -92,28 +93,33 @@ bool read_values(const void *addr, int dims, std::vector<double> &values) {
   return true;
 }
 
-// A string member is an `mjString*` — MuJoCo's own `std::string`, owned by the
-// object the field belongs to. The value is assigned through the pointer, so
-// the storage stays MuJoCo's.
+// A string member is an `mjString*` — a `std::string` of the standard library
+// MuJoCo itself was built with, which is not always the one this NIF is: the
+// official Linux release links libc++ while g++ here is libstdc++, and writing
+// through the pointer with this side's layout corrupted the heap and took the
+// test run down with a segfault. The pointer is therefore opaque here — never
+// dereferenced — and MuJoCo's own `mjs_setString` and `mjs_getString` do the
+// writing and the reading inside the library, where the layout is known.
 bool set_string(void *addr, const std::string &value) {
-  auto *slot = static_cast<std::string **>(addr);
+  auto *slot = static_cast<void **>(addr);
 
   if (slot == nullptr || *slot == nullptr) {
     return false;
   }
 
-  **slot = value;
+  ::mjs_setString(static_cast<mjString *>(*slot), value.c_str());
   return true;
 }
 
 bool get_string(const void *addr, std::string &value) {
-  auto *slot = static_cast<std::string *const *>(addr);
+  auto *slot = static_cast<void *const *>(addr);
 
   if (slot == nullptr || *slot == nullptr) {
     return false;
   }
 
-  value = **slot;
+  const char *text = ::mjs_getString(static_cast<const mjString *>(*slot));
+  value = text != nullptr ? text : "";
   return true;
 }
 
@@ -595,97 +601,120 @@ FINE_NIF(spec_compile, 0);
 // the compile succeeds or fails, and a resource destructor that freed them again
 // would be a double free. On failure the resources are left empty and the spec
 // still compiles afresh with `compile/1`.
-fine::Atom spec_recompile(ErlNifEnv *, fine::ResourcePtr<Spec> spec,
+fine::Atom spec_recompile(ErlNifEnv *env, fine::ResourcePtr<Spec> spec,
                           fine::ResourcePtr<Model> model, fine::ResourcePtr<Data> data) {
-  if (data->model.get() != model.get()) {
-    throw std::invalid_argument("the data was not made from this model");
-  }
+  return exmujoco::argument_errors(env, [&] {
+    if (data->model.get() != model.get()) {
+      throw std::invalid_argument("the data was not made from this model");
+    }
 
-  mjModel *m = model->model;
-  mjData *d = data->data;
+    mjModel *m = model->model;
+    mjData *d = data->data;
 
-  model->model = nullptr;
-  data->data = nullptr;
+    model->model = nullptr;
+    data->data = nullptr;
 
-  int status = exmujoco::call([&] { return ::mj_recompile(spec->spec, nullptr, m, d); });
+    int status = exmujoco::call([&] { return ::mj_recompile(spec->spec, nullptr, m, d); });
 
-  if (status != 0) {
-    const char *message = ::mjs_getError(spec->spec);
-    throw std::runtime_error(message != nullptr ? message : "mj_recompile failed");
-  }
+    if (status != 0) {
+      const char *message = ::mjs_getError(spec->spec);
+      throw std::runtime_error(message != nullptr ? message : "mj_recompile failed");
+    }
 
-  model->model = m;
-  data->data = d;
+    model->model = m;
+    data->data = d;
 
-  return spec_ok();
+    return spec_ok();
+  });
 }
 FINE_NIF(spec_recompile, 0);
 
 // --------------------------------------------------------------------- fields
 
-fine::Atom spec_set_number(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+fine::Atom spec_set_number(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t type,
                            std::string name, std::string field, double value) {
-  set_element_field(spec->spec, static_cast<int>(type), name, field, {value});
-  return spec_ok();
+  return exmujoco::argument_errors(env, [&] {
+    set_element_field(spec->spec, static_cast<int>(type), name, field, {value});
+    return spec_ok();
+  });
 }
 FINE_NIF(spec_set_number, 0);
 
-fine::Atom spec_set_numbers(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+fine::Atom spec_set_numbers(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t type,
                             std::string name, std::string field, std::vector<double> values) {
-  set_element_field(spec->spec, static_cast<int>(type), name, field, values);
-  return spec_ok();
+  return exmujoco::argument_errors(env, [&] {
+    set_element_field(spec->spec, static_cast<int>(type), name, field, values);
+    return spec_ok();
+  });
 }
 FINE_NIF(spec_set_numbers, 0);
 
-std::vector<double> spec_get(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+std::vector<double> spec_get(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t type,
                              std::string name, std::string field) {
-  return get_element_field(spec->spec, static_cast<int>(type), name, field);
+  return exmujoco::argument_errors(env, [&] {
+    return get_element_field(spec->spec, static_cast<int>(type), name, field);
+  });
 }
 FINE_NIF(spec_get, 0);
 
-fine::Atom spec_set_string(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+fine::Atom spec_set_string(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t type,
                            std::string name, std::string field, std::string value) {
-  set_element_string(spec->spec, static_cast<int>(type), name, field, value);
-  return spec_ok();
+  return exmujoco::argument_errors(env, [&] {
+    set_element_string(spec->spec, static_cast<int>(type), name, field, value);
+    return spec_ok();
+  });
 }
 FINE_NIF(spec_set_string, 0);
 
-std::string spec_get_string(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+std::string spec_get_string(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t type,
                             std::string name, std::string field) {
-  return get_element_string(spec->spec, static_cast<int>(type), name, field);
+  return exmujoco::argument_errors(env, [&] {
+    return get_element_string(spec->spec, static_cast<int>(type), name, field);
+  });
 }
 FINE_NIF(spec_get_string, 0);
 
-fine::Atom spec_option_set_number(ErlNifEnv *, fine::ResourcePtr<Spec> spec, std::string field,
+fine::Atom spec_option_set_number(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, std::string field,
                                   double value) {
-  set_typed(&spec->spec->option, option_fields(), "mjOption", field, {value});
-  return spec_ok();
+  return exmujoco::argument_errors(env, [&] {
+    set_typed(&spec->spec->option, option_fields(), "mjOption", field, {value});
+    return spec_ok();
+  });
 }
 FINE_NIF(spec_option_set_number, 0);
 
-fine::Atom spec_option_set_numbers(ErlNifEnv *, fine::ResourcePtr<Spec> spec, std::string field,
+fine::Atom spec_option_set_numbers(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, std::string field,
                                    std::vector<double> values) {
-  set_typed(&spec->spec->option, option_fields(), "mjOption", field, values);
-  return spec_ok();
+  return exmujoco::argument_errors(env, [&] {
+    set_typed(&spec->spec->option, option_fields(), "mjOption", field, values);
+    return spec_ok();
+  });
 }
 FINE_NIF(spec_option_set_numbers, 0);
 
-std::vector<double> spec_option_get(ErlNifEnv *, fine::ResourcePtr<Spec> spec, std::string field) {
-  return get_typed(&spec->spec->option, option_fields(), "mjOption", field);
+std::vector<double> spec_option_get(ErlNifEnv *env, fine::ResourcePtr<Spec> spec,
+                                    std::string field) {
+  return exmujoco::argument_errors(env, [&] {
+    return get_typed(&spec->spec->option, option_fields(), "mjOption", field);
+  });
 }
 FINE_NIF(spec_option_get, 0);
 
-fine::Atom spec_add(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+fine::Atom spec_add(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t type,
                     std::string parent, std::string name) {
-  add_element(spec->spec, static_cast<int>(type), parent, name);
-  return spec_ok();
+  return exmujoco::argument_errors(env, [&] {
+    add_element(spec->spec, static_cast<int>(type), parent, name);
+    return spec_ok();
+  });
 }
 FINE_NIF(spec_add, 0);
 
-fine::Atom spec_delete(ErlNifEnv *, fine::ResourcePtr<Spec> spec, int64_t type,
+fine::Atom spec_delete(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t type,
                        std::string name) {
-  delete_element(spec->spec, static_cast<int>(type), name);
-  return spec_ok();
+  return exmujoco::argument_errors(env, [&] {
+    delete_element(spec->spec, static_cast<int>(type), name);
+    return spec_ok();
+  });
 }
 FINE_NIF(spec_delete, 0);
 
