@@ -14,7 +14,8 @@ reference cover that.
 | `c_src/renderer.cpp`, `.hpp`      | `mjv_*`/`mjr_*` in a resource: scene, options, context, three passes      |
 | `c_src/gl.cpp`, `.hpp`            | the offscreen OpenGL context: CGL on macOS, EGL on Linux, `dlopen` only   |
 | `lib/ex_mujoco/renderer.ex`       | `ExMujoco.Renderer`, hand-written                                         |
-| `c_src/manifest.exs`              | which C functions are bound 1:1, and which are bound by hand              |
+| `c_src/api.json`                  | MuJoCo's functions as metadata — **generated**, committed                 |
+| `c_src/overrides.json`            | the hand-edited exceptions: bound by hand, held back, worth a note        |
 | `c_src/generated/`                | `fields.inc` and `functions.inc` — **generated**, committed               |
 | `scripts/prepare_mujoco.exs`      | fills one MuJoCo directory, from a release, source, or yours              |
 | `scripts/tag_and_push_version.sh` | tags the version and lets the release workflow publish                    |
@@ -27,11 +28,24 @@ extents from `mjxmacro.h`, and enums — and writes the C++ that Fine registers 
 that calls it. The output is committed, so a package build needs neither the generator nor a
 network, and `mix ex_mujoco.gen --check` (which CI runs) fails when the two disagree.
 
-`c_src/manifest.exs` is the one hand-edited decision: which C functions are bound 1:1, and
-which are bound by hand because each call needs an answer no signature gives. Each hand-written
-entry also names the C function it translates (`c:`), because `docs/coverage.md` needs it: a
-hand-bound function is covered, and must not be offered there as something still to bind. The
-generator raises when that name is not one MuJoCo declares.
+Nothing is named to be bound. The generator reads each declaration into `c_src/api.json` —
+name, section, doc, return type, and per parameter its name, kind (integer, float, string,
+buffer, resource, opaque), extent and C type — and then decides from that metadata alone: a
+function is bound 1:1 when a NIF can carry its signature, which is to say it is not variadic,
+returns nothing or a number or a string, and every parameter is a number, a string, a resource
+handle, or a `const` buffer whose declaration states its extent (so the wrapper can check the
+binary's length before the NIF reads it). Writing the metadata out and reading it back is on
+purpose: what is bound is a function of the JSON, and a hand edit to it changes the bindings.
+
+The exceptions are the one hand-edited file, `c_src/overrides.json`. `hand_written` names the
+functions bound by hand, each with the C function it translates (`c:`), because
+`docs/coverage.md` needs it: a hand-bound function is covered, and must not be offered there as
+something still to bind. `except` holds back a function the rule would bind, and says why —
+freeing a resource its handle still points at, or clearing the error handler the preloader
+installs. `notes` are the sentences `docs/coverage.md` prints under _Decisions worth naming_.
+The generator raises when a `c:` name is not one MuJoCo declares, when `except` holds back a
+function the rule leaves out anyway (that is a `notes` entry — the reason is the rule, not a
+decision), and when one C function is both translated and held back.
 
 `docs/coverage.md` is generated from the same reading, and answers _can the package do this?_
 with names rather than counts: what is bound, what a name in the manifest would add — under the
@@ -194,8 +208,9 @@ from its output, a model steps — are a table in the run summary, a `::notice::
 or built, or the prepared directory was not `main`.
 
 Reproduce a warning with `EX_MUJOCO_SOURCE_REF=<ref> mix ex_mujoco.gen`. The log names the field
-or function, and the work is a `c_src/manifest.exs` entry or the hand-written core. Adopting a
-release is that same regeneration once `mujoco.version` and its checksums have moved.
+or function, and the work is the expressibility rule in `lib/ex_mujoco/gen/template.ex`, an
+entry in `c_src/overrides.json`, or the hand-written core. Adopting a release is that same
+regeneration once `mujoco.version` and its checksums have moved.
 
 ## Docs
 

@@ -3,6 +3,13 @@
 // One NIF per bound function, and every body is one call. `exmujoco::call`
 // turns MuJoCo's fatal error — which would otherwise abort the VM — into an
 // Elixir exception.
+// Free last XML model if loaded. Called internally at each load.
+fine::Atom mj_freeLastXML(ErlNifEnv *env) {
+  exmujoco::call([&] { ::mj_freeLastXML(); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_freeLastXML, 0);
+
 // Advance simulation in two steps: before external force and control is set by user.
 fine::Atom mj_step1(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
   exmujoco::call([&] { ::mj_step1(m->model, d->data); });
@@ -17,12 +24,186 @@ fine::Atom mj_step2(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::
 }
 FINE_NIF(mj_step2, 0);
 
+// Inverse dynamics: qacc must be set before calling.
+fine::Atom mj_inverse(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_inverse(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_inverse, 0);
+
+// Forward dynamics with skip; skipstage is mjtStage.
+fine::Atom mj_forwardSkip(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t skipstage, int64_t skipsensor) {
+  exmujoco::call([&] { ::mj_forwardSkip(m->model, d->data, static_cast<int>(skipstage), static_cast<int>(skipsensor)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_forwardSkip, 0);
+
+// Inverse dynamics with skip; skipstage is mjtStage.
+fine::Atom mj_inverseSkip(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t skipstage, int64_t skipsensor) {
+  exmujoco::call([&] { ::mj_inverseSkip(m->model, d->data, static_cast<int>(skipstage), static_cast<int>(skipsensor)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_inverseSkip, 0);
+
+// Return size of buffer needed to hold model.
+int64_t mj_sizeModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m) {
+  return exmujoco::call([&] { return ::mj_sizeModel(m->model); });
+}
+FINE_NIF(mj_sizeModel, 0);
+
+// Reset ctrl to neutral values: zero, except quaternion inputs which reset to the identity.
+fine::Atom mj_resetCtrl(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_resetCtrl(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_resetCtrl, 0);
+
+// Reset data to defaults, fill everything else with debug_value.
+fine::Atom mj_resetDataDebug(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t debug_value) {
+  exmujoco::call([&] { ::mj_resetDataDebug(m->model, d->data, static_cast<unsigned char>(debug_value)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_resetDataDebug, 0);
+
 // Reset data. If 0 <= key < nkey, set fields from specified keyframe.
 fine::Atom mj_resetDataKeyframe(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t key) {
   exmujoco::call([&] { ::mj_resetDataKeyframe(m->model, d->data, static_cast<int>(key)); });
   return exmujoco::ok();
 }
 FINE_NIF(mj_resetDataKeyframe, 0);
+
+// Reset all callbacks to NULL pointers (NULL is the default).
+fine::Atom mj_resetCallbacks(ErlNifEnv *env) {
+  exmujoco::call([&] { ::mj_resetCallbacks(); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_resetCallbacks, 0);
+
+// Set constant fields of mjModel, corresponding to qpos0 configuration.
+fine::Atom mj_setConst(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_setConst(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_setConst, 0);
+
+// Print mjModel to text file, specifying format. float_format must be a valid printf-style format string for a single float value.
+fine::Atom mj_printFormattedModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, std::string filename, std::string float_format) {
+  exmujoco::call([&] { ::mj_printFormattedModel(m->model, filename.c_str(), float_format.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_printFormattedModel, 0);
+
+// Print model to text file.
+fine::Atom mj_printModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, std::string filename) {
+  exmujoco::call([&] { ::mj_printModel(m->model, filename.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_printModel, 0);
+
+// Print mjData to text file, specifying format. float_format must be a valid printf-style format string for a single float value.
+fine::Atom mj_printFormattedData(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, std::string filename, std::string float_format) {
+  exmujoco::call([&] { ::mj_printFormattedData(m->model, d->data, filename.c_str(), float_format.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_printFormattedData, 0);
+
+// Print data to text file.
+fine::Atom mj_printData(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, std::string filename) {
+  exmujoco::call([&] { ::mj_printData(m->model, d->data, filename.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_printData, 0);
+
+// Run all kinematics-like computations (kinematics, comPos, camlight, flex, tendon).
+fine::Atom mj_fwdKinematics(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_fwdKinematics(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_fwdKinematics, 0);
+
+// Run position-dependent computations.
+fine::Atom mj_fwdPosition(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_fwdPosition(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_fwdPosition, 0);
+
+// Run velocity-dependent computations.
+fine::Atom mj_fwdVelocity(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_fwdVelocity(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_fwdVelocity, 0);
+
+// Compute actuator force qfrc_actuator.
+fine::Atom mj_fwdActuation(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_fwdActuation(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_fwdActuation, 0);
+
+// Add up all non-constraint forces, compute qacc_smooth.
+fine::Atom mj_fwdAcceleration(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_fwdAcceleration(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_fwdAcceleration, 0);
+
+// Run selected constraint solver.
+fine::Atom mj_fwdConstraint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_fwdConstraint(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_fwdConstraint, 0);
+
+// Euler integrator, semi-implicit in velocity.
+fine::Atom mj_Euler(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_Euler(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_Euler, 0);
+
+// Runge-Kutta explicit order-N integrator.
+fine::Atom mj_RungeKutta(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t n) {
+  exmujoco::call([&] { ::mj_RungeKutta(m->model, d->data, static_cast<int>(n)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_RungeKutta, 0);
+
+// Implicit-in-velocity integrators.
+fine::Atom mj_implicit(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_implicit(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_implicit, 0);
+
+// Run position-dependent computations in inverse dynamics.
+fine::Atom mj_invPosition(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_invPosition(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_invPosition, 0);
+
+// Run velocity-dependent computations in inverse dynamics.
+fine::Atom mj_invVelocity(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_invVelocity(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_invVelocity, 0);
+
+// Apply the analytical formula for inverse constraint dynamics.
+fine::Atom mj_invConstraint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_invConstraint(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_invConstraint, 0);
+
+// Compare forward and inverse dynamics, save results in fwdinv.
+fine::Atom mj_compareFwdInv(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_compareFwdInv(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_compareFwdInv, 0);
 
 // Evaluate position-dependent sensors.
 fine::Atom mj_sensorPos(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
@@ -58,6 +239,27 @@ fine::Atom mj_energyVel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fi
   return exmujoco::ok();
 }
 FINE_NIF(mj_energyVel, 0);
+
+// Check qpos, reset if any element is too big or nan.
+fine::Atom mj_checkPos(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_checkPos(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_checkPos, 0);
+
+// Check qvel, reset if any element is too big or nan.
+fine::Atom mj_checkVel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_checkVel(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_checkVel, 0);
+
+// Check qacc, reset if any element is too big or nan.
+fine::Atom mj_checkAcc(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_checkAcc(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_checkAcc, 0);
 
 // Run forward kinematics.
 fine::Atom mj_kinematics(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
@@ -108,6 +310,54 @@ fine::Atom mj_crb(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::Re
 }
 FINE_NIF(mj_crb, 0);
 
+// Make inertia matrix.
+fine::Atom mj_makeM(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_makeM(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_makeM, 0);
+
+// Compute sparse L'*D*L factorizaton of inertia matrix.
+fine::Atom mj_factorM(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_factorM(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_factorM, 0);
+
+// Compute cvel, cdof_dot.
+fine::Atom mj_comVel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_comVel(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_comVel, 0);
+
+// Compute qfrc_passive from spring-dampers, gravity compensation and fluid forces.
+fine::Atom mj_passive(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_passive(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_passive, 0);
+
+// Sub-tree linear velocity and angular momentum: compute subtree_linvel, subtree_angmom.
+fine::Atom mj_subtreeVel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_subtreeVel(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_subtreeVel, 0);
+
+// RNE with complete data: compute cacc, cfrc_ext, cfrc_int.
+fine::Atom mj_rnePostConstraint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_rnePostConstraint(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_rnePostConstraint, 0);
+
+// Return the maximum number of contacts that can be generated between two geoms. If has_margin is -1, then the margin is pulled from the model, otherwise if has_margin > 0 indicates that the geoms have a positive margin.
+int64_t mj_maxContact(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t g1, int64_t g2, int64_t has_margin) {
+  return exmujoco::call([&] { return ::mj_maxContact(m->model, static_cast<int>(g1), static_cast<int>(g2), static_cast<int>(has_margin)); });
+}
+FINE_NIF(mj_maxContact, 0);
+
 // Run collision detection.
 fine::Atom mj_collision(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
   exmujoco::call([&] { ::mj_collision(m->model, d->data); });
@@ -122,6 +372,13 @@ fine::Atom mj_makeConstraint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> 
 }
 FINE_NIF(mj_makeConstraint, 0);
 
+// Find constraint islands.
+fine::Atom mj_island(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::call([&] { ::mj_island(m->model, d->data); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_island, 0);
+
 // Compute inverse constraint inertia efc_AR.
 fine::Atom mj_projectConstraint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
   exmujoco::call([&] { ::mj_projectConstraint(m->model, d->data); });
@@ -135,6 +392,32 @@ fine::Atom mj_referenceConstraint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Mo
   return exmujoco::ok();
 }
 FINE_NIF(mj_referenceConstraint, 0);
+
+// Copy state from src to dst.
+fine::Atom mj_copyState(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> src, fine::ResourcePtr<exmujoco::Data> dst, int64_t sig) {
+  exmujoco::call([&] { ::mj_copyState(m->model, src->data, dst->data, static_cast<int>(sig)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_copyState, 0);
+
+// Read ctrl value for actuator at given time. Returns d->ctrl[id] if no history, otherwise reads from history buffer. interp: 0=zero-order-hold, 1=linear, 2=cubic spline.
+double mj_readCtrl(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t id, double time, int64_t interp) {
+  return exmujoco::call([&] { return ::mj_readCtrl(m->model, d->data, static_cast<int>(id), static_cast<mjtNum>(time), static_cast<int>(interp)); });
+}
+FINE_NIF(mj_readCtrl, 0);
+
+// Copy current state to the k-th model keyframe.
+fine::Atom mj_setKeyframe(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t k) {
+  exmujoco::call([&] { ::mj_setKeyframe(m->model, d->data, static_cast<int>(k)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_setKeyframe, 0);
+
+// Determine type of friction cone.
+int64_t mj_isPyramidal(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m) {
+  return exmujoco::call([&] { return ::mj_isPyramidal(m->model); });
+}
+FINE_NIF(mj_isPyramidal, 0);
 
 // Determine type of constraint Jacobian.
 int64_t mj_isSparse(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m) {
@@ -162,11 +445,47 @@ std::optional<std::string> mj_id2name(ErlNifEnv *env, fine::ResourcePtr<exmujoco
 }
 FINE_NIF(mj_id2name, 0);
 
+// Get name of actuator input, determined by the actuator type and input signature; return NULL if the actuator type defines no input names.
+std::optional<std::string> mj_actuatorInputName(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t id, int64_t input) {
+  const char *answer = exmujoco::call([&] { return ::mj_actuatorInputName(m->model, static_cast<int>(id), static_cast<int>(input)); });
+  if (answer == nullptr) return std::nullopt;
+  return std::string(answer);
+}
+FINE_NIF(mj_actuatorInputName, 0);
+
+// Return 1 if point is inside a site (convex hull for meshes), 0 otherwise.
+int64_t mj_insideSite(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t siteid, ErlNifBinary point) {
+  return exmujoco::call([&] { return ::mj_insideSite(m->model, d->data, static_cast<int>(siteid), reinterpret_cast<const mjtNum *>(point.data)); });
+}
+FINE_NIF(mj_insideSite, 0);
+
 // Sum all body masses.
 double mj_getTotalmass(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m) {
   return exmujoco::call([&] { return ::mj_getTotalmass(m->model); });
 }
 FINE_NIF(mj_getTotalmass, 0);
+
+// Scale body masses and inertias to achieve specified total mass.
+fine::Atom mj_setTotalmass(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, double newmass) {
+  exmujoco::call([&] { ::mj_setTotalmass(m->model, static_cast<mjtNum>(newmass)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_setTotalmass, 0);
+
+// Return a config attribute value of a plugin instance; NULL: invalid plugin instance ID or attribute name
+std::optional<std::string> mj_getPluginConfig(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t plugin_id, std::string attrib) {
+  const char *answer = exmujoco::call([&] { return ::mj_getPluginConfig(m->model, static_cast<int>(plugin_id), attrib.c_str()); });
+  if (answer == nullptr) return std::nullopt;
+  return std::string(answer);
+}
+FINE_NIF(mj_getPluginConfig, 0);
+
+// Load a dynamic library. The dynamic library is assumed to register one or more plugins.
+fine::Atom mj_loadPluginLibrary(ErlNifEnv *env, std::string path) {
+  exmujoco::call([&] { ::mj_loadPluginLibrary(path.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_loadPluginLibrary, 0);
 
 // Return the current version of MuJoCo as a null-terminated string.
 std::optional<std::string> mj_versionString(ErlNifEnv *env) {
@@ -175,4 +494,183 @@ std::optional<std::string> mj_versionString(ErlNifEnv *env) {
   return std::string(answer);
 }
 FINE_NIF(mj_versionString, 0);
+
+// Copy mjModel, skip large arrays not required for abstract visualization. Nullable: dest
+fine::Atom mjv_copyModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> dest, fine::ResourcePtr<exmujoco::Model> src) {
+  exmujoco::call([&] { ::mjv_copyModel(dest->model, src->model); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_copyModel, 0);
+
+// Call glFinish.
+fine::Atom mjr_finish(ErlNifEnv *env) {
+  exmujoco::call([&] { ::mjr_finish(); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_finish, 0);
+
+// Call glGetError and return result.
+int64_t mjr_getError(ErlNifEnv *env) {
+  return exmujoco::call([&] { return ::mjr_getError(); });
+}
+FINE_NIF(mjr_getError, 0);
+
+// High-level warning function: count warnings in mjData, print only the first.
+fine::Atom mj_warning(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> d, int64_t warning, int64_t info) {
+  exmujoco::call([&] { ::mj_warning(d->data, static_cast<int>(warning), static_cast<int>(info)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_warning, 0);
+
+// Write [datetime, type: message] to MUJOCO_LOG.TXT.
+fine::Atom mju_writeLog(ErlNifEnv *env, std::string type, std::string msg) {
+  exmujoco::call([&] { ::mju_writeLog(type.c_str(), msg.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mju_writeLog, 0);
+
+// Return vector length (without normalizing the vector).
+double mju_norm3(ErlNifEnv *env, ErlNifBinary vec) {
+  return exmujoco::call([&] { return ::mju_norm3(reinterpret_cast<const mjtNum *>(vec.data)); });
+}
+FINE_NIF(mju_norm3, 0);
+
+// Return dot-product of vec1 and vec2.
+double mju_dot3(ErlNifEnv *env, ErlNifBinary vec1, ErlNifBinary vec2) {
+  return exmujoco::call([&] { return ::mju_dot3(reinterpret_cast<const mjtNum *>(vec1.data), reinterpret_cast<const mjtNum *>(vec2.data)); });
+}
+FINE_NIF(mju_dot3, 0);
+
+// Return Cartesian distance between 3D vectors pos1 and pos2.
+double mju_dist3(ErlNifEnv *env, ErlNifBinary pos1, ErlNifBinary pos2) {
+  return exmujoco::call([&] { return ::mju_dist3(reinterpret_cast<const mjtNum *>(pos1.data), reinterpret_cast<const mjtNum *>(pos2.data)); });
+}
+FINE_NIF(mju_dist3, 0);
+
+// Address of diagonal element i in band-dense matrix representation.
+int64_t mju_bandDiag(ErlNifEnv *env, int64_t i, int64_t ntotal, int64_t nband, int64_t ndense) {
+  return exmujoco::call([&] { return ::mju_bandDiag(static_cast<int>(i), static_cast<int>(ntotal), static_cast<int>(nband), static_cast<int>(ndense)); });
+}
+FINE_NIF(mju_bandDiag, 0);
+
+// Muscle active force, prm = (range[2], force, scale, lmin, lmax, vmax, fpmax, fvmax).
+double mju_muscleGain(ErlNifEnv *env, double len, double vel, ErlNifBinary lengthrange, double acc0, ErlNifBinary prm) {
+  return exmujoco::call([&] { return ::mju_muscleGain(static_cast<mjtNum>(len), static_cast<mjtNum>(vel), reinterpret_cast<const mjtNum *>(lengthrange.data), static_cast<mjtNum>(acc0), reinterpret_cast<const mjtNum *>(prm.data)); });
+}
+FINE_NIF(mju_muscleGain, 0);
+
+// Muscle passive force, prm = (range[2], force, scale, lmin, lmax, vmax, fpmax, fvmax).
+double mju_muscleBias(ErlNifEnv *env, double len, ErlNifBinary lengthrange, double acc0, ErlNifBinary prm) {
+  return exmujoco::call([&] { return ::mju_muscleBias(static_cast<mjtNum>(len), reinterpret_cast<const mjtNum *>(lengthrange.data), static_cast<mjtNum>(acc0), reinterpret_cast<const mjtNum *>(prm.data)); });
+}
+FINE_NIF(mju_muscleBias, 0);
+
+// Muscle activation dynamics, prm = (tau_act, tau_deact, smoothing_width).
+double mju_muscleDynamics(ErlNifEnv *env, double ctrl, double act, ErlNifBinary prm) {
+  return exmujoco::call([&] { return ::mju_muscleDynamics(static_cast<mjtNum>(ctrl), static_cast<mjtNum>(act), reinterpret_cast<const mjtNum *>(prm.data)); });
+}
+FINE_NIF(mju_muscleDynamics, 0);
+
+// Integrate spring-damper analytically; return pos(dt).
+double mju_springDamper(ErlNifEnv *env, double pos0, double vel0, double kp, double kv, double dt) {
+  return exmujoco::call([&] { return ::mju_springDamper(static_cast<mjtNum>(pos0), static_cast<mjtNum>(vel0), static_cast<mjtNum>(kp), static_cast<mjtNum>(kv), static_cast<mjtNum>(dt)); });
+}
+FINE_NIF(mju_springDamper, 0);
+
+// Return min(a,b) with single evaluation of a and b.
+double mju_min(ErlNifEnv *env, double a, double b) {
+  return exmujoco::call([&] { return ::mju_min(static_cast<mjtNum>(a), static_cast<mjtNum>(b)); });
+}
+FINE_NIF(mju_min, 0);
+
+// Return max(a,b) with single evaluation of a and b.
+double mju_max(ErlNifEnv *env, double a, double b) {
+  return exmujoco::call([&] { return ::mju_max(static_cast<mjtNum>(a), static_cast<mjtNum>(b)); });
+}
+FINE_NIF(mju_max, 0);
+
+// Clip x to the range [min, max].
+double mju_clip(ErlNifEnv *env, double x, double min, double max) {
+  return exmujoco::call([&] { return ::mju_clip(static_cast<mjtNum>(x), static_cast<mjtNum>(min), static_cast<mjtNum>(max)); });
+}
+FINE_NIF(mju_clip, 0);
+
+// Return sign of x: +1, -1 or 0.
+double mju_sign(ErlNifEnv *env, double x) {
+  return exmujoco::call([&] { return ::mju_sign(static_cast<mjtNum>(x)); });
+}
+FINE_NIF(mju_sign, 0);
+
+// Round x to nearest integer.
+int64_t mju_round(ErlNifEnv *env, double x) {
+  return exmujoco::call([&] { return ::mju_round(static_cast<mjtNum>(x)); });
+}
+FINE_NIF(mju_round, 0);
+
+// Convert type id (mjtObj) to type name.
+std::optional<std::string> mju_type2Str(ErlNifEnv *env, int64_t type) {
+  const char *answer = exmujoco::call([&] { return ::mju_type2Str(static_cast<int>(type)); });
+  if (answer == nullptr) return std::nullopt;
+  return std::string(answer);
+}
+FINE_NIF(mju_type2Str, 0);
+
+// Convert type name to type id (mjtObj).
+int64_t mju_str2Type(ErlNifEnv *env, std::string str) {
+  return exmujoco::call([&] { return ::mju_str2Type(str.c_str()); });
+}
+FINE_NIF(mju_str2Type, 0);
+
+// Return human readable number of bytes using standard letter suffix.
+std::optional<std::string> mju_writeNumBytes(ErlNifEnv *env, int64_t nbytes) {
+  const char *answer = exmujoco::call([&] { return ::mju_writeNumBytes(static_cast<size_t>(nbytes)); });
+  if (answer == nullptr) return std::nullopt;
+  return std::string(answer);
+}
+FINE_NIF(mju_writeNumBytes, 0);
+
+// Construct a warning message given the warning type and info.
+std::optional<std::string> mju_warningText(ErlNifEnv *env, int64_t warning, int64_t info) {
+  const char *answer = exmujoco::call([&] { return ::mju_warningText(static_cast<int>(warning), static_cast<size_t>(info)); });
+  if (answer == nullptr) return std::nullopt;
+  return std::string(answer);
+}
+FINE_NIF(mju_warningText, 0);
+
+// Return 1 if nan or abs(x)>mjMAXVAL, 0 otherwise. Used by check functions.
+int64_t mju_isBad(ErlNifEnv *env, double x) {
+  return exmujoco::call([&] { return ::mju_isBad(static_cast<mjtNum>(x)); });
+}
+FINE_NIF(mju_isBad, 0);
+
+// Generate Halton sequence.
+double mju_Halton(ErlNifEnv *env, int64_t index, int64_t base) {
+  return exmujoco::call([&] { return ::mju_Halton(static_cast<int>(index), static_cast<int>(base)); });
+}
+FINE_NIF(mju_Halton, 0);
+
+// Sigmoid function over 0<=x<=1 using quintic polynomial.
+double mju_sigmoid(ErlNifEnv *env, double x) {
+  return exmujoco::call([&] { return ::mju_sigmoid(static_cast<mjtNum>(x)); });
+}
+FINE_NIF(mju_sigmoid, 0);
+
+// Return the number of globally registered plugins.
+int64_t mjp_pluginCount(ErlNifEnv *env) {
+  return exmujoco::call([&] { return ::mjp_pluginCount(); });
+}
+FINE_NIF(mjp_pluginCount, 0);
+
+// Return the number of globally registered resource providers.
+int64_t mjp_resourceProviderCount(ErlNifEnv *env) {
+  return exmujoco::call([&] { return ::mjp_resourceProviderCount(); });
+}
+FINE_NIF(mjp_resourceProviderCount, 0);
+
+// Create a thread pool with nthread worker threads.
+fine::Atom mju_threadpool(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> d, int64_t nthread) {
+  exmujoco::call([&] { ::mju_threadpool(d->data, static_cast<int>(nthread)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mju_threadpool, 0);
 

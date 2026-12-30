@@ -1658,11 +1658,64 @@ defmodule ExMujoco.Native do
 
   def data_ifrc_constraint(_data), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_freeLastXML(), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_step1(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_step2(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_inverse(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_forwardSkip(_m, _d, _skipstage, _skipsensor), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_inverseSkip(_m, _d, _skipstage, _skipsensor), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_sizeModel(_m), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_resetCtrl(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_resetDataDebug(_m, _d, _debug_value), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_resetDataKeyframe(_m, _d, _key), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_resetCallbacks(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_setConst(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_printFormattedModel(_m, _filename, _float_format), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_printModel(_m, _filename), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_printFormattedData(_m, _d, _filename, _float_format),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_printData(_m, _d, _filename), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_fwdKinematics(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_fwdPosition(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_fwdVelocity(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_fwdActuation(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_fwdAcceleration(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_fwdConstraint(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_Euler(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_RungeKutta(_m, _d, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_implicit(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_invPosition(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_invVelocity(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_invConstraint(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_compareFwdInv(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_sensorPos(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1673,6 +1726,12 @@ defmodule ExMujoco.Native do
   def mj_energyPos(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_energyVel(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_checkPos(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_checkVel(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_checkAcc(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_kinematics(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1688,13 +1747,37 @@ defmodule ExMujoco.Native do
 
   def mj_crb(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_makeM(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_factorM(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_comVel(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_passive(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_subtreeVel(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_rnePostConstraint(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_maxContact(_m, _g1, _g2, _has_margin), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_collision(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_makeConstraint(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_island(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_projectConstraint(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_referenceConstraint(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_copyState(_m, _src, _dst, _sig), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_readCtrl(_m, _d, _id, _time, _interp), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_setKeyframe(_m, _d, _k), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_isPyramidal(_m), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_isSparse(_m), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1704,9 +1787,76 @@ defmodule ExMujoco.Native do
 
   def mj_id2name(_m, _type, _id), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_actuatorInputName(_m, _id, _input), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_insideSite(_m, _d, _siteid, _point), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_getTotalmass(_m), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_setTotalmass(_m, _newmass), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_getPluginConfig(_m, _plugin_id, _attrib), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_loadPluginLibrary(_path), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_versionString(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_copyModel(_dest, _src), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_finish(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_getError(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_warning(_d, _warning, _info), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_writeLog(_type, _msg), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_norm3(_vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_dot3(_vec1, _vec2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_dist3(_pos1, _pos2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_bandDiag(_i, _ntotal, _nband, _ndense), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_muscleGain(_len, _vel, _lengthrange, _acc0, _prm),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_muscleBias(_len, _lengthrange, _acc0, _prm), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_muscleDynamics(_ctrl, _act, _prm), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_springDamper(_pos0, _vel0, _kp, _kv, _dt), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_min(_a, _b), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_max(_a, _b), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_clip(_x, _min, _max), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_sign(_x), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_round(_x), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_type2Str(_type), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_str2Type(_str), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_writeNumBytes(_nbytes), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_warningText(_warning, _info), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_isBad(_x), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_Halton(_index, _base), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_sigmoid(_x), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjp_pluginCount(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjp_resourceProviderCount(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_threadpool(_d, _nthread), do: :erlang.nif_error(:nif_not_loaded)
 
   def load_xml(_argument1), do: :erlang.nif_error(:nif_not_loaded)
 

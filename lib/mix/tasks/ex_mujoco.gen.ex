@@ -9,9 +9,13 @@ defmodule Mix.Tasks.ExMujoco.Gen do
       $ mix ex_mujoco.gen --check
 
   The headers come from the MuJoCo that `scripts/prepare_mujoco.exs` prepared, so
-  the bindings and the library are always the same version. What is bound is
-  `c_src/manifest.exs`; everything else the headers describe is written to
-  `docs/coverage.md` as unbound, with the reason.
+  the bindings and the library are always the same version. They are first written
+  out as data — `c_src/api.json`, MuJoCo's function API one function a line — and
+  the bindings are generated from that. A function whose signature a NIF can
+  carry is bound 1:1 by the rule alone; `c_src/overrides.json` is the hand
+  decision on top — the C functions a hand-written NIF translates, the few the
+  rule would bind and is told not to, and the notes. Everything else the headers
+  describe is written to `docs/coverage.md` as unbound, with the reason.
 
   `--check` writes nothing and exits non-zero when a generated file disagrees with
   what would be generated. CI runs it on every push, so a hand-edited generated

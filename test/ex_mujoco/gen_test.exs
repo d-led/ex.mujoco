@@ -47,6 +47,26 @@ defmodule ExMujoco.GenTest do
       refute Template.expressible?(writer)
       assert Template.unexpressible_reason(writer) =~ "length"
     end
+
+    test "a buffer is expressible only when the declaration states its extent" do
+      # `const mjtNum vec[3]` is a binary of 24 bytes the wrapper can check; a
+      # `const mjtNum*` of unstated length is not, and neither is an array whose
+      # extent is an expression.
+      sized = Enum.find(all_functions(), &(&1.name == "mju_dot3"))
+      unsized = Enum.find(all_functions(), &(&1.name == "mju_dot"))
+
+      assert Template.expressible?(sized)
+
+      refute Template.expressible?(unsized)
+      assert Template.unexpressible_reason(unsized) =~ "length"
+    end
+
+    test "a struct passed by value is not expressible" do
+      function = Enum.find(all_functions(), &(&1.name == "mjr_rectangle"))
+
+      refute Template.expressible?(function)
+      assert Template.unexpressible_reason(function) =~ "mjrRect"
+    end
   end
 
   describe "reading a struct" do

@@ -50,8 +50,9 @@ defmodule ExMujoco do
   ## Where the code comes from
 
   The NIF is generated from MuJoCo's own headers: one binding per field and per
-  C function in `c_src/manifest.exs`. `docs/coverage.md` says what is bound and
-  what is not, and why. The hand-written half —
+  C function whose signature a NIF can carry, taken from `c_src/api.json`, with
+  `c_src/overrides.json` for the exceptions. `docs/coverage.md` says what is bound
+  and what is not, and why. The hand-written half —
   [`c_src/ex_mujoco_nif.cpp`](https://github.com/d-led/ex.mujoco) — is the part
   where each call needs a decision: which buffer, whose lifetime.
 

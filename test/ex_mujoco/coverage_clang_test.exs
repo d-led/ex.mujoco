@@ -68,16 +68,30 @@ defmodule ExMujoco.CoverageClangTest do
            ) == :no
   end
 
-  test "clang corrects the generator's rule where a typedef hides a callback or a struct", %{
+  test "the generator and clang agree on a typedef'd callback and a struct by value", %{
     cross_check: cross_check
   } do
     disagreeing = Map.new(cross_check.disagreements, &{&1.name, &1})
 
-    assert disagreeing["mj_loadAllPluginLibraries"].clang == :callback
-    assert disagreeing["mj_loadAllPluginLibraries"].generator
+    # `mjfPluginLibraryLoadCallback` and `mjrRect` are things clang names outright;
+    # the header scan read both as integers until its by-value fallback became
+    # `:opaque`, and a binding for either would not have compiled.
+    refute Map.has_key?(disagreeing, "mj_loadAllPluginLibraries")
+    refute Map.has_key?(disagreeing, "mjr_rectangle")
+  end
 
-    assert disagreeing["mjr_rectangle"].clang == :by_value_struct
-    assert disagreeing["mjr_rectangle"].generator
+  test "where they disagree, the generator is the stricter — a buffer of unstated length", %{
+    cross_check: cross_check
+  } do
+    disagreeing = Map.new(cross_check.disagreements, &{&1.name, &1})
+
+    # `mju_dot(const mjtNum* vec1, const mjtNum* vec2, int n)` decays to two
+    # pointers in clang's type, so clang sees nothing to check; the generator
+    # leaves it out, because a binary's length cannot be checked against it.
+    # `mju_dot3`'s `const mjtNum vec[3]` states its extent in the declaration,
+    # and is not among the unbound at all.
+    assert disagreeing["mju_dot"].generator == false
+    assert disagreeing["mju_dot"].clang == :bindable
   end
 
   test "the header scan reads declarations in a branch clang does not take", %{

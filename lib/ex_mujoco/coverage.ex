@@ -55,11 +55,11 @@ defmodule ExMujoco.Coverage do
         }
 
   @doc """
-  The wrapper's public surface, read from the compiled modules and the manifest.
+  The wrapper's public surface, read from the compiled modules and the overrides.
 
   A field is counted as reachable only when the getter actually exists in
   `ExMujoco.Model` or `ExMujoco.Data`; a function only when `ExMujoco.Api`
-  exports it or `c_src/manifest.exs` says a hand-written NIF translates it.
+  exports it or `c_src/overrides.json` says a hand-written NIF translates it.
   """
   @spec surface(Path.t()) :: surface()
   def surface(project_dir \\ File.cwd!()) do
@@ -652,7 +652,7 @@ defmodule ExMujoco.Coverage do
     | --- | --- |
     #{count_row("declared by MuJoCo, as clang preprocesses them", functions.total)}
     #{count_row("bound through `ExMujoco.Api`, generated 1:1", length(functions.generated))}
-    #{count_row("bound by hand, from `c_src/manifest.exs`", length(functions.by_hand))}
+    #{count_row("bound by hand, from `c_src/overrides.json`", length(functions.by_hand))}
     #{count_row("bindable as generated — the signature is one a NIF can carry", length(functions.bindable))}
     #{count_row("blocked by the signature", blocked_total)}
 
@@ -880,13 +880,21 @@ defmodule ExMujoco.Coverage do
   end
 
   defp manifest!(project_dir) do
-    path = Path.join(project_dir, "c_src/manifest.exs")
+    path = Path.join(project_dir, "c_src/overrides.json")
 
     unless File.exists?(path) do
-      raise "c_src/manifest.exs is missing, and it is what says which C functions are bound by hand"
+      raise "c_src/overrides.json is missing, and it is what says which C functions are bound by hand"
     end
 
-    {manifest, _} = Code.eval_file(path)
-    Map.merge(%{functions: [], hand_written: [], notes: %{}}, manifest)
+    overrides = path |> File.read!() |> JSON.decode!()
+
+    %{
+      hand_written:
+        Enum.map(overrides["hand_written"], fn %{"name" => name, "c" => c} ->
+          %{name: name, c: c}
+        end),
+      except: overrides["except"],
+      notes: overrides["notes"]
+    }
   end
 end

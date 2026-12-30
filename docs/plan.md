@@ -1,7 +1,7 @@
 # What is left
 
 The physics, the model spec and rendering are here: a model compiled from MJCF, every field of
-`mjModel` and `mjData`, the C functions named in `c_src/manifest.exs`, the enums, the state,
+`mjModel` and `mjData`, the C functions whose signature a NIF can carry, the enums, the state,
 an editable `mjSpec` (`ExMujoco.Spec`: add, edit, compile, recompile) and offscreen rendering
 through CGL on macOS, EGL on Linux and WGL on Windows. This is the remainder.
 

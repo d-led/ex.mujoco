@@ -16,12 +16,21 @@ defmodule ExMujoco.Gen.Header do
     * **enums** — every `typedef enum mjtX { … } mjtX;`.
 
   Nothing here decides what is *bound*; it only says what exists. `ExMujoco.Gen`
-  holds that decision, in `c_src/manifest.exs`.
+  holds that decision, over the data `c_src/api.json` records.
   """
 
-  @callbacks ~w(mjfGeneric mjfConFilt mjfSensor mjfTime mjfAct mjfCollision)
   @numeric ~w(mjtNum float double)
-  @integers ~w(int mjtSize size_t uintptr_t unsigned short long)
+  @integers [
+    "int",
+    "mjtSize",
+    "size_t",
+    "uintptr_t",
+    "long",
+    "short",
+    "unsigned",
+    "char",
+    "unsigned char"
+  ]
 
   @typedoc "A C type as it appears in a declaration: `mjtNum*`, `const char*`."
   @type ctype :: %{name: String.t(), const: boolean(), pointers: non_neg_integer()}
@@ -274,10 +283,11 @@ defmodule ExMujoco.Gen.Header do
     |> String.split(",")
     |> Enum.map(&String.trim/1)
     |> Enum.reject(&(&1 == ""))
-    |> Enum.map(&parameter/1)
+    |> Enum.with_index()
+    |> Enum.map(fn {parameter, index} -> parameter(parameter, index) end)
   end
 
-  defp parameter("..."),
+  defp parameter("...", _index),
     do: %{
       name: "...",
       type: %{name: "void", const: false, pointers: 1},
@@ -285,7 +295,7 @@ defmodule ExMujoco.Gen.Header do
       kind: :opaque
     }
 
-  defp parameter(text) do
+  defp parameter(text, index) do
     {without_array, array} =
       case Regex.run(~r/^(.*?)\s*\[([^\]]*)\]\s*$/u, text) do
         [_, head, dims] -> {head, String.trim(dims)}
@@ -297,6 +307,11 @@ defmodule ExMujoco.Gen.Header do
     {name, text} = name(text)
     type = parse_type(text)
     type = %{type | pointers: type.pointers + stars}
+
+    # A parameter the header leaves unnamed (`mj__markStack(mjData*)`) still has
+    # to be called something in a binding; `argument0` is the name it gets, by
+    # position.
+    name = if name == "", do: "argument#{index}", else: name
 
     %{name: name, type: type, array: array, kind: classify(type, array, name)}
   end
@@ -333,17 +348,22 @@ defmodule ExMujoco.Gen.Header do
     %{name: name, const: const, pointers: 0}
   end
 
-  # What a NIF can do with a parameter, decided from its type alone.
+  # What a parameter is, decided from its type alone.
+  #
+  # A parameter by value is a number or an enum (`mjt*`), or it is something a
+  # NIF cannot pass — a struct such as `mjrRect`, a callback typedef such as
+  # `mjfPluginLibraryLoadCallback` — and the fallback is `:opaque`. Reading one as
+  # an integer is how a binding that does not compile gets generated.
   defp classify(type, array, _name) do
     cond do
       # An array in the parameter list is a buffer, whatever it holds.
       array != nil and type.pointers == 0 -> :buffer
-      # `void*` is anything at all, and `mjfXxx` is a callback, which a generated
-      # binding cannot honestly invent.
-      type.name in ["void" | @callbacks] -> :opaque
+      # `void*` is anything at all.
+      type.name == "void" -> :opaque
       type.pointers > 0 -> classify_pointer(type)
       type.name in @numeric -> :float
-      true -> :integer
+      type.name in @integers or String.starts_with?(type.name, "mjt") -> :integer
+      true -> :opaque
     end
   end
 

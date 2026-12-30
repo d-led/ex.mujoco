@@ -2,28 +2,39 @@ defmodule ExMujoco.Gen do
   @moduledoc """
   Turns MuJoCo's headers into the bindings this package ships.
 
-  Three inputs decide the output:
+  The path is extract, decide, emit:
 
-    * the headers under `MUJOCO_DIR/include`, read by `ExMujoco.Gen.Header`;
-    * `c_src/manifest.exs`, the one human decision — which C functions are bound
-      1:1, and what was left out and why;
+    * the headers under `MUJOCO_DIR/include` are read by `ExMujoco.Gen.Header`
+      and written out as `c_src/api.json` — MuJoCo's function API as data, one
+      function a line (`ExMujoco.Gen.Api`);
+    * the rule is the generator's: a function whose signature a NIF can carry
+      from its own declaration is bound 1:1, and the rest stay out with the
+      reason. Nobody names a function to bind;
+    * `c_src/overrides.json` is the one human decision on top — the C functions a
+      hand-written NIF translates, the few a signature could carry but that are
+      held back, and what is worth a note;
     * the shapes in `ExMujoco.Gen.Template`.
 
   What comes out is committed, so the package builds without a network and
   without a generator run: the C++ that Fine registers, and the Elixir that calls
-  it. `mix ex_mujoco.gen --check` regenerates into a temporary directory and
-  compares, which is how drift between the headers and the bindings is caught —
-  the same rule MuJoCo applies to its own `python/mujoco/introspect` output.
+  it. `mix ex_mujoco.gen --check` recomputes all of it and compares, which is how
+  drift between the headers and the bindings is caught — the same rule MuJoCo
+  applies to its own `python/mujoco/introspect` output. The bindings are
+  generated from the metadata read back from its JSON, so what a reader of
+  `c_src/api.json` sees is what they were made of.
 
   Everything the headers describe but this package does not bind is written to
   `docs/coverage.md`, with the reason. Nothing is dropped in silence.
   """
 
+  alias ExMujoco.Gen.Api
   alias ExMujoco.Gen.Header
   alias ExMujoco.Gen.Template
 
   @generated_files [
+    "c_src/api.json",
     "lib/ex_mujoco/native.ex",
+    "lib/ex_mujoco/api.ex",
     "lib/ex_mujoco/model.ex",
     "lib/ex_mujoco/data.ex",
     "c_src/generated/fields.inc",
@@ -59,30 +70,35 @@ defmodule ExMujoco.Gen do
   """
   def generate(project_dir) do
     headers_dir = Path.join([mujoco_dir!(project_dir), "include"])
-    api = Header.read(headers_dir)
-    manifest = manifest!(project_dir)
+    reading = Header.read(headers_dir)
+
+    metadata = reading.functions |> Api.from_headers() |> Api.to_json()
+    # The bindings are made from the metadata, read back from its JSON: a field
+    # the file does not carry is a field no binding knows about.
+    %{functions: functions} = Api.from_json(metadata)
+
+    overrides = overrides!(project_dir)
 
     structs =
-      Map.new(api.structs, fn {name, members} -> {name, Enum.map(members, &member!/1)} end)
+      Map.new(reading.structs, fn {name, members} -> {name, Enum.map(members, &member!/1)} end)
 
-    functions = Enum.map(api.functions, &function!/1)
-
-    verify_manifest!(functions, manifest)
+    verify_overrides!(functions, overrides)
 
     generated = %{
-      "lib/ex_mujoco/native.ex" => Template.native(structs, functions, manifest),
-      "lib/ex_mujoco/api.ex" => Template.api(functions, manifest),
+      "c_src/api.json" => metadata,
+      "lib/ex_mujoco/native.ex" => Template.native(structs, functions, overrides),
+      "lib/ex_mujoco/api.ex" => Template.api(functions, overrides),
       "lib/ex_mujoco/model.ex" => Template.fields("Model", "model", structs["mjModel"]),
       "lib/ex_mujoco/data.ex" => Template.fields("Data", "data", structs["mjData"]),
       "c_src/generated/fields.inc" => Template.field_nifs(structs),
-      "c_src/generated/functions.inc" => Template.function_nifs(functions, manifest),
-      "docs/coverage.md" => Template.coverage(structs, functions, api.enums, manifest)
+      "c_src/generated/functions.inc" => Template.function_nifs(functions, overrides),
+      "docs/coverage.md" => Template.coverage(structs, functions, reading.enums, overrides)
     }
 
     # One module per enum, each its own file so that a reader looking for
     # `mjtGeom` finds `ExMujoco.Types.Geom` and nothing else.
     generated
-    |> Map.merge(Template.enum_modules(api.enums))
+    |> Map.merge(Template.enum_modules(reading.enums))
     |> Map.new(fn {path, content} -> {path, formatted(path, content)} end)
   end
 
@@ -122,49 +138,48 @@ defmodule ExMujoco.Gen do
     String.trim(dir)
   end
 
-  # A name in the manifest that MuJoCo does not have, or has with a signature no
-  # NIF can answer, is a mistake in the manifest — not something to skip. What
-  # cannot be bound is said out loud, one function at a time.
-  defp verify_manifest!(functions, manifest) do
+  # An override that names something MuJoCo does not declare is a mistake, not
+  # something to skip; an `except` entry for a function the rule leaves out
+  # anyway says the wrong thing about why it is not bound; and a function both
+  # translated by a hand-written NIF and held back is a contradiction. What
+  # cannot be bound from a signature is said in `notes`.
+  defp verify_overrides!(functions, overrides) do
     known = Map.new(functions, &{&1.name, &1})
 
-    unknown = Enum.reject(manifest.functions, &Map.has_key?(known, &1))
+    unknown = Enum.reject(Map.keys(overrides.except), &Map.has_key?(known, &1))
 
     if unknown != [] do
       raise """
-      c_src/manifest.exs names functions MuJoCo does not declare:
+      c_src/overrides.json holds back functions MuJoCo does not declare:
 
-        #{Enum.join(unknown, ", ")}
+        #{Enum.join(Enum.sort(unknown), ", ")}
 
       Either the name moved, or the MuJoCo this build is against is not the one
-      the manifest was written for.
+      the overrides were written for.
       """
     end
 
-    unexpressible =
-      for name <- manifest.functions,
-          function = Map.fetch!(known, name),
+    not_held_by_rule =
+      for {name, _why} <- overrides.except,
+          function = known[name],
+          function != nil,
           not Template.expressible?(function) do
         "#{name} — #{Template.unexpressible_reason(function)}"
       end
 
-    if unexpressible != [] do
+    if not_held_by_rule != [] do
       raise """
-      c_src/manifest.exs names functions that cannot be bound from their signature:
+      c_src/overrides.json holds back functions the rule does not bind anyway:
 
-      #{Enum.map_join(unexpressible, "\n", &("  " <> &1))}
+      #{Enum.map_join(Enum.sort(not_held_by_rule), "\n", &("  " <> &1))}
 
-      Bind them by hand in c_src/ex_mujoco_nif.cpp, where the question they raise
-      can be answered, or take them out of the manifest and say why in `notes`.
+      An `except` entry is for a signature a NIF could carry; say the rest in
+      `notes`.
       """
     end
 
-    # The hand-written entries name the MuJoCo function each one translates, and
-    # `docs/coverage.md` uses that to keep them out of the list of functions still
-    # waiting for a name in the manifest. A name that MuJoCo does not declare would
-    # look covered and be offered for binding at the same time.
     mistranslated =
-      for %{name: name, c: c} <- manifest.hand_written,
+      for %{name: name, c: c} <- overrides.hand_written,
           c != nil,
           not Map.has_key?(known, c) do
         "#{name} translates #{c}, which MuJoCo does not declare"
@@ -172,26 +187,48 @@ defmodule ExMujoco.Gen do
 
     if mistranslated != [] do
       raise """
-      c_src/manifest.exs says a hand-written NIF translates a function MuJoCo
+      c_src/overrides.json says a hand-written NIF translates a function MuJoCo
       does not declare:
 
-      #{Enum.map_join(mistranslated, "\n", &("  " <> &1))}
+      #{Enum.map_join(Enum.sort(mistranslated), "\n", &("  " <> &1))}
 
       Either the C name moved, or it was mistyped — `mix ex_mujoco.gen` cannot
       tell which, but the coverage page would be wrong either way.
       """
     end
+
+    both =
+      for %{name: name, c: c} <- overrides.hand_written,
+          c != nil,
+          Map.has_key?(overrides.except, c) do
+        "#{name} translates #{c}, which `except` holds back"
+      end
+
+    if both != [] do
+      raise """
+      c_src/overrides.json both translates and holds back the same function:
+
+      #{Enum.map_join(Enum.sort(both), "\n", &("  " <> &1))}
+      """
+    end
   end
 
-  defp manifest!(project_dir) do
-    path = Path.join(project_dir, "c_src/manifest.exs")
+  defp overrides!(project_dir) do
+    path = Path.join(project_dir, "c_src/overrides.json")
 
     unless File.exists?(path) do
-      raise "c_src/manifest.exs is missing, and it is what says which C functions to bind"
+      raise "c_src/overrides.json is missing, and it is what says what the rule is overridden on"
     end
 
-    {manifest, _} = Code.eval_file(path)
-    Map.merge(%{functions: [], hand_written: [], notes: %{}}, manifest)
+    %{"hand_written" => hand_written, "except" => except, "notes" => notes} =
+      path |> File.read!() |> JSON.decode!()
+
+    hand_written =
+      Enum.map(hand_written, fn %{"name" => name, "c" => c, "arity" => arity, "why" => why} ->
+        %{name: name, c: c, arity: arity, why: why}
+      end)
+
+    %{hand_written: hand_written, except: except, notes: notes}
   end
 
   # A member arrives with its dimensions as `{d1, d2}` strings that still say
@@ -207,17 +244,6 @@ defmodule ExMujoco.Gen do
       doc: member.doc,
       section: Map.get(member, :section),
       reason: Map.get(member, :reason)
-    }
-  end
-
-  defp function!(function) do
-    %{
-      name: function.name,
-      returns: function.returns,
-      parameters: function.parameters,
-      doc: function.doc,
-      section: Map.get(function, :section),
-      variadic: function.variadic
     }
   end
 end

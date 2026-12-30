@@ -22,6 +22,15 @@ defmodule ExMujoco.Api do
   alias ExMujoco.Native
 
   @doc """
+  `mj_freeLastXML` — Free last XML model if loaded. Called internally at each load.
+
+  `void mj_freeLastXML()` in C.
+  """
+  @doc group: "Parse and compile"
+
+  def mj_freeLastXML(), do: Native.mj_freeLastXML()
+
+  @doc """
   `mj_step1` — Advance simulation in two steps: before external force and control is set by user.
 
   `void mj_step1(mjModel* m, mjData* d)` in C.
@@ -40,6 +49,62 @@ defmodule ExMujoco.Api do
   def mj_step2(m, d), do: Native.mj_step2(m, d)
 
   @doc """
+  `mj_inverse` — Inverse dynamics: qacc must be set before calling.
+
+  `void mj_inverse(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Main simulation"
+
+  def mj_inverse(m, d), do: Native.mj_inverse(m, d)
+
+  @doc """
+  `mj_forwardSkip` — Forward dynamics with skip; skipstage is mjtStage.
+
+  `void mj_forwardSkip(mjModel* m, mjData* d, int skipstage, int skipsensor)` in C.
+  """
+  @doc group: "Main simulation"
+
+  def mj_forwardSkip(m, d, skipstage, skipsensor),
+    do: Native.mj_forwardSkip(m, d, skipstage, skipsensor)
+
+  @doc """
+  `mj_inverseSkip` — Inverse dynamics with skip; skipstage is mjtStage.
+
+  `void mj_inverseSkip(mjModel* m, mjData* d, int skipstage, int skipsensor)` in C.
+  """
+  @doc group: "Main simulation"
+
+  def mj_inverseSkip(m, d, skipstage, skipsensor),
+    do: Native.mj_inverseSkip(m, d, skipstage, skipsensor)
+
+  @doc """
+  `mj_sizeModel` — Return size of buffer needed to hold model.
+
+  `mjtSize mj_sizeModel(mjModel* m)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_sizeModel(m), do: Native.mj_sizeModel(m)
+
+  @doc """
+  `mj_resetCtrl` — Reset ctrl to neutral values: zero, except quaternion inputs which reset to the identity.
+
+  `void mj_resetCtrl(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_resetCtrl(m, d), do: Native.mj_resetCtrl(m, d)
+
+  @doc """
+  `mj_resetDataDebug` — Reset data to defaults, fill everything else with debug_value.
+
+  `void mj_resetDataDebug(mjModel* m, mjData* d, unsigned char debug_value)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_resetDataDebug(m, d, debug_value), do: Native.mj_resetDataDebug(m, d, debug_value)
+
+  @doc """
   `mj_resetDataKeyframe` — Reset data. If 0 <= key < nkey, set fields from specified keyframe.
 
   `void mj_resetDataKeyframe(mjModel* m, mjData* d, int key)` in C.
@@ -47,6 +112,179 @@ defmodule ExMujoco.Api do
   @doc group: "Initialization"
 
   def mj_resetDataKeyframe(m, d, key), do: Native.mj_resetDataKeyframe(m, d, key)
+
+  @doc """
+  `mj_resetCallbacks` — Reset all callbacks to NULL pointers (NULL is the default).
+
+  `void mj_resetCallbacks()` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_resetCallbacks(), do: Native.mj_resetCallbacks()
+
+  @doc """
+  `mj_setConst` — Set constant fields of mjModel, corresponding to qpos0 configuration.
+
+  `void mj_setConst(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_setConst(m, d), do: Native.mj_setConst(m, d)
+
+  @doc """
+  `mj_printFormattedModel` — Print mjModel to text file, specifying format. float_format must be a valid printf-style format string for a single float value.
+
+  `void mj_printFormattedModel(mjModel* m, char* filename, char* float_format)` in C.
+  """
+  @doc group: "Printing"
+
+  def mj_printFormattedModel(m, filename, float_format),
+    do: Native.mj_printFormattedModel(m, filename, float_format)
+
+  @doc """
+  `mj_printModel` — Print model to text file.
+
+  `void mj_printModel(mjModel* m, char* filename)` in C.
+  """
+  @doc group: "Printing"
+
+  def mj_printModel(m, filename), do: Native.mj_printModel(m, filename)
+
+  @doc """
+  `mj_printFormattedData` — Print mjData to text file, specifying format. float_format must be a valid printf-style format string for a single float value.
+
+  `void mj_printFormattedData(mjModel* m, mjData* d, char* filename, char* float_format)` in C.
+  """
+  @doc group: "Printing"
+
+  def mj_printFormattedData(m, d, filename, float_format),
+    do: Native.mj_printFormattedData(m, d, filename, float_format)
+
+  @doc """
+  `mj_printData` — Print data to text file.
+
+  `void mj_printData(mjModel* m, mjData* d, char* filename)` in C.
+  """
+  @doc group: "Printing"
+
+  def mj_printData(m, d, filename), do: Native.mj_printData(m, d, filename)
+
+  @doc """
+  `mj_fwdKinematics` — Run all kinematics-like computations (kinematics, comPos, camlight, flex, tendon).
+
+  `void mj_fwdKinematics(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_fwdKinematics(m, d), do: Native.mj_fwdKinematics(m, d)
+
+  @doc """
+  `mj_fwdPosition` — Run position-dependent computations.
+
+  `void mj_fwdPosition(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_fwdPosition(m, d), do: Native.mj_fwdPosition(m, d)
+
+  @doc """
+  `mj_fwdVelocity` — Run velocity-dependent computations.
+
+  `void mj_fwdVelocity(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_fwdVelocity(m, d), do: Native.mj_fwdVelocity(m, d)
+
+  @doc """
+  `mj_fwdActuation` — Compute actuator force qfrc_actuator.
+
+  `void mj_fwdActuation(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_fwdActuation(m, d), do: Native.mj_fwdActuation(m, d)
+
+  @doc """
+  `mj_fwdAcceleration` — Add up all non-constraint forces, compute qacc_smooth.
+
+  `void mj_fwdAcceleration(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_fwdAcceleration(m, d), do: Native.mj_fwdAcceleration(m, d)
+
+  @doc """
+  `mj_fwdConstraint` — Run selected constraint solver.
+
+  `void mj_fwdConstraint(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_fwdConstraint(m, d), do: Native.mj_fwdConstraint(m, d)
+
+  @doc """
+  `mj_Euler` — Euler integrator, semi-implicit in velocity.
+
+  `void mj_Euler(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_Euler(m, d), do: Native.mj_Euler(m, d)
+
+  @doc """
+  `mj_RungeKutta` — Runge-Kutta explicit order-N integrator.
+
+  `void mj_RungeKutta(mjModel* m, mjData* d, int N)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_RungeKutta(m, d, n), do: Native.mj_RungeKutta(m, d, n)
+
+  @doc """
+  `mj_implicit` — Implicit-in-velocity integrators.
+
+  `void mj_implicit(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_implicit(m, d), do: Native.mj_implicit(m, d)
+
+  @doc """
+  `mj_invPosition` — Run position-dependent computations in inverse dynamics.
+
+  `void mj_invPosition(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_invPosition(m, d), do: Native.mj_invPosition(m, d)
+
+  @doc """
+  `mj_invVelocity` — Run velocity-dependent computations in inverse dynamics.
+
+  `void mj_invVelocity(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_invVelocity(m, d), do: Native.mj_invVelocity(m, d)
+
+  @doc """
+  `mj_invConstraint` — Apply the analytical formula for inverse constraint dynamics.
+
+  `void mj_invConstraint(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_invConstraint(m, d), do: Native.mj_invConstraint(m, d)
+
+  @doc """
+  `mj_compareFwdInv` — Compare forward and inverse dynamics, save results in fwdinv.
+
+  `void mj_compareFwdInv(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Components"
+
+  def mj_compareFwdInv(m, d), do: Native.mj_compareFwdInv(m, d)
 
   @doc """
   `mj_sensorPos` — Evaluate position-dependent sensors.
@@ -92,6 +330,33 @@ defmodule ExMujoco.Api do
   @doc group: "Sub components"
 
   def mj_energyVel(m, d), do: Native.mj_energyVel(m, d)
+
+  @doc """
+  `mj_checkPos` — Check qpos, reset if any element is too big or nan.
+
+  `void mj_checkPos(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_checkPos(m, d), do: Native.mj_checkPos(m, d)
+
+  @doc """
+  `mj_checkVel` — Check qvel, reset if any element is too big or nan.
+
+  `void mj_checkVel(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_checkVel(m, d), do: Native.mj_checkVel(m, d)
+
+  @doc """
+  `mj_checkAcc` — Check qacc, reset if any element is too big or nan.
+
+  `void mj_checkAcc(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_checkAcc(m, d), do: Native.mj_checkAcc(m, d)
 
   @doc """
   `mj_kinematics` — Run forward kinematics.
@@ -157,6 +422,69 @@ defmodule ExMujoco.Api do
   def mj_crb(m, d), do: Native.mj_crb(m, d)
 
   @doc """
+  `mj_makeM` — Make inertia matrix.
+
+  `void mj_makeM(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_makeM(m, d), do: Native.mj_makeM(m, d)
+
+  @doc """
+  `mj_factorM` — Compute sparse L'*D*L factorizaton of inertia matrix.
+
+  `void mj_factorM(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_factorM(m, d), do: Native.mj_factorM(m, d)
+
+  @doc """
+  `mj_comVel` — Compute cvel, cdof_dot.
+
+  `void mj_comVel(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_comVel(m, d), do: Native.mj_comVel(m, d)
+
+  @doc """
+  `mj_passive` — Compute qfrc_passive from spring-dampers, gravity compensation and fluid forces.
+
+  `void mj_passive(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_passive(m, d), do: Native.mj_passive(m, d)
+
+  @doc """
+  `mj_subtreeVel` — Sub-tree linear velocity and angular momentum: compute subtree_linvel, subtree_angmom.
+
+  `void mj_subtreeVel(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_subtreeVel(m, d), do: Native.mj_subtreeVel(m, d)
+
+  @doc """
+  `mj_rnePostConstraint` — RNE with complete data: compute cacc, cfrc_ext, cfrc_int.
+
+  `void mj_rnePostConstraint(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_rnePostConstraint(m, d), do: Native.mj_rnePostConstraint(m, d)
+
+  @doc """
+  `mj_maxContact` — Return the maximum number of contacts that can be generated between two geoms. If has_margin is -1, then the margin is pulled from the model, otherwise if has_margin > 0 indicates that the geoms have a positive margin.
+
+  `int mj_maxContact(mjModel* m, int g1, int g2, int has_margin)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_maxContact(m, g1, g2, has_margin), do: Native.mj_maxContact(m, g1, g2, has_margin)
+
+  @doc """
   `mj_collision` — Run collision detection.
 
   `void mj_collision(mjModel* m, mjData* d)` in C.
@@ -175,6 +503,15 @@ defmodule ExMujoco.Api do
   def mj_makeConstraint(m, d), do: Native.mj_makeConstraint(m, d)
 
   @doc """
+  `mj_island` — Find constraint islands.
+
+  `void mj_island(mjModel* m, mjData* d)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_island(m, d), do: Native.mj_island(m, d)
+
+  @doc """
   `mj_projectConstraint` — Compute inverse constraint inertia efc_AR.
 
   `void mj_projectConstraint(mjModel* m, mjData* d)` in C.
@@ -191,6 +528,42 @@ defmodule ExMujoco.Api do
   @doc group: "Sub components"
 
   def mj_referenceConstraint(m, d), do: Native.mj_referenceConstraint(m, d)
+
+  @doc """
+  `mj_copyState` — Copy state from src to dst.
+
+  `void mj_copyState(mjModel* m, mjData* src, mjData* dst, int sig)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_copyState(m, src, dst, sig), do: Native.mj_copyState(m, src, dst, sig)
+
+  @doc """
+  `mj_readCtrl` — Read ctrl value for actuator at given time. Returns d->ctrl[id] if no history, otherwise reads from history buffer. interp: 0=zero-order-hold, 1=linear, 2=cubic spline.
+
+  `mjtNum mj_readCtrl(mjModel* m, mjData* d, int id, mjtNum time, int interp)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_readCtrl(m, d, id, time, interp), do: Native.mj_readCtrl(m, d, id, time, interp)
+
+  @doc """
+  `mj_setKeyframe` — Copy current state to the k-th model keyframe.
+
+  `void mj_setKeyframe(mjModel* m, mjData* d, int k)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_setKeyframe(m, d, k), do: Native.mj_setKeyframe(m, d, k)
+
+  @doc """
+  `mj_isPyramidal` — Determine type of friction cone.
+
+  `int mj_isPyramidal(mjModel* m)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_isPyramidal(m), do: Native.mj_isPyramidal(m)
 
   @doc """
   `mj_isSparse` — Determine type of constraint Jacobian.
@@ -229,6 +602,27 @@ defmodule ExMujoco.Api do
   def mj_id2name(m, type, id), do: Native.mj_id2name(m, type, id)
 
   @doc """
+  `mj_actuatorInputName` — Get name of actuator input, determined by the actuator type and input signature; return NULL if the actuator type defines no input names.
+
+  `char* mj_actuatorInputName(mjModel* m, int id, int input)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_actuatorInputName(m, id, input), do: Native.mj_actuatorInputName(m, id, input)
+
+  @doc """
+  `mj_insideSite` — Return 1 if point is inside a site (convex hull for meshes), 0 otherwise.
+
+  `int mj_insideSite(mjModel* m, mjData* d, int siteid, mjtNum point)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_insideSite(m, d, siteid, point) do
+    expect_buffer!(point, "point: mjtNum[3]", 24)
+    Native.mj_insideSite(m, d, siteid, point)
+  end
+
+  @doc """
   `mj_getTotalmass` — Sum all body masses.
 
   `mjtNum mj_getTotalmass(mjModel* m)` in C.
@@ -238,6 +632,34 @@ defmodule ExMujoco.Api do
   def mj_getTotalmass(m), do: Native.mj_getTotalmass(m)
 
   @doc """
+  `mj_setTotalmass` — Scale body masses and inertias to achieve specified total mass.
+
+  `void mj_setTotalmass(mjModel* m, mjtNum newmass)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_setTotalmass(m, newmass), do: Native.mj_setTotalmass(m, newmass)
+
+  @doc """
+  `mj_getPluginConfig` — Return a config attribute value of a plugin instance; NULL: invalid plugin instance ID or attribute name
+
+  `char* mj_getPluginConfig(mjModel* m, int plugin_id, char* attrib)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_getPluginConfig(m, plugin_id, attrib),
+    do: Native.mj_getPluginConfig(m, plugin_id, attrib)
+
+  @doc """
+  `mj_loadPluginLibrary` — Load a dynamic library. The dynamic library is assumed to register one or more plugins.
+
+  `void mj_loadPluginLibrary(char* path)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_loadPluginLibrary(path), do: Native.mj_loadPluginLibrary(path)
+
+  @doc """
   `mj_versionString` — Return the current version of MuJoCo as a null-terminated string.
 
   `char* mj_versionString()` in C.
@@ -245,4 +667,295 @@ defmodule ExMujoco.Api do
   @doc group: "Support"
 
   def mj_versionString(), do: Native.mj_versionString()
+
+  @doc """
+  `mjv_copyModel` — Copy mjModel, skip large arrays not required for abstract visualization. Nullable: dest
+
+  `void mjv_copyModel(mjModel* dest, mjModel* src)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_copyModel(dest, src), do: Native.mjv_copyModel(dest, src)
+
+  @doc """
+  `mjr_finish` — Call glFinish.
+
+  `void mjr_finish()` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_finish(), do: Native.mjr_finish()
+
+  @doc """
+  `mjr_getError` — Call glGetError and return result.
+
+  `int mjr_getError()` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_getError(), do: Native.mjr_getError()
+
+  @doc """
+  `mj_warning` — High-level warning function: count warnings in mjData, print only the first.
+
+  `void mj_warning(mjData* d, int warning, int info)` in C.
+  """
+  @doc group: "Error and memory"
+
+  def mj_warning(d, warning, info), do: Native.mj_warning(d, warning, info)
+
+  @doc """
+  `mju_writeLog` — Write [datetime, type: message] to MUJOCO_LOG.TXT.
+
+  `void mju_writeLog(char* type, char* msg)` in C.
+  """
+  @doc group: "Error and memory"
+
+  def mju_writeLog(type, msg), do: Native.mju_writeLog(type, msg)
+
+  @doc """
+  `mju_norm3` — Return vector length (without normalizing the vector).
+
+  `mjtNum mju_norm3(mjtNum vec)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_norm3(vec) do
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_norm3(vec)
+  end
+
+  @doc """
+  `mju_dot3` — Return dot-product of vec1 and vec2.
+
+  `mjtNum mju_dot3(mjtNum vec1, mjtNum vec2)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_dot3(vec1, vec2) do
+    expect_buffer!(vec1, "vec1: mjtNum[3]", 24)
+    expect_buffer!(vec2, "vec2: mjtNum[3]", 24)
+    Native.mju_dot3(vec1, vec2)
+  end
+
+  @doc """
+  `mju_dist3` — Return Cartesian distance between 3D vectors pos1 and pos2.
+
+  `mjtNum mju_dist3(mjtNum pos1, mjtNum pos2)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_dist3(pos1, pos2) do
+    expect_buffer!(pos1, "pos1: mjtNum[3]", 24)
+    expect_buffer!(pos2, "pos2: mjtNum[3]", 24)
+    Native.mju_dist3(pos1, pos2)
+  end
+
+  @doc """
+  `mju_bandDiag` — Address of diagonal element i in band-dense matrix representation.
+
+  `int mju_bandDiag(int i, int ntotal, int nband, int ndense)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_bandDiag(i, ntotal, nband, ndense), do: Native.mju_bandDiag(i, ntotal, nband, ndense)
+
+  @doc """
+  `mju_muscleGain` — Muscle active force, prm = (range[2], force, scale, lmin, lmax, vmax, fpmax, fvmax).
+
+  `mjtNum mju_muscleGain(mjtNum len, mjtNum vel, mjtNum lengthrange, mjtNum acc0, mjtNum prm)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_muscleGain(len, vel, lengthrange, acc0, prm) do
+    expect_buffer!(lengthrange, "lengthrange: mjtNum[2]", 16)
+    expect_buffer!(prm, "prm: mjtNum[9]", 72)
+    Native.mju_muscleGain(len, vel, lengthrange, acc0, prm)
+  end
+
+  @doc """
+  `mju_muscleBias` — Muscle passive force, prm = (range[2], force, scale, lmin, lmax, vmax, fpmax, fvmax).
+
+  `mjtNum mju_muscleBias(mjtNum len, mjtNum lengthrange, mjtNum acc0, mjtNum prm)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_muscleBias(len, lengthrange, acc0, prm) do
+    expect_buffer!(lengthrange, "lengthrange: mjtNum[2]", 16)
+    expect_buffer!(prm, "prm: mjtNum[9]", 72)
+    Native.mju_muscleBias(len, lengthrange, acc0, prm)
+  end
+
+  @doc """
+  `mju_muscleDynamics` — Muscle activation dynamics, prm = (tau_act, tau_deact, smoothing_width).
+
+  `mjtNum mju_muscleDynamics(mjtNum ctrl, mjtNum act, mjtNum prm)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_muscleDynamics(ctrl, act, prm) do
+    expect_buffer!(prm, "prm: mjtNum[3]", 24)
+    Native.mju_muscleDynamics(ctrl, act, prm)
+  end
+
+  @doc """
+  `mju_springDamper` — Integrate spring-damper analytically; return pos(dt).
+
+  `mjtNum mju_springDamper(mjtNum pos0, mjtNum vel0, mjtNum Kp, mjtNum Kv, mjtNum dt)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_springDamper(pos0, vel0, kp, kv, dt),
+    do: Native.mju_springDamper(pos0, vel0, kp, kv, dt)
+
+  @doc """
+  `mju_min` — Return min(a,b) with single evaluation of a and b.
+
+  `mjtNum mju_min(mjtNum a, mjtNum b)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_min(a, b), do: Native.mju_min(a, b)
+
+  @doc """
+  `mju_max` — Return max(a,b) with single evaluation of a and b.
+
+  `mjtNum mju_max(mjtNum a, mjtNum b)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_max(a, b), do: Native.mju_max(a, b)
+
+  @doc """
+  `mju_clip` — Clip x to the range [min, max].
+
+  `mjtNum mju_clip(mjtNum x, mjtNum min, mjtNum max)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_clip(x, min, max), do: Native.mju_clip(x, min, max)
+
+  @doc """
+  `mju_sign` — Return sign of x: +1, -1 or 0.
+
+  `mjtNum mju_sign(mjtNum x)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_sign(x), do: Native.mju_sign(x)
+
+  @doc """
+  `mju_round` — Round x to nearest integer.
+
+  `int mju_round(mjtNum x)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_round(x), do: Native.mju_round(x)
+
+  @doc """
+  `mju_type2Str` — Convert type id (mjtObj) to type name.
+
+  `char* mju_type2Str(int type)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_type2Str(type), do: Native.mju_type2Str(type)
+
+  @doc """
+  `mju_str2Type` — Convert type name to type id (mjtObj).
+
+  `int mju_str2Type(char* str)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_str2Type(str), do: Native.mju_str2Type(str)
+
+  @doc """
+  `mju_writeNumBytes` — Return human readable number of bytes using standard letter suffix.
+
+  `char* mju_writeNumBytes(size_t nbytes)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_writeNumBytes(nbytes), do: Native.mju_writeNumBytes(nbytes)
+
+  @doc """
+  `mju_warningText` — Construct a warning message given the warning type and info.
+
+  `char* mju_warningText(int warning, size_t info)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_warningText(warning, info), do: Native.mju_warningText(warning, info)
+
+  @doc """
+  `mju_isBad` — Return 1 if nan or abs(x)>mjMAXVAL, 0 otherwise. Used by check functions.
+
+  `int mju_isBad(mjtNum x)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_isBad(x), do: Native.mju_isBad(x)
+
+  @doc """
+  `mju_Halton` — Generate Halton sequence.
+
+  `mjtNum mju_Halton(int index, int base)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_Halton(index, base), do: Native.mju_Halton(index, base)
+
+  @doc """
+  `mju_sigmoid` — Sigmoid function over 0<=x<=1 using quintic polynomial.
+
+  `mjtNum mju_sigmoid(mjtNum x)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_sigmoid(x), do: Native.mju_sigmoid(x)
+
+  @doc """
+  `mjp_pluginCount` — Return the number of globally registered plugins.
+
+  `int mjp_pluginCount()` in C.
+  """
+  @doc group: "Plugins"
+
+  def mjp_pluginCount(), do: Native.mjp_pluginCount()
+
+  @doc """
+  `mjp_resourceProviderCount` — Return the number of globally registered resource providers.
+
+  `int mjp_resourceProviderCount()` in C.
+  """
+  @doc group: "Plugins"
+
+  def mjp_resourceProviderCount(), do: Native.mjp_resourceProviderCount()
+
+  @doc """
+  `mju_threadpool` — Create a thread pool with nthread worker threads.
+
+  `void mju_threadpool(mjData* d, int nthread)` in C.
+  """
+  @doc group: "Threads"
+
+  def mju_threadpool(d, nthread), do: Native.mju_threadpool(d, nthread)
+
+  # A buffer the C declaration sizes (`const mjtNum vec[3]`) crosses as a binary
+  # of exactly that many values: the NIF reads it as the C array, so any other
+  # length is refused here, by name, before anything is read past its end.
+  defp expect_buffer!(value, what, bytes) do
+    cond do
+      is_binary(value) and byte_size(value) == bytes ->
+        value
+
+      is_binary(value) ->
+        raise ArgumentError, "#{what} takes #{bytes} bytes, got #{byte_size(value)}"
+
+      true ->
+        raise ArgumentError, "#{what} takes a binary of #{bytes} bytes, got: #{inspect(value)}"
+    end
+  end
 end
