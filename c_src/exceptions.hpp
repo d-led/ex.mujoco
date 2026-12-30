@@ -11,7 +11,6 @@
 
 #pragma once
 
-#include <cstdlib>
 #include <stdexcept>
 #include <string>
 
@@ -20,8 +19,11 @@
 namespace exmujoco {
 
 // Raises `ArgumentError` with the message, as `throw std::invalid_argument`
-// does on the platforms where Fine's own atoms work.
-[[noreturn]] inline void raise_argument(ErlNifEnv *env, const std::string &message) {
+// does on the platforms where Fine's own atoms work. It never returns — the
+// raise is a throw through Fine — which the callers say with a `throw` of
+// their own rather than an attribute, because a `[[noreturn]]` here left the
+// statement after it unreachable to MSVC, and /WX takes that for an error.
+inline void raise_argument(ErlNifEnv *env, const std::string &message) {
   ERL_NIF_TERM keys[3] = {
       fine::encode(env, fine::Atom("__struct__")),
       fine::encode(env, fine::Atom("__exception__")),
@@ -42,10 +44,6 @@ namespace exmujoco {
   }
 
   fine::raise(env, fine::Term(exception));
-
-  // `fine::raise` throws, and this says so to the compiler: it is not declared
-  // `noreturn`, and the path after it is not one a call can come back from.
-  std::abort();
 }
 
 // Runs a NIF body, answering its `std::invalid_argument` with that exception.
@@ -59,6 +57,7 @@ auto argument_errors(ErlNifEnv *env, Body &&body) -> decltype(body()) {
     return body();
   } catch (const std::invalid_argument &error) {
     raise_argument(env, error.what());
+    throw;  // raise_argument threw the exception; nothing comes back here
   }
 }
 
