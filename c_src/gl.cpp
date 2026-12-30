@@ -15,6 +15,17 @@
 #include <dlfcn.h>
 #endif
 
+// The Win32 calls WGL needs — `LoadLibrary`, `GetProcAddress`, the window — are
+// in `<windows.h>`, and it is included here, at file scope: inside
+// `namespace exmujoco` every name it declares would land in this package's
+// namespace instead of the global one, and `::LoadLibraryW` would be a name
+// nobody declared.
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
+
 namespace exmujoco {
 namespace gl {
 namespace {
@@ -351,10 +362,6 @@ struct Platform {
 //
 // Every call goes through a pointer from `GetProcAddress`, as with CGL and EGL
 // above: nothing here links `opengl32.lib` or `gdi32.lib`.
-
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
 
 struct Platform {
   HMODULE opengl = nullptr;
