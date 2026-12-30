@@ -1,6 +1,6 @@
-// An offscreen OpenGL context: CGL on macOS, EGL on Linux, and a sentence on
-// everything else. See `gl.hpp` for why nothing is linked and why the context is
-// made current, and held, for the length of a render.
+// An offscreen OpenGL context: CGL on macOS, EGL on Linux, WGL on Windows, and
+// a sentence on everything else. See `gl.hpp` for why nothing is linked and why
+// the context is made current, and held, for the length of a render.
 
 #include "gl.hpp"
 
@@ -342,12 +342,202 @@ struct Platform {
   }
 };
 
+#elif defined(_WIN32)
+
+// WGL, through a hidden window. Windows makes an OpenGL context against a device
+// context, and a device context comes from a window — so a 1×1 window is created
+// and never shown. MuJoCo draws into an offscreen framebuffer of its own; the
+// window exists only to give `wglCreateContext` something to hang on.
+//
+// Every call goes through a pointer from `GetProcAddress`, as with CGL and EGL
+// above: nothing here links `opengl32.lib` or `gdi32.lib`.
+
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+
+struct Platform {
+  HMODULE opengl = nullptr;
+  HDC dc = nullptr;
+
+  HGLRC(WINAPI *create_context)(HDC) = nullptr;
+  BOOL(WINAPI *make_current)(HDC, HGLRC) = nullptr;
+  PROC(WINAPI *get_proc_address)(LPCSTR) = nullptr;
+  int(WINAPI *choose_pixel_format)(HDC, const PIXELFORMATDESCRIPTOR *) = nullptr;
+  BOOL(WINAPI *set_pixel_format)(HDC, int, const PIXELFORMATDESCRIPTOR *) = nullptr;
+  ATOM(WINAPI *register_class)(const WNDCLASSEXW *) = nullptr;
+  HWND(WINAPI *create_window)(DWORD, LPCWSTR, LPCWSTR, DWORD, int, int, int, int, HWND, HMENU,
+                              HINSTANCE, LPVOID) = nullptr;
+  HDC(WINAPI *get_dc)(HWND) = nullptr;
+  LRESULT(WINAPI *def_window_proc)(HWND, UINT, WPARAM, LPARAM) = nullptr;
+
+  bool open(std::string *reason) {
+    opengl = ::LoadLibraryW(L"opengl32.dll");
+
+    if (opengl == nullptr) {
+      *reason = "this machine has no opengl32.dll";
+      return false;
+    }
+
+    HMODULE user32 = ::LoadLibraryW(L"user32.dll");
+    HMODULE gdi32 = ::LoadLibraryW(L"gdi32.dll");
+
+    if (user32 == nullptr || gdi32 == nullptr) {
+      *reason = "this machine has no user32.dll or gdi32.dll";
+      return false;
+    }
+
+    create_context =
+        reinterpret_cast<decltype(create_context)>(::GetProcAddress(opengl, "wglCreateContext"));
+    make_current =
+        reinterpret_cast<decltype(make_current)>(::GetProcAddress(opengl, "wglMakeCurrent"));
+    get_proc_address =
+        reinterpret_cast<decltype(get_proc_address)>(::GetProcAddress(opengl, "wglGetProcAddress"));
+    choose_pixel_format = reinterpret_cast<decltype(choose_pixel_format)>(
+        ::GetProcAddress(gdi32, "ChoosePixelFormat"));
+    set_pixel_format = reinterpret_cast<decltype(set_pixel_format)>(
+        ::GetProcAddress(gdi32, "SetPixelFormat"));
+    register_class =
+        reinterpret_cast<decltype(register_class)>(::GetProcAddress(user32, "RegisterClassExW"));
+    create_window =
+        reinterpret_cast<decltype(create_window)>(::GetProcAddress(user32, "CreateWindowExW"));
+    get_dc = reinterpret_cast<decltype(get_dc)>(::GetProcAddress(user32, "GetDC"));
+    def_window_proc =
+        reinterpret_cast<decltype(def_window_proc)>(::GetProcAddress(user32, "DefWindowProcW"));
+
+    if (create_context == nullptr || make_current == nullptr || get_proc_address == nullptr ||
+        choose_pixel_format == nullptr || set_pixel_format == nullptr || register_class == nullptr ||
+        create_window == nullptr || get_dc == nullptr || def_window_proc == nullptr) {
+      *reason = "the Win32 libraries carry no WGL context calls";
+      return false;
+    }
+
+    return true;
+  }
+
+  void *make(std::string *reason) {
+    WNDCLASSEXW wc = {};
+    wc.cbSize = static_cast<UINT>(sizeof(wc));
+    wc.style = CS_OWNDC;
+    wc.lpfnWndProc = reinterpret_cast<WNDPROC>(def_window_proc);
+    wc.hInstance = ::GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"ExMujocoOffscreen";
+
+    if (register_class(&wc) == 0 && ::GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+      *reason = "Win32 refused the offscreen window class (error " +
+                std::to_string(::GetLastError()) + ")";
+      return nullptr;
+    }
+
+    HWND window = create_window(0, wc.lpszClassName, L"ex_mujoco", WS_POPUP, 0, 0, 1, 1, nullptr,
+                                nullptr, wc.hInstance, nullptr);
+
+    if (window == nullptr) {
+      *reason = "Win32 could not create the offscreen window (error " +
+                std::to_string(::GetLastError()) + ")";
+      return nullptr;
+    }
+
+    dc = get_dc(window);
+
+    if (dc == nullptr) {
+      *reason = "the offscreen window has no device context";
+      return nullptr;
+    }
+
+    PIXELFORMATDESCRIPTOR pfd = {};
+    pfd.nSize = static_cast<BYTE>(sizeof(pfd));
+    pfd.nVersion = 1;
+    pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+    pfd.iPixelType = PFD_TYPE_RGBA;
+    pfd.cColorBits = 32;
+    pfd.cAlphaBits = 8;
+    pfd.cDepthBits = 24;
+    pfd.cStencilBits = 8;
+    pfd.iLayerType = PFD_MAIN_PLANE;
+
+    int format = choose_pixel_format(dc, &pfd);
+
+    if (format == 0) {
+      *reason = "this machine has no OpenGL pixel format";
+      return nullptr;
+    }
+
+    if (!set_pixel_format(dc, format, &pfd)) {
+      *reason = "Win32 refused the OpenGL pixel format";
+      return nullptr;
+    }
+
+    HGLRC context = create_context(dc);
+
+    if (context == nullptr) {
+      *reason = "WGL could not create an OpenGL context here";
+      return nullptr;
+    }
+
+    return reinterpret_cast<void *>(context);
+  }
+
+  void current(void *context) { make_current(dc, static_cast<HGLRC>(context)); }
+
+  // A WGL context is current on one thread at a time too: the last render's
+  // thread keeps it until it is handed back.
+  void release() { make_current(nullptr, nullptr); }
+
+  // Whether MuJoCo will take this context: it binds framebuffer 0 and reads the
+  // status before making a context of its own. The calls are asked of WGL, which
+  // is the dispatcher this file has here.
+  bool usable(void *context, std::string *reason) {
+    if (!make_current(dc, static_cast<HGLRC>(context))) {
+      *reason = "the OpenGL context could not be made current";
+      return false;
+    }
+
+    auto bind_framebuffer = reinterpret_cast<void(WINAPI *)(unsigned, unsigned)>(
+        get_proc_address("glBindFramebuffer"));
+    auto check_status = reinterpret_cast<unsigned(WINAPI *)(unsigned)>(
+        get_proc_address("glCheckFramebufferStatus"));
+
+    bool ok = true;
+
+    if (bind_framebuffer == nullptr || check_status == nullptr) {
+      *reason = "this context has no framebuffer calls";
+      ok = false;
+    } else {
+      constexpr unsigned kFramebuffer = 0x8D40;
+      constexpr unsigned kComplete = 0x8CD5;
+      constexpr unsigned kUndefined = 0x8219;
+
+      bind_framebuffer(kFramebuffer, 0);
+      const unsigned status = check_status(kFramebuffer);
+
+      if (status != kComplete && status != kUndefined) {
+        *reason = "this context has no usable default framebuffer (status 0x" + hex(status) + ")";
+        ok = false;
+      }
+    }
+
+    make_current(nullptr, nullptr);
+    return ok;
+  }
+
+ private:
+  static std::string hex(unsigned value) {
+    const char *digits = "0123456789abcdef";
+    std::string text;
+
+    for (int shift = 28; shift >= 0; shift -= 4) {
+      text += digits[(value >> shift) & 0xf];
+    }
+
+    return text;
+  }
+};
+
 #else
 
-// Windows, and anything else: no context, and a sentence that says so rather
-// than a build that fails. MuJoCo does render there — WGL carries it — but a WGL
-// context needs a window to be created against, which is a piece of work with no
-// way to be tested from here, so it is not written on spec.
+// Anything else: no context, and a sentence that says so rather than a build that
+// fails.
 constexpr const char *kNoPlatform = "offscreen rendering on this platform has no implementation yet";
 
 struct Platform {

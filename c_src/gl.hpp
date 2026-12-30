@@ -2,8 +2,8 @@
 //
 // MuJoCo's renderer (`mjr_*`) draws into whatever OpenGL context is current, and
 // it makes no context of its own — its own Python bindings create one through
-// CGL on macOS, EGL or OSMesa on Linux and WGL on Windows. This is the same job
-// done here: one context per process, held for the length of a render.
+// CGL on macOS, EGL on Linux and WGL on Windows. This is the same job done here:
+// one context per process, held for the length of a render.
 //
 // Nothing is linked. The platform's OpenGL library is opened with `dlopen` when
 // a renderer is first asked for, so a machine with no GL — a container, a CI

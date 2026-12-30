@@ -30,7 +30,7 @@ defmodule ExMujoco.Renderer do
   ## Where it works
 
   Rendering needs an OpenGL context, and this package makes one itself: CGL on
-  macOS, EGL on Linux, and nowhere else yet. Nothing is linked — the platform's
+  macOS, EGL on Linux and WGL on Windows. Nothing is linked — the platform's
   library is opened when the first renderer is asked for — so a machine without
   one still loads this package and runs everything that does not draw.
   `available?/0` answers whether this machine draws, and `unavailable_reason/0`
