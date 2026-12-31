@@ -1,7 +1,7 @@
 defmodule ExMujoco.GenTest do
   use ExUnit.Case, async: true
 
-  alias ExMujoco.Gen.{Header, Template}
+  alias ExMujoco.Gen.{Api, Header, Template}
 
   @project Path.expand("../..", __DIR__)
 
@@ -14,7 +14,7 @@ defmodule ExMujoco.GenTest do
     end
   end
 
-  describe "reading a header" do
+  describe "the rule over the metadata" do
     test "a function keeps its parameters, in order" do
       function = function!(Enum.find(all_functions(), &(&1.name == "mj_jacSite")))
 
@@ -69,6 +69,66 @@ defmodule ExMujoco.GenTest do
     end
   end
 
+  describe "the metadata the scan writes" do
+    test "a type is kept as the header spells it and as clang resolves it" do
+      function = Enum.find(all_functions(), &(&1.name == "mju_norm3"))
+      [vec] = function.parameters
+
+      assert %{name: "mjtNum", const: true, pointers: 0, canonical: "const double[3]"} = vec.type
+      assert vec.array == "3"
+    end
+
+    test "a typedef'd callback is a callback, whatever typedef hides it" do
+      function = Enum.find(all_functions(), &(&1.name == "mj_loadAllPluginLibraries"))
+
+      assert Enum.map(function.parameters, & &1.kind) == [:string, :callback]
+    end
+
+    test "a struct passed by value is the struct clang names" do
+      function = Enum.find(all_functions(), &(&1.name == "mjr_rectangle"))
+      viewport = hd(function.parameters)
+
+      assert viewport.kind == :opaque
+      assert viewport.type.canonical == "struct mjrRect_"
+    end
+
+    test "a declaration in a branch this build does not take is not in the metadata" do
+      # `mj__markStack` is declared in mjsan.h under `#ifdef mjUSEASAN`, and the
+      # NIF is not compiled with the sanitizer.
+      refute Enum.any?(all_functions(), &(&1.name == "mj__markStack"))
+    end
+
+    test "a function this build does not take is skipped, with its name" do
+      annotations = [
+        %{name: "mj_kept", doc: "Kept.", section: "Support"},
+        %{name: "mj_aside", doc: "Aside.", section: "Support"}
+      ]
+
+      assert %{functions: [%{name: "mj_kept"}], skipped: ["mj_aside"]} =
+               Api.from_scan(annotations, [fact("mj_kept")])
+    end
+
+    test "a function clang sees without prose raises rather than coming out mute" do
+      assert_raise RuntimeError, ~r/mj_unwritten/, fn ->
+        Api.from_scan([], [fact("mj_unwritten")])
+      end
+    end
+
+    test "the merge takes the prose the headers carry now" do
+      metadata = %{functions: [%{name: "mj_x", doc: "Old.", section: "Old heading"}]}
+      annotations = [%{name: "mj_x", doc: "New.", section: "New heading"}]
+
+      assert %{functions: [%{doc: "New.", section: "New heading"}]} =
+               Api.merged(metadata, annotations)
+    end
+
+    test "a function the metadata names and the headers do not raises" do
+      metadata = %{functions: [%{name: "mj_gone", doc: "", section: nil}]}
+
+      assert_raise RuntimeError, ~r/mj_gone/, fn -> Api.merged(metadata, []) end
+    end
+  end
+
   describe "reading a struct" do
     test "a pointer field carries the extent mjxmacro.h gives it" do
       geom_pos = Enum.find(members("mjModel"), &(&1.name == "geom_pos"))
@@ -93,7 +153,17 @@ defmodule ExMujoco.GenTest do
     end
   end
 
-  defp all_functions, do: Header.read(headers()) |> Map.fetch!(:functions)
+  defp all_functions, do: Api.read!(@project).functions
+
+  # The least a function can be: clang saw a name, a `void`, no arguments.
+  defp fact(name) do
+    %{
+      name: name,
+      variadic: false,
+      returns: %{spelling: "void", canonical: "void", array: nil},
+      parameters: []
+    }
+  end
 
   defp members(struct) do
     Header.struct_members!(headers(), struct)

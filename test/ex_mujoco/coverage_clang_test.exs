@@ -3,7 +3,7 @@ defmodule ExMujoco.CoverageClangTest do
 
   alias ExMujoco.Coverage
   alias ExMujoco.Coverage.Clang
-  alias ExMujoco.Gen.Header
+  alias ExMujoco.Gen.Api
 
   @project Path.expand("../..", __DIR__)
 
@@ -20,7 +20,7 @@ defmodule ExMujoco.CoverageClangTest do
     surface = Coverage.surface(@project)
     report = Coverage.judge(declarations, surface)
 
-    cross_check = Coverage.cross_check(declarations, report, Header.read(headers).functions)
+    cross_check = Coverage.cross_check(declarations, report, Api.read!(@project).functions)
 
     %{report: report, declarations: declarations, cross_check: cross_check}
   end
@@ -94,11 +94,9 @@ defmodule ExMujoco.CoverageClangTest do
     assert disagreeing["mju_dot"].clang == :bindable
   end
 
-  test "the header scan reads declarations in a branch clang does not take", %{
-    cross_check: cross_check
-  } do
-    assert "mj__markStack" in cross_check.header_only
-    assert "mj__freeStack" in cross_check.header_only
+  test "the metadata is what clang sees, function for function", %{cross_check: cross_check} do
+    assert cross_check.missing == []
+    assert cross_check.extra == []
   end
 
   defp verdict(report, name) do

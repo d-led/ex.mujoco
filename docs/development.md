@@ -14,28 +14,42 @@ reference cover that.
 | `c_src/renderer.cpp`, `.hpp`      | `mjv_*`/`mjr_*` in a resource: scene, options, context, three passes      |
 | `c_src/gl.cpp`, `.hpp`            | the offscreen OpenGL context: CGL on macOS, EGL on Linux, `dlopen` only   |
 | `lib/ex_mujoco/renderer.ex`       | `ExMujoco.Renderer`, hand-written                                         |
-| `c_src/api.json`                  | MuJoCo's functions as metadata — **generated**, committed                 |
+| `c_src/api.json`                  | MuJoCo's functions as metadata — signatures from clang, prose from the text; **generated** by `mix ex_mujoco.scan`, committed |
 | `c_src/overrides.json`            | the hand-edited exceptions: bound by hand, held back, worth a note        |
+| `scripts/scan_headers.py`         | the libclang scan, run under `uv` by `mix ex_mujoco.scan`                 |
 | `c_src/generated/`                | `fields.inc` and `functions.inc` — **generated**, committed               |
 | `scripts/prepare_mujoco.exs`      | fills one MuJoCo directory, from a release, source, or yours              |
 | `scripts/tag_and_push_version.sh` | tags the version and lets the release workflow publish                    |
 
 ## How the bindings are made
 
-MuJoCo generates its own Python bindings by reading its headers. This package does the same:
-`mix ex_mujoco.gen` parses `MUJOCO_DIR/include/mujoco/*.h` — functions, struct members with the
-extents from `mjxmacro.h`, and enums — and writes the C++ that Fine registers and the Elixir
-that calls it. The output is committed, so a package build needs neither the generator nor a
-network, and `mix ex_mujoco.gen --check` (which CI runs) fails when the two disagree.
+MuJoCo generates its own Python bindings by reading its headers. This package does the same,
+in two steps that need different tools:
 
-Nothing is named to be bound. The generator reads each declaration into `c_src/api.json` —
-name, section, doc, return type, and per parameter its name, kind (integer, float, string,
-buffer, resource, opaque), extent and C type — and then decides from that metadata alone: a
-function is bound 1:1 when a NIF can carry its signature, which is to say it is not variadic,
-returns nothing or a number or a string, and every parameter is a number, a string, a resource
-handle, or a `const` buffer whose declaration states its extent (so the wrapper can check the
-binary's length before the NIF reads it). Writing the metadata out and reading it back is on
-purpose: what is bound is a function of the JSON, and a hand edit to it changes the bindings.
+  * `mix ex_mujoco.scan` reads the *signatures* through libclang — `scripts/scan_headers.py`
+    is a `uv run` script and brings its own dependency — and writes them, with the prose and
+    the heading the header text carries, to `c_src/api.json`. It runs on a developer's machine
+    only: it needs `uv` and a clang with its builtin headers.
+  * `mix ex_mujoco.gen` reads the committed `c_src/api.json`, the struct members (with their
+    extents from `mjxmacro.h`) and the enums, and writes the C++ that Fine registers and the
+    Elixir that calls it. It needs neither clang nor Python, so CI runs `--check` on every
+    push: a hand-edited generated file, or a MuJoCo bump without a scan, fails the build
+    rather than drifting.
+
+Nothing is named to be bound. Each entry in `c_src/api.json` carries its return type and
+parameters twice — as the header spells them (`mjtNum`, `mjfLogHandler`) and as clang resolves
+them (`double`, `void (*)(const struct mjLogMessage_ *)`) — because a typedef is where a
+callback or a struct passed by value hides. `kind` is read off the canonical type; the rule
+over the metadata is what binds: a function is bound 1:1 when a NIF can carry its signature,
+which is to say it is not variadic, returns nothing or a number or a string, and every parameter
+is a number, a string, a resource handle, or a `const` buffer whose declaration states its
+extent (so the wrapper can check the binary's length before the NIF reads it). Writing the
+metadata out and reading it back is on purpose: what is bound is a function of the JSON, and a
+hand edit to it changes the bindings.
+
+A declaration inside a preprocessor branch this build does not take is in the header text and
+in no build — `mj__markStack`, under `mjUSEASAN`. The scan is what says so: it is skipped,
+named on the console, and absent from the metadata.
 
 The exceptions are the one hand-edited file, `c_src/overrides.json`. `hand_written` names the
 functions bound by hand, each with the C function it translates (`c:`), because

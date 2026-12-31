@@ -8,12 +8,12 @@ disagrees with the headers.
 
 ## Functions
 
-| MuJoCo functions | 541 |
+| MuJoCo functions | 539 |
 | --- | --- |
 | bound 1:1 by the generator | 99 |
 | bound by hand | 17 |
-| not bound | 425 |
-| not bound, a signature a NIF can carry — held back by an override | 7 |
+| not bound | 423 |
+| not bound, a signature a NIF can carry — held back by an override | 5 |
 | not bound, a signature a NIF cannot — a decision per function | 418 |
 
 
@@ -75,8 +75,6 @@ back, and each of those says why.
 
 #### Held back on purpose
 
-* `mj__freeStack` — an address-sanitizer stand-in from mjsan.h, not a step function
-* `mj__markStack` — an address-sanitizer stand-in from mjsan.h, not a step function
 * `mj_deleteData` — the data block is owned by its resource: freeing it here leaves the handle pointing at freed memory
 * `mj_deleteModel` — the model is owned by its resource: freeing it here leaves the handle pointing at freed memory
 * `mj_freeStack` — it pops a frame of the mjData stack that only MuJoCo's own calls allocate from

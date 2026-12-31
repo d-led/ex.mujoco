@@ -14,7 +14,7 @@ defmodule Mix.Tasks.ExMujoco.Coverage do
   the thing behind it can be done: a signature a NIF can carry, a field that is
   readable or writable, a struct that is reachable at all, and the rules behind
   each verdict. `--json` prints the report and the cross-check with the
-  generator's own header scan as one JSON document.
+  generator's expressibility rule as one JSON document.
 
   `--out FILE` writes the report to a file instead of stdout — Mix prints the
   compile step's own note before a task runs, so a `--json` document piped from
@@ -27,7 +27,7 @@ defmodule Mix.Tasks.ExMujoco.Coverage do
 
   alias ExMujoco.Coverage
   alias ExMujoco.Coverage.Clang
-  alias ExMujoco.Gen.Header
+  alias ExMujoco.Gen.Api
 
   @impl Mix.Task
   def run(argv) do
@@ -54,7 +54,7 @@ defmodule Mix.Tasks.ExMujoco.Coverage do
     declarations = Clang.read(headers, clang: clang)
     surface = Coverage.surface(project)
     report = Coverage.judge(declarations, surface)
-    cross_check = Coverage.cross_check(declarations, report, Header.read(headers).functions)
+    cross_check = Coverage.cross_check(declarations, report, Api.read!(project).functions)
 
     output =
       if opts[:json] do

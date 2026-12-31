@@ -108,19 +108,20 @@ defmodule ExMujoco.Coverage do
   end
 
   @doc """
-  Where clang and the generator's own header scan disagree.
+  Where clang and the metadata the bindings are generated from disagree.
 
-  Two questions: whether the two readings see the same declarations, and whether
-  the generator's expressibility rule over a signature classifies a function the
-  same way clang's types do. A function that is bound either way is left out of
-  the second comparison — a hand-written NIF is how a signature no rule can bind
-  gets covered.
+  Two questions: whether the two see the same declarations — `missing` is a
+  function clang sees and `c_src/api.json` does not, which is a scan not run
+  since the headers moved — and whether the generator's expressibility rule
+  over the metadata classifies a function the same way clang's types do. A
+  function that is bound either way is left out of the second comparison — a
+  hand-written NIF is how a signature no rule can bind gets covered.
   """
   @spec cross_check(Clang.declarations(), map(), list()) :: map()
-  def cross_check(declarations, report, parsed_functions) do
+  def cross_check(declarations, report, functions) do
     clang_names = MapSet.new(declarations.functions, & &1.name)
-    header_names = MapSet.new(parsed_functions, & &1.name)
-    parsed = Map.new(parsed_functions, &{&1.name, &1})
+    scanned_names = MapSet.new(functions, & &1.name)
+    parsed = Map.new(functions, &{&1.name, &1})
 
     unbound = report.functions.bindable ++ Map.keys(report.functions.blocked)
 
@@ -139,8 +140,8 @@ defmodule ExMujoco.Coverage do
       |> Enum.sort_by(& &1.name)
 
     %{
-      clang_only: MapSet.difference(clang_names, header_names) |> Enum.sort(),
-      header_only: MapSet.difference(header_names, clang_names) |> Enum.sort(),
+      missing: MapSet.difference(clang_names, scanned_names) |> Enum.sort(),
+      extra: MapSet.difference(scanned_names, clang_names) |> Enum.sort(),
       disagreements: disagreements
     }
   end
@@ -791,11 +792,11 @@ defmodule ExMujoco.Coverage do
   defp cross_check_section(check) do
     declarations =
       [
-        declarations_line(check.clang_only, fn names ->
-          "clang sees #{length(names)} function(s) the generator's header scan does not: #{code(names)}"
+        declarations_line(check.missing, fn names ->
+          "clang sees #{length(names)} function(s) that `c_src/api.json` does not: #{code(names)} — run `mix ex_mujoco.scan`"
         end),
-        declarations_line(check.header_only, fn names ->
-          "the generator's header scan sees #{length(names)} function(s) clang does not: #{code(names)} — declarations in a preprocessor branch this compile does not take"
+        declarations_line(check.extra, fn names ->
+          "`c_src/api.json` names #{length(names)} function(s) clang does not see: #{code(names)}"
         end)
       ]
       |> Enum.reject(&is_nil/1)

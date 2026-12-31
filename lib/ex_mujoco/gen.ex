@@ -4,9 +4,10 @@ defmodule ExMujoco.Gen do
 
   The path is extract, decide, emit:
 
-    * the headers under `MUJOCO_DIR/include` are read by `ExMujoco.Gen.Header`
-      and written out as `c_src/api.json` — MuJoCo's function API as data, one
-      function a line (`ExMujoco.Gen.Api`);
+    * `c_src/api.json` is MuJoCo's function API as data, one function a line —
+      the signatures libclang read (`ExMujoco.Gen.Scan`, run by
+      `mix ex_mujoco.scan`, on a developer's machine) and the prose the header
+      text carries (`ExMujoco.Gen.Header`);
     * the rule is the generator's: a function whose signature a NIF can carry
       from its own declaration is bound 1:1, and the rest stay out with the
       reason. Nobody names a function to bind;
@@ -17,10 +18,10 @@ defmodule ExMujoco.Gen do
 
   What comes out is committed, so the package builds without a network and
   without a generator run: the C++ that Fine registers, and the Elixir that calls
-  it. `mix ex_mujoco.gen --check` recomputes all of it and compares, which is how
-  drift between the headers and the bindings is caught — the same rule MuJoCo
-  applies to its own `python/mujoco/introspect` output. The bindings are
-  generated from the metadata read back from its JSON, so what a reader of
+  it. `mix ex_mujoco.gen --check` recomputes all of it from the committed
+  metadata and the headers and compares, which is how drift is caught — the same
+  rule MuJoCo applies to its own `python/mujoco/introspect` output. The bindings
+  are generated from the metadata read back from its JSON, so what a reader of
   `c_src/api.json` sees is what they were made of.
 
   Everything the headers describe but this package does not bind is written to
@@ -72,7 +73,15 @@ defmodule ExMujoco.Gen do
     headers_dir = Path.join([mujoco_dir!(project_dir), "include"])
     reading = Header.read(headers_dir)
 
-    metadata = reading.functions |> Api.from_headers() |> Api.to_json()
+    # The signatures are the scan's, committed; the prose is what the headers
+    # say today. The file is rewritten from both, so `--check` sees a moved
+    # doc or a renamed function even where the signatures did not change.
+    metadata =
+      project_dir
+      |> Api.read!()
+      |> Api.merged(reading.functions)
+      |> Api.to_json()
+
     # The bindings are made from the metadata, read back from its JSON: a field
     # the file does not carry is a field no binding knows about.
     %{functions: functions} = Api.from_json(metadata)
@@ -132,7 +141,8 @@ defmodule ExMujoco.Gen do
     end
   end
 
-  defp mujoco_dir!(project_dir) do
+  @doc "The MuJoCo directory this build reads: the one `scripts/prepare_mujoco.exs` filled."
+  def mujoco_dir!(project_dir) do
     script = Path.join(project_dir, "scripts/prepare_mujoco.exs")
     {dir, 0} = System.cmd("elixir", [script, "--print-dir"])
     String.trim(dir)

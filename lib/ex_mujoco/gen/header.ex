@@ -9,47 +9,25 @@ defmodule ExMujoco.Gen.Header do
 
   Three things are read:
 
-    * **functions** — every `MJAPI` declaration in `mujoco.h` and the headers it
-      includes;
+    * **functions** — the `MJAPI` declarations in `mujoco.h` and the headers it
+      includes, each with the prose above it and the heading it is filed under;
     * **structs** — the members of `mjModel` and `mjData`, with the dimensions of
       their arrays taken from `mjxmacro.h`, which exists to be read like this;
     * **enums** — every `typedef enum mjtX { … } mjtX;`.
+
+  The *signature* of a function is not read here: that is what libclang reads,
+  in `ExMujoco.Gen.Scan`, because a declaration's text does not say what a
+  typedef hides — a callback, a struct passed by value.
 
   Nothing here decides what is *bound*; it only says what exists. `ExMujoco.Gen`
   holds that decision, over the data `c_src/api.json` records.
   """
 
-  @numeric ~w(mjtNum float double)
-  @integers [
-    "int",
-    "mjtSize",
-    "size_t",
-    "uintptr_t",
-    "long",
-    "short",
-    "unsigned",
-    "char",
-    "unsigned char"
-  ]
-
   @typedoc "A C type as it appears in a declaration: `mjtNum*`, `const char*`."
   @type ctype :: %{name: String.t(), const: boolean(), pointers: non_neg_integer()}
 
-  @type parameter :: %{
-          name: String.t(),
-          type: ctype(),
-          array: String.t() | nil,
-          kind: :integer | :float | :string | :buffer | :resource | :opaque | :callback
-        }
-
-  @type function_decl :: %{
-          name: String.t(),
-          returns: ctype(),
-          parameters: [parameter()],
-          doc: String.t(),
-          section: String.t() | nil,
-          variadic: boolean()
-        }
+  @typedoc "What MuJoCo says above one `MJAPI` declaration."
+  @type annotation :: %{name: String.t(), doc: String.t(), section: String.t() | nil}
 
   @type member :: %{
           name: String.t(),
@@ -72,7 +50,7 @@ defmodule ExMujoco.Gen.Header do
   `mujoco/mujoco.h`.
   """
   @spec read(Path.t()) :: %{
-          functions: [function_decl()],
+          functions: [annotation()],
           structs: %{String.t() => [member()]},
           enums: [enum()],
           version: non_neg_integer() | nil
@@ -135,32 +113,30 @@ defmodule ExMujoco.Gen.Header do
   # ------------------------------------------------------------------ functions
 
   @doc """
-  The `MJAPI` declarations in one header.
-  """
-  @spec functions_in(Path.t()) :: [function_decl()]
-  def functions_in(path) do
-    text = File.read!(path)
-    notes = annotations(text)
+  The `MJAPI` declarations in one header, with the prose above each.
 
-    text
-    |> strip_comments()
-    |> declarations()
-    |> Enum.flat_map(&declaration!/1)
-    |> Enum.map(&Map.merge(&1, Map.get(notes, &1.name, %{doc: "", section: nil})))
+  This is the documentation pass, not the signature one: what a binding is made
+  from is what libclang reads (`ExMujoco.Gen.Scan`), and what the C itself does
+  not carry is here — the sentence above the declaration, and the
+  `// ---- Forward dynamics ----` heading that files a run of them under.
+
+  The text is read as written, so a declaration inside a preprocessor branch this
+  build does not take is here too; the scan is what says which of them exist.
+  """
+  @spec functions_in(Path.t()) :: [annotation()]
+  def functions_in(path) do
+    path |> File.read!() |> annotations()
   end
 
-  # What MuJoCo says above a declaration, which the C itself does not carry:
-  # a prose comment per function, and `// ---- Forward dynamics ----` lines that
-  # open a run of them. The declarations are read without the comments, so this
-  # is a separate pass over the text, keyed by the name in the declaration.
+  # What MuJoCo says above a declaration, in declaration order.
   defp annotations(text) do
-    {annotations, _pending} =
+    {found, _pending} =
       text
       |> String.split("\n")
       |> Enum.map(&String.trim/1)
-      |> Enum.reduce({%{}, %{section: nil, doc: []}}, &read_line/2)
+      |> Enum.reduce({[], %{section: nil, doc: []}}, &read_line/2)
 
-    annotations
+    found |> Enum.reverse() |> Enum.uniq_by(& &1.name)
   end
 
   # One line at a time: a heading, a line of the description, the declaration the
@@ -186,11 +162,11 @@ defmodule ExMujoco.Gen.Header do
   defp record(found, pending, nil), do: {found, %{pending | doc: []}}
 
   defp record(found, pending, name),
-    do: {Map.put(found, name, note(pending)), %{pending | doc: []}}
+    do: {[note(name, pending) | found], %{pending | doc: []}}
 
-  defp note(pending) do
+  defp note(name, pending) do
     doc = pending.doc |> Enum.reverse() |> Enum.join(" ") |> String.trim()
-    %{doc: doc, section: pending.section}
+    %{name: name, doc: doc, section: pending.section}
   end
 
   defp banner?(line), do: String.match?(line, ~r/\A\/\/\s*[-=]{3,}/u)
@@ -198,144 +174,14 @@ defmodule ExMujoco.Gen.Header do
   defp comment(line), do: String.replace(line, ~r/\A\/\/\s?+/u, "")
 
   # `MJAPI void mj_step(const mjModel* m, mjData* d);` — the name is the first
-  # identifier that opens a parameter list.
+  # identifier that opens a parameter list. A global (`MJAPI extern void*
+  # (*mju_user_malloc)(size_t)`) is `extern`, and is not a function to bind.
+  defp declared_name("MJAPI extern" <> _), do: nil
+
   defp declared_name(line) do
     case Regex.run(~r/\b([A-Za-z_][A-Za-z0-9_]*)\s*\(/u, line, capture: :all_but_first) do
       [name] -> name
       _ -> nil
-    end
-  end
-
-  # `MJAPI <declarator>;` — the declarator may wrap, and its parameter list may
-  # contain nested parentheses (`mju_error(const char*, ...) mjPRINTFLIKE(1, 2)`).
-  defp declarations(text) do
-    text
-    |> String.split("MJAPI")
-    |> Enum.drop(1)
-    |> Enum.map(fn chunk -> chunk |> String.split(";", parts: 2) |> hd() end)
-  end
-
-  defp declaration!(chunk) do
-    # Pack the declarator onto one line, then take it apart.
-    text = chunk |> String.replace(~r/\s+/u, " ") |> String.trim()
-
-    case Regex.run(~r/^(extern\s+)?(.*?)\b([A-Za-z_][A-Za-z0-9_]*)\s*[\(\[]/u, text) do
-      # `MJAPI extern void* (*mju_user_malloc)(size_t)` — a global, not a function.
-      [_, extern, _rest, _name] when extern != "" ->
-        []
-
-      [_, _extern, returns, name] ->
-        [declaration(text, String.trim(returns), name)]
-
-      _ ->
-        []
-    end
-  end
-
-  defp declaration(text, returns, name) do
-    params = text |> parameter_list(name) |> parameters()
-
-    # `const char*` has to arrive as `{name: "char", const: true, pointers: 1}`,
-    # not as a type called `char*`.
-    {stars, base} = stars(returns)
-    returned = parse_type(base)
-    returned = %{returned | pointers: returned.pointers + stars}
-
-    %{
-      name: name,
-      returns: returned,
-      parameters: params,
-      doc: "",
-      section: nil,
-      variadic: Enum.any?(params, &(&1.kind == :opaque and &1.name == "..."))
-    }
-  end
-
-  defp parameter_list(text, name) do
-    case Regex.run(~r/\b#{Regex.escape(name)}\s*\(/u, text, return: :index) do
-      [{start, length}] -> inner(text, start + length)
-      nil -> ""
-    end
-  end
-
-  # Balanced scan to the closing parenthesis of the parameter list.
-  defp inner(text, offset) do
-    {params, _rest} = text |> binary_part(offset, byte_size(text) - offset) |> scan(1, "", [])
-    params
-  end
-
-  defp scan("", _depth, current, acc), do: {Enum.join(Enum.reverse([current | acc])), ""}
-  defp scan(")" <> rest, 1, current, acc), do: {Enum.join(Enum.reverse([current | acc])), rest}
-
-  defp scan(")" <> rest, depth, current, acc),
-    do: scan(rest, depth - 1, current <> ")", acc)
-
-  defp scan("(" <> rest, depth, current, acc), do: scan(rest, depth + 1, current <> "(", acc)
-
-  defp scan(<<char::utf8, rest::binary>>, depth, current, acc),
-    do: scan(rest, depth, current <> <<char::utf8>>, acc)
-
-  defp parameters(""), do: []
-  defp parameters("void"), do: []
-
-  defp parameters(text) do
-    text
-    |> String.split(",")
-    |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.with_index()
-    |> Enum.map(fn {parameter, index} -> parameter(parameter, index) end)
-  end
-
-  defp parameter("...", _index),
-    do: %{
-      name: "...",
-      type: %{name: "void", const: false, pointers: 1},
-      array: nil,
-      kind: :opaque
-    }
-
-  defp parameter(text, index) do
-    {without_array, array} =
-      case Regex.run(~r/^(.*?)\s*\[([^\]]*)\]\s*$/u, text) do
-        [_, head, dims] -> {head, String.trim(dims)}
-        _ -> {text, nil}
-      end
-
-    text = String.replace(without_array, ~r/\s+/u, " ") |> String.trim()
-    {stars, text} = stars(text)
-    {name, text} = name(text)
-    type = parse_type(text)
-    type = %{type | pointers: type.pointers + stars}
-
-    # A parameter the header leaves unnamed (`mj__markStack(mjData*)`) still has
-    # to be called something in a binding; `argument0` is the name it gets, by
-    # position.
-    name = if name == "", do: "argument#{index}", else: name
-
-    %{name: name, type: type, array: array, kind: classify(type, array, name)}
-  end
-
-  # `mjtNum* x` and `mjtNum *x` both occur.
-  defp stars(text) do
-    count = length(Regex.scan(~r/\*/u, text))
-    {count, String.replace(text, ~r/\*+/u, " ")}
-  end
-
-  # The trailing identifier is the parameter's name; a declaration without one
-  # (`mjtNum`) is a type and takes the type's own name.
-  defp name(text) do
-    words = text |> String.split(" ") |> Enum.reject(&(&1 == ""))
-
-    case words do
-      [] ->
-        {"", text}
-
-      [_single] ->
-        {"", text}
-
-      _ ->
-        {List.last(words), words |> Enum.drop(-1) |> Enum.join(" ")}
     end
   end
 
@@ -347,47 +193,6 @@ defmodule ExMujoco.Gen.Header do
 
     %{name: name, const: const, pointers: 0}
   end
-
-  # What a parameter is, decided from its type alone.
-  #
-  # A parameter by value is a number or an enum (`mjt*`), or it is something a
-  # NIF cannot pass — a struct such as `mjrRect`, a callback typedef such as
-  # `mjfPluginLibraryLoadCallback` — and the fallback is `:opaque`. Reading one as
-  # an integer is how a binding that does not compile gets generated.
-  defp classify(type, array, _name) do
-    cond do
-      # An array in the parameter list is a buffer, whatever it holds.
-      array != nil and type.pointers == 0 -> :buffer
-      # `void*` is anything at all.
-      type.name == "void" -> :opaque
-      # MuJoCo spells every function-pointer typedef `mjf…`: a callback, which
-      # no signature can hand a NIF.
-      String.starts_with?(type.name, "mjf") -> :callback
-      type.pointers > 0 -> classify_pointer(type)
-      true -> classify_scalar(type)
-    end
-  end
-
-  defp classify_scalar(type) do
-    cond do
-      type.name in @numeric -> :float
-      type.name in @integers or String.starts_with?(type.name, "mjt") -> :integer
-      true -> :opaque
-    end
-  end
-
-  defp classify_pointer(%{pointers: 1} = type) do
-    cond do
-      type.name in ["mjModel", "mjData"] -> :resource
-      type.name == "char" and type.const -> :string
-      type.name in ["char", "mjtByte", "mjtBool"] -> :buffer
-      type.name in @numeric -> :buffer
-      type.name in @integers -> :buffer
-      true -> :opaque
-    end
-  end
-
-  defp classify_pointer(_type), do: :opaque
 
   # ------------------------------------------------------------------ structs
 

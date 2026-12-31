@@ -5,11 +5,11 @@ defmodule ExMujoco.MixProject do
   @source_url "https://github.com/d-led/ex.mujoco"
 
   # The MuJoCo version this package is built against. The headers of exactly this
-  # release are what `mix ex_mujoco.gen` parses into the committed catalogue, and
-  # the library of exactly this release is what `scripts/prepare_mujoco.exs`
-  # fetches or builds. `ExMujoco.header_version/0` and `ExMujoco.version/0` are
-  # compared at load time, so a stale `priv/` library cannot quietly step a
-  # different physics.
+  # release are what `mix ex_mujoco.scan` reads the metadata from and
+  # `mix ex_mujoco.gen` turns into bindings, and the library of exactly this
+  # release is what `scripts/prepare_mujoco.exs` fetches or builds.
+  # `ExMujoco.header_version/0` and `ExMujoco.version/0` are compared at load
+  # time, so a stale `priv/` library cannot quietly step a different physics.
   @mujoco_version __DIR__
                   |> Path.join("mujoco.version")
                   |> File.read!()

@@ -3,11 +3,15 @@ defmodule ExMujoco.Gen.Api do
   MuJoCo's function API as data: `c_src/api.json`.
 
   The metadata is what the headers declare and nothing this package decided —
-  one entry per `MJAPI` function, with its return type, its parameters as the
-  header writes them, the heading the header files it under and the sentence
-  above it. Which of them is bound, which is held back and why is not recorded
-  here: that is the generator's rule over this data, overridden in
-  `c_src/overrides.json`.
+  one entry per `MJAPI` function, with its return type, its parameters, the
+  heading the header files it under and the sentence above it. Which of them is
+  bound, which is held back and why is not recorded here: that is the
+  generator's rule over this data, overridden in `c_src/overrides.json`.
+
+  A type is recorded twice: as the header spells it (`mjtNum`, `mjfLogHandler`)
+  and as clang resolves it (`double`, `void (*)(const struct mjLogMessage_ *)`).
+  The spelling is what the file reads like; the canonical type is what `kind`
+  is decided from, because a typedef is where a callback or a struct hides.
 
   Committed, so a change to the API MuJoCo declares is a diff a reader can see
   before the generator turns it into bindings, and `mix ex_mujoco.gen --check`
@@ -32,14 +36,115 @@ defmodule ExMujoco.Gen.Api do
 
   @atoms Map.new(@kinds, fn {atom, text} -> {text, atom} end)
 
-  @doc """
-  The metadata map, from what `ExMujoco.Gen.Header.read/1` gave for the headers.
+  @floats ~w(double float)
 
-  `functions` is the list, in the order the headers declare them.
+  # What a whole number is once clang has resolved the typedefs: `mjtNum` is a
+  # `double`, `mjtSize` an `unsigned long`, `mjtBool` a `_Bool`.
+  @integers [
+    "int",
+    "long",
+    "long long",
+    "short",
+    "char",
+    "signed char",
+    "unsigned char",
+    "unsigned int",
+    "unsigned short",
+    "unsigned long",
+    "_Bool"
+  ]
+
+  @doc """
+  The metadata, from the signatures clang read and the prose the text carries.
+
+  `annotations` is what `ExMujoco.Gen.Header` read above each declaration, in
+  its declaration order; `facts` is the scan's (`ExMujoco.Gen.Scan`). The
+  functions come out in the annotations' order.
+
+  A function the text declares and clang does not see is one inside a
+  preprocessor branch this build does not take — `mj__markStack` under
+  `mjUSEASAN` — and is named in `skipped` rather than bound. A function clang
+  sees and the text does not is a prose pass that missed a declaration, which
+  raises: every binding carries the sentence and heading that pass reads.
   """
-  @spec from_headers([Header.function_decl()]) :: %{functions: [map()]}
-  def from_headers(functions) do
-    %{functions: Enum.map(functions, &function_map/1)}
+  @spec from_scan([Header.annotation()], [map()]) :: %{
+          functions: [map()],
+          skipped: [String.t()]
+        }
+  def from_scan(annotations, facts) do
+    unannotated =
+      Enum.reject(facts, &Map.has_key?(Map.new(annotations, fn a -> {a.name, a} end), &1.name))
+
+    if unannotated != [] do
+      raise """
+      clang sees functions the headers' prose was not read for:
+
+        #{unannotated |> Enum.map(& &1.name) |> Enum.sort() |> Enum.join(", ")}
+
+      A binding is generated with the sentence MuJoCo writes above the
+      declaration and the heading it is filed under; a declaration the prose
+      pass does not find would come out with neither.
+      """
+    end
+
+    by_name = Map.new(facts, &{&1.name, &1})
+
+    {functions, skipped} =
+      Enum.reduce(annotations, {[], []}, fn annotation, {functions, skipped} ->
+        case Map.fetch(by_name, annotation.name) do
+          {:ok, fact} -> {[function_map(annotation, fact) | functions], skipped}
+          :error -> {functions, [annotation.name | skipped]}
+        end
+      end)
+
+    %{functions: Enum.reverse(functions), skipped: Enum.reverse(skipped)}
+  end
+
+  @doc """
+  The metadata with the prose the headers carry now, over the signatures the
+  committed file holds.
+
+  A function the file names and the headers' text does not is one MuJoCo moved
+  or removed since the scan, and raises. The other way round is not a
+  disagreement: a declaration inside a preprocessor branch this build does not
+  take is in the text and in no build — `mj__markStack` under `mjUSEASAN` — and
+  the scan is what said so.
+  """
+  @spec merged(%{functions: [map()]}, [Header.annotation()]) :: %{functions: [map()]}
+  def merged(%{functions: functions}, annotations) do
+    notes = Map.new(annotations, &{&1.name, &1})
+    missing = Enum.reject(functions, &Map.has_key?(notes, &1.name))
+
+    if missing != [] do
+      raise """
+      c_src/api.json names functions the MuJoCo headers do not declare:
+
+        #{missing |> Enum.map(& &1.name) |> Enum.sort() |> Enum.join(", ")}
+
+      The headers moved or dropped them since the scan; `mix ex_mujoco.scan`
+      reads them again, and `mix ex_mujoco.gen` makes the bindings.
+      """
+    end
+
+    %{functions: Enum.map(functions, &Map.merge(&1, Map.take(notes[&1.name], [:doc, :section])))}
+  end
+
+  @doc """
+  The committed metadata of this checkout.
+  """
+  @spec read!(Path.t()) :: %{functions: [map()]}
+  def read!(project_dir) do
+    path = Path.join(project_dir, "c_src/api.json")
+
+    unless File.exists?(path) do
+      raise """
+      #{path} is missing, and it is what the bindings are generated from.
+
+      `mix ex_mujoco.scan` reads the headers into it.
+      """
+    end
+
+    path |> File.read!() |> from_json()
   end
 
   @doc "The metadata as the JSON text `c_src/api.json` holds."
@@ -62,27 +167,102 @@ defmodule ExMujoco.Gen.Api do
     %{functions: Enum.map(functions, &function_from_map/1)}
   end
 
-  defp function_map(function) do
+  defp function_map(annotation, fact) do
     %{
-      name: function.name,
-      section: function.section,
-      doc: function.doc,
-      variadic: function.variadic,
-      returns: type_map(function.returns),
-      parameters: Enum.map(function.parameters, &parameter_map/1)
+      name: fact.name,
+      section: annotation.section,
+      doc: annotation.doc,
+      variadic: fact.variadic,
+      returns: type_map(fact.returns),
+      parameters:
+        fact.parameters
+        |> Enum.with_index()
+        |> Enum.map(fn {parameter, index} -> parameter_map(parameter, index) end)
     }
   end
 
-  defp parameter_map(parameter) do
+  defp parameter_map(parameter, index) do
+    type = type_map(parameter)
+
     %{
-      name: parameter.name,
-      kind: parameter.kind,
+      # MuJoCo names every parameter; one it did not would still have to be
+      # called something in a binding, and `argument0` is the name by position.
+      name: parameter.name || "argument#{index}",
+      kind: kind(type, parameter.array, parameter.canonical),
       array: parameter.array,
-      type: type_map(parameter.type)
+      type: type
     }
   end
 
-  defp type_map(type), do: %{name: type.name, const: type.const, pointers: type.pointers}
+  # `const mjtNum[3]` and `const char *` both occur in a declaration; the extent
+  # of an array is the parameter's own field, not part of the type's name. A
+  # callback is recorded as the spelling alone — `mjfLogHandler` reads, and
+  # `void (*)(const void *)` is a type, not something to take apart.
+  defp type_map(%{spelling: spelling, canonical: canonical}) do
+    if callback?(canonical) do
+      %{name: spelling, const: false, pointers: 0, canonical: canonical}
+    else
+      %{
+        name: base(spelling),
+        const: String.starts_with?(spelling, "const "),
+        pointers: spelling |> String.graphemes() |> Enum.count(&(&1 == "*")),
+        canonical: canonical
+      }
+    end
+  end
+
+  # What a parameter is, read off clang's canonical type. A callback is a
+  # function pointer whatever typedef hides it; a struct passed by value
+  # (`struct mjrRect_`) is neither a number nor a buffer; an array in the
+  # parameter list is a buffer whatever it holds.
+  defp kind(type, array, canonical) do
+    cond do
+      callback?(canonical) -> :callback
+      array != nil -> :buffer
+      type.pointers > 0 -> pointer_kind(type, canonical)
+      true -> value_kind(base_of(canonical))
+    end
+  end
+
+  defp pointer_kind(type, canonical) do
+    cond do
+      type.name in ["mjModel", "mjData"] -> :resource
+      type.const and type.name == "char" and type.pointers == 1 -> :string
+      type.pointers == 1 and element?(base_of(canonical)) -> :buffer
+      true -> :opaque
+    end
+  end
+
+  defp value_kind(base) when base in @floats, do: :float
+  defp value_kind("enum " <> _), do: :integer
+  defp value_kind(base) when base in @integers, do: :integer
+  defp value_kind(_base), do: :opaque
+
+  defp element?(base) do
+    base in @floats or base in @integers or String.starts_with?(base, "enum ")
+  end
+
+  defp callback?(canonical), do: String.contains?(canonical, "(*")
+
+  # `const mjtNum[3]`, `const char *` — the type as a name, without the extent,
+  # the stars or the qualifier.
+  defp base(spelling) do
+    spelling
+    |> String.replace(~r/\[[^\]]*\]/u, "")
+    |> String.replace("*", " ")
+    |> String.replace("const ", "")
+    |> String.replace(~r/\s+/u, " ")
+    |> String.trim()
+  end
+
+  # `const struct mjModel_ *` — what a canonical type is once its `const` and its
+  # stars are set aside.
+  defp base_of(canonical) do
+    canonical
+    |> String.replace(~r/^\s*(const|volatile)\s+/u, "")
+    |> String.replace(~r/\s*\*+\s*$/u, "")
+    |> String.trim()
+  end
 
   defp function_from_map(%{
          "name" => name,
@@ -106,8 +286,13 @@ defmodule ExMujoco.Gen.Api do
     %{name: name, kind: kind_atom(kind), array: array, type: type_from_map(type)}
   end
 
-  defp type_from_map(%{"name" => name, "const" => const, "pointers" => pointers}) do
-    %{name: name, const: const, pointers: pointers}
+  defp type_from_map(%{
+         "name" => name,
+         "const" => const,
+         "pointers" => pointers,
+         "canonical" => canonical
+       }) do
+    %{name: name, const: const, pointers: pointers, canonical: canonical}
   end
 
   # Written here rather than through `JSON.encode!/1` on the map, so the fields
@@ -123,7 +308,7 @@ defmodule ExMujoco.Gen.Api do
   end
 
   defp type_json(type) do
-    ~s({"name": #{quoted(type.name)}, "const": #{type.const}, "pointers": #{type.pointers}})
+    ~s({"name": #{quoted(type.name)}, "const": #{type.const}, "pointers": #{type.pointers}, "canonical": #{quoted(type.canonical)}})
   end
 
   defp quoted(nil), do: "null"
