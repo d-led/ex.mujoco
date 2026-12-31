@@ -123,6 +123,16 @@ defmodule ExMujoco.Api do
     do: Native.mj_parse(filename, content_type, vfs, error_sz)
 
   @doc """
+  `mj_encode` — Encode spec/model to a file using a registered encoder. Returns the number of bytes written on success, -1 on failure. Nullable: m, vfs, error
+
+  `mjtSize mj_encode(mjSpec* s, mjModel* m, char* filename, char* content_type, mjVFS* vfs, char* error, int error_sz)` in C.
+  """
+  @doc group: "Parse and compile"
+
+  def mj_encode(s, m, filename, content_type, vfs, error_sz),
+    do: Native.mj_encode(s, m, filename, content_type, vfs, error_sz)
+
+  @doc """
   `mj_copyBack` — Copy real-valued arrays from model to spec; return 1 on success.
 
   `int mj_copyBack(mjSpec* s, mjModel* m)` in C.
@@ -361,6 +371,21 @@ defmodule ExMujoco.Api do
   def mju_printMat(mat, nr, nc) do
     expect_buffer!(mat, "mat: mjtNum[nr*nc]", nr * nc * 8)
     Native.mju_printMat(mat, nr, nc)
+  end
+
+  @doc """
+  `mju_printMatSparse` — Print sparse matrix to screen.
+
+  `void mju_printMatSparse(mjtNum* mat, int nr, int* rownnz, int* rowadr, int* colind)` in C.
+  """
+  @doc group: "Printing"
+
+  def mju_printMatSparse(mat, nr, rownnz, rowadr, colind) do
+    expect_buffer!(mat, "mat: mjtNum[nr * nr]", nr * nr * 8)
+    expect_buffer!(rownnz, "rownnz: int[nr]", nr * 4)
+    expect_buffer!(rowadr, "rowadr: int[nr]", nr * 4)
+    expect_buffer!(colind, "colind: int[nr * nr]", nr * nr * 4)
+    Native.mju_printMatSparse(mat, nr, rownnz, rowadr, colind)
   end
 
   @doc """
@@ -1942,6 +1967,36 @@ defmodule ExMujoco.Api do
   def mju_dense2sparse(mat, nr, nc, nnz) do
     expect_buffer!(mat, "mat: mjtNum[nr*nc]", nr * nc * 8)
     Native.mju_dense2sparse(mat, nr, nc, nnz)
+  end
+
+  @doc """
+  `mju_sparse2dense` — Convert matrix from sparse to dense.
+
+  `void mju_sparse2dense(mjtNum* res, mjtNum* mat, int nr, int nc, int* rownnz, int* rowadr, int* colind)` in C.
+  """
+  @doc group: "Sparse math"
+
+  def mju_sparse2dense(mat, nr, nc, rownnz, rowadr, colind) do
+    expect_buffer!(mat, "mat: mjtNum[nr * nc]", nr * nc * 8)
+    expect_buffer!(rownnz, "rownnz: int[nr]", nr * 4)
+    expect_buffer!(rowadr, "rowadr: int[nr]", nr * 4)
+    expect_buffer!(colind, "colind: int[nr * nc]", nr * nc * 4)
+    Native.mju_sparse2dense(mat, nr, nc, rownnz, rowadr, colind)
+  end
+
+  @doc """
+  `mju_sym2dense` — Convert lower-triangular symmetric CSR matrix to full dense matrix.
+
+  `void mju_sym2dense(mjtNum* res, mjtNum* mat, int n, int* rownnz, int* rowadr, int* colind)` in C.
+  """
+  @doc group: "Sparse math"
+
+  def mju_sym2dense(mat, n, rownnz, rowadr, colind) do
+    expect_buffer!(mat, "mat: mjtNum[n * n]", n * n * 8)
+    expect_buffer!(rownnz, "rownnz: int[n]", n * 4)
+    expect_buffer!(rowadr, "rowadr: int[n]", n * 4)
+    expect_buffer!(colind, "colind: int[n * n]", n * n * 4)
+    Native.mju_sym2dense(mat, n, rownnz, rowadr, colind)
   end
 
   @doc """

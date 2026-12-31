@@ -48,9 +48,9 @@
     "mj_copyData": "it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`",
     "mj_loadXML, mj_parseXMLString without a spec": "`ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from",
     "mjr_readPixels, mjv_updateScene, mjv_makeScene, mjr_setBuffer, mjv_defaultScene": "the renderer's own plumbing: `renderer_render/4` calls them in MuJoCo's own order, and binding them one by one would offer a caller a way to break that order",
-    "mjs_*": "adding, editing and finding elements is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name, because what they take or answer is an element struct the spec owns"
-  },
-  "lengths": {
+    "mjs_*": "adding, editing and finding elements is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name, because what they take or answer is an element struct the spec owns",
+    "mju_printMatSparse, mju_sparse2dense, mju_sym2dense": "a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored"
+  },  "lengths": {
     "mj_solveM": {"x": "n", "y": "n"},
     "mj_solveM2": {"x": "n", "y": "n", "sqrtInvD": "n"},
     "mju_zero": {"res": "n"},
@@ -165,6 +165,27 @@
       "geomid": "nray",
       "dist": "nray",
       "normal": "nray * 3"
+    },
+    "mj_encode": {"error": "error_sz"},
+    "mju_printMatSparse": {
+      "mat": "nr * nr",
+      "rownnz": "nr",
+      "rowadr": "nr",
+      "colind": "nr * nr"
+    },
+    "mju_sparse2dense": {
+      "res": "nr * nc",
+      "mat": "nr * nc",
+      "rownnz": "nr",
+      "rowadr": "nr",
+      "colind": "nr * nc"
+    },
+    "mju_sym2dense": {
+      "res": "n * n",
+      "mat": "n * n",
+      "rownnz": "n",
+      "rowadr": "n",
+      "colind": "n * n"
     }
   },
   "reads": [

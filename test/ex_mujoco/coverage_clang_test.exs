@@ -87,12 +87,13 @@ defmodule ExMujoco.CoverageClangTest do
   } do
     disagreeing = Map.new(cross_check.disagreements, &{&1.name, &1})
 
-    # `mju_printMatSparse(mat, nr, rownnz, rowadr, colind)` decays every buffer
-    # to one pointer in clang's type, so clang sees nothing to check; the
-    # generator leaves it out, because the length of `colind` is the nnz its
-    # `rownnz` and `rowadr` hold, which no expression over the parameters names.
-    assert disagreeing["mju_printMatSparse"].generator == false
-    assert disagreeing["mju_printMatSparse"].clang == :bindable
+    # `mj_initCtrlHistory(m, d, id, times, values)` decays every buffer to one
+    # pointer in clang's type, so clang sees nothing to check; the generator
+    # leaves it out, because `times` is as long as `m->actuator_history[2*id]`
+    # says — a field indexed by a parameter, which no expression over the
+    # parameters names.
+    assert disagreeing["mj_initCtrlHistory"].generator == false
+    assert disagreeing["mj_initCtrlHistory"].clang == :bindable
   end
 
   test "the metadata is what clang sees, function for function", %{cross_check: cross_check} do

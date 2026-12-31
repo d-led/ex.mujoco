@@ -1680,6 +1680,9 @@ defmodule ExMujoco.Native do
 
   def mj_parse(_filename, _content_type, _vfs, _error_sz), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_encode(_s, _m, _filename, _content_type, _vfs, _error_sz),
+    do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_copyBack(_s, _m), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_saveLastXML(_filename, _m, _error_sz), do: :erlang.nif_error(:nif_not_loaded)
@@ -1732,6 +1735,9 @@ defmodule ExMujoco.Native do
   def mj_printData(_m, _d, _filename), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_printMat(_mat, _nr, _nc), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_printMatSparse(_mat, _nr, _rownnz, _rowadr, _colind),
+    do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_printSchema(_filename, _buffer_sz, _flg_html, _flg_pad),
     do: :erlang.nif_error(:nif_not_loaded)
@@ -2047,6 +2053,11 @@ defmodule ExMujoco.Native do
     do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_dense2sparse(_mat, _nr, _nc, _nnz), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_sparse2dense(_mat, _nr, _nc, _rownnz, _rowadr, _colind),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_sym2dense(_mat, _n, _rownnz, _rowadr, _colind), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_rotVecQuat(_vec, _quat), do: :erlang.nif_error(:nif_not_loaded)
 

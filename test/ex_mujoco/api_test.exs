@@ -17,10 +17,10 @@ defmodule ExMujoco.ApiTest do
     end
 
     test "a function the rule leaves out is not here at all" do
-      # `mju_printMatSparse` takes `const int* colind` whose length is the nnz
-      # its `rownnz` and `rowadr` hold: no expression over the parameters names
-      # it, so the rule leaves the function alone.
-      refute function_exported?(ExMujoco.Api, :mju_printMatSparse, 5)
+      # `mj_initCtrlHistory`'s `times` is as long as `m->actuator_history[2*id]`
+      # says — a field indexed by a parameter, which no expression over the
+      # parameters names — so the rule leaves the function alone.
+      refute function_exported?(ExMujoco.Api, :mj_initCtrlHistory, 5)
     end
   end
 
@@ -418,7 +418,100 @@ defmodule ExMujoco.ApiTest do
     end
   end
 
+  describe "a sparse matrix taken at its dense size" do
+    # The wrapper checks a buffer's length exactly, and how many non-zeros a
+    # sparse matrix has is a property of the data and not of the signature — so
+    # `c_src/overrides.json` gives the matrix and its column indices the dense
+    # size, and MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name.
+
+    test "a sparse matrix becomes the dense one" do
+      # [1 0; 0 2]: one non-zero in each row, at addresses 0 and 1.
+      res =
+        Api.mju_sparse2dense(
+          vector([1.0, 2.0, 0.0, 0.0]),
+          2,
+          2,
+          int_vector([1, 1]),
+          int_vector([0, 1]),
+          int_vector([0, 1, 0, 0])
+        )
+
+      assert values(res) == [1.0, 0.0, 0.0, 2.0]
+    end
+
+    test "a lower-triangular symmetric matrix is mirrored across the diagonal" do
+      # The same matrix as above, as the triangle a symmetric one is given in:
+      # row 0 holds column 0, row 1 holds columns 0 and 1.
+      res =
+        Api.mju_sym2dense(
+          vector([1.0, 2.0, 3.0, 0.0]),
+          2,
+          int_vector([1, 2]),
+          int_vector([0, 1]),
+          int_vector([0, 0, 1, 0])
+        )
+
+      assert values(res) == [1.0, 2.0, 2.0, 3.0]
+    end
+
+    test "printing a sparse matrix answers ok" do
+      assert Api.mju_printMatSparse(
+               vector([1.0, 2.0, 0.0, 0.0]),
+               2,
+               int_vector([1, 1]),
+               int_vector([0, 1]),
+               int_vector([0, 1, 0, 0])
+             ) == :ok
+    end
+  end
+
+  describe "a spec written out with mj_encode" do
+    setup do
+      {:ok, spec} = ExMujoco.Spec.parse_string("<mujoco><worldbody/></mujoco>")
+      {:ok, model} = ExMujoco.Spec.compile(spec)
+      %{spec: spec, model: model, vfs: ExMujoco.Vfs.new()}
+    end
+
+    test "answers the bytes it wrote, and the file is there", %{
+      spec: spec,
+      model: model,
+      vfs: vfs
+    } do
+      path = temp_path("xml")
+      {written, error} = Api.mj_encode(spec, model, path, "text/xml", vfs, 512)
+
+      assert written > 0
+      assert error == <<0::size(512 * 8)>>
+      assert File.read!(path) =~ "<mujoco"
+    end
+
+    test "a content type nobody encodes answers -1 and MuJoCo's message", %{
+      spec: spec,
+      model: model,
+      vfs: vfs
+    } do
+      {written, error} =
+        Api.mj_encode(spec, model, temp_path("bin"), "application/x-nothing", vfs, 512)
+
+      assert written == -1
+      assert error =~ "no encoder found"
+      assert byte_size(error) == 512
+    end
+
+    defp temp_path(extension) do
+      path =
+        Path.join(
+          System.tmp_dir!(),
+          "ex_mujoco_encode_#{System.unique_integer([:positive])}.#{extension}"
+        )
+
+      on_exit(fn -> File.rm(path) end)
+      path
+    end
+  end
+
   defp vector(values), do: for(value <- values, into: <<>>, do: <<value::float-native-64>>)
   defp values(binary), do: for(<<value::float-native-64 <- binary>>, do: value)
   defp ints(binary), do: for(<<value::signed-native-32 <- binary>>, do: value)
+  defp int_vector(values), do: for(value <- values, into: <<>>, do: <<value::signed-native-32>>)
 end

@@ -72,6 +72,14 @@ std::tuple<std::variant<fine::ResourcePtr<exmujoco::Spec>, fine::Atom>, ErlNifBi
 }
 FINE_NIF(mj_parse, 0);
 
+// Encode spec/model to a file using a registered encoder. Returns the number of bytes written on success, -1 on failure. Nullable: m, vfs, error
+std::tuple<int64_t, ErlNifBinary> mj_encode(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::ResourcePtr<exmujoco::Model> m, std::string filename, std::string content_type, fine::ResourcePtr<exmujoco::Vfs> vfs, int64_t error_sz) {
+  exmujoco::OutBuffer error_out(static_cast<size_t>((error_sz)) * sizeof(char));
+  int64_t answer = exmujoco::call([&] { return ::mj_encode(s->spec, m->model, filename.c_str(), content_type.c_str(), vfs->vfs, reinterpret_cast<char *>(error_out.data()), static_cast<int>(error_sz)); });
+  return std::make_tuple(answer, error_out.release());
+}
+FINE_NIF(mj_encode, 0);
+
 // Copy real-valued arrays from model to spec; return 1 on success.
 int64_t mj_copyBack(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::ResourcePtr<exmujoco::Model> m) {
   return exmujoco::call([&] { return ::mj_copyBack(s->spec, m->model); });
@@ -253,6 +261,13 @@ fine::Atom mju_printMat(ErlNifEnv *env, ErlNifBinary mat, int64_t nr, int64_t nc
   return exmujoco::ok();
 }
 FINE_NIF(mju_printMat, 0);
+
+// Print sparse matrix to screen.
+fine::Atom mju_printMatSparse(ErlNifEnv *env, ErlNifBinary mat, int64_t nr, ErlNifBinary rownnz, ErlNifBinary rowadr, ErlNifBinary colind) {
+  exmujoco::call([&] { ::mju_printMatSparse(reinterpret_cast<const mjtNum *>(mat.data), static_cast<int>(nr), reinterpret_cast<const int *>(rownnz.data), reinterpret_cast<const int *>(rowadr.data), reinterpret_cast<const int *>(colind.data)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mju_printMatSparse, 0);
 
 // Print internal XML schema as plain text or HTML, with style-padding or &nbsp;.
 std::tuple<int64_t, ErlNifBinary> mj_printSchema(ErlNifEnv *env, std::string filename, int64_t buffer_sz, int64_t flg_html, int64_t flg_pad) {
@@ -1410,6 +1425,22 @@ std::tuple<int64_t, ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary> mju_
   return std::make_tuple(answer, res_out.release(), rownnz_out.release(), rowadr_out.release(), colind_out.release());
 }
 FINE_NIF(mju_dense2sparse, 0);
+
+// Convert matrix from sparse to dense.
+ErlNifBinary mju_sparse2dense(ErlNifEnv *env, ErlNifBinary mat, int64_t nr, int64_t nc, ErlNifBinary rownnz, ErlNifBinary rowadr, ErlNifBinary colind) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((nr * nc)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_sparse2dense(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), static_cast<int>(nr), static_cast<int>(nc), reinterpret_cast<const int *>(rownnz.data), reinterpret_cast<const int *>(rowadr.data), reinterpret_cast<const int *>(colind.data)); });
+  return res_out.release();
+}
+FINE_NIF(mju_sparse2dense, 0);
+
+// Convert lower-triangular symmetric CSR matrix to full dense matrix.
+ErlNifBinary mju_sym2dense(ErlNifEnv *env, ErlNifBinary mat, int64_t n, ErlNifBinary rownnz, ErlNifBinary rowadr, ErlNifBinary colind) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((n * n)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_sym2dense(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), static_cast<int>(n), reinterpret_cast<const int *>(rownnz.data), reinterpret_cast<const int *>(rowadr.data), reinterpret_cast<const int *>(colind.data)); });
+  return res_out.release();
+}
+FINE_NIF(mju_sym2dense, 0);
 
 // Rotate vector by quaternion.
 ErlNifBinary mju_rotVecQuat(ErlNifEnv *env, ErlNifBinary vec, ErlNifBinary quat) {

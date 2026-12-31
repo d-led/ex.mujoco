@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 245 |
+| bound 1:1 by the generator | 249 |
 | bound by hand | 18 |
-| not bound | 276 |
+| not bound | 272 |
 | not bound, a signature a NIF can carry — held back by an override | 8 |
-| not bound, a signature a NIF cannot — a decision per function | 268 |
+| not bound, a signature a NIF cannot — a decision per function | 264 |
 
 
 ### Bound by hand
@@ -114,14 +114,13 @@ why.
 | Assets | 6 |
 | Attribute getters | 6 |
 | Support | 6 |
-| Printing | 3 |
 | Signed Distance Functions | 3 |
-| Parse and compile | 2 |
-| Sparse math | 2 |
+| Printing | 2 |
 | Virtual file system | 2 |
 | Attachment | 1 |
 | Decompositions / Solvers | 1 |
 | Miscellaneous | 1 |
+| Parse and compile | 1 |
 
 
 Decisions worth naming:
@@ -130,6 +129,7 @@ Decisions worth naming:
 * `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from
 * `mjr_readPixels, mjv_updateScene, mjv_makeScene, mjr_setBuffer, mjv_defaultScene` — the renderer's own plumbing: `renderer_render/4` calls them in MuJoCo's own order, and binding them one by one would offer a caller a way to break that order
 * `mjs_*` — adding, editing and finding elements is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name, because what they take or answer is an element struct the spec owns
+* `mju_printMatSparse, mju_sparse2dense, mju_sym2dense` — a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored
 
 ## Answered as a reference
 
