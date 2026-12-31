@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "ontology": {
+    "ontology-ex-mujoco": {
       "command": "onto",
       "args": ["mcp", "--dir", "ontology"]
     }

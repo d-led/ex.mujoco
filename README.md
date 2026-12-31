@@ -208,16 +208,28 @@ what it means.
 The package's own model lives in [`ontology/`](ontology/schema.json) as facts plus rules: the files
 and which of them a generator writes, how each MuJoCo C function is bound (or why it is not), the
 order the build tries MuJoCo sources, and what a release gates. It is reasoned over with
-[Retex](https://github.com/lorenzosinisi/retex_ontology), through the `ontology` MCP server that
-`.mcp.json` declares, or the same operations from the `onto` command:
+[Retex](https://github.com/lorenzosinisi/retex_ontology), through the `ontology-ex-mujoco` MCP
+server that `.mcp.json` declares, or the same operations from the `onto` command (`onto help` lists
+them all).
 
-```sh
-onto overview
-onto describe c_src/api.json
-onto help
-```
+Ask it before reading five files:
 
-Ask it before reading five files: "what moves if the MuJoCo pin moves" is one query.
+| question                                   | command                                                                                       |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| what `mix ex_mujoco.gen` writes            | `onto query '["?f","generated_by","ex_mujoco.gen"]'`                                          |
+| what the scan writes                       | `onto query '["?f","generated_by","ex_mujoco.scan"]'`                                         |
+| what a MuJoCo pin bump makes stale         | `onto query '["?f","moves_with","mujoco-3.13.0"]'`                                            |
+| which generators read the pinned headers   | `onto query '["?g","reads","mujoco-3.13.0"]'`                                                 |
+| functions held back on purpose, and why    | `onto query '["?f","binding","held back by an override"]'`, then `onto describe mj_deleteModel` |
+| functions bound by hand                    | `onto query '["?f","binding","bound by hand"]'`                                               |
+| the order the build tries MuJoCo sources   | `onto query '["?p","tried","?n"]'`                                                            |
+| build paths a release refuses              | `onto query '["?b","refused_by","release"]'`                                                  |
+| is this file generated, and by what?       | `onto describe lib/ex_mujoco/model.ex`                                                        |
+| why does a generated file move with the pin? | `onto explain lib/ex_mujoco/model.ex moves_with mujoco-3.13.0`                              |
+| may I hand-edit this file?                 | `onto can edit_file lib/ex_mujoco/model.ex` — denied for generated files                      |
+| may I publish this version?                | `onto can publish_release ex_mujoco-0.3.2` — needs the tag's maintainer                       |
+
+`onto overview` is the whole vocabulary at a glance: classes, properties, rules and actions.
 
 ## Licence
 

@@ -1,6 +1,6 @@
 {
   "servers": {
-    "ontology": {
+    "ontology-ex-mujoco": {
       "type": "stdio",
       "command": "onto",
       "args": [
