@@ -632,17 +632,17 @@ int64_t mj_name2id(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t
 FINE_NIF(mj_name2id, 0);
 
 // Get name of object with the specified mjtObj type and id; return NULL if name not found.
-std::optional<std::string> mj_id2name(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t type, int64_t id) {
+std::variant<std::string, fine::Atom> mj_id2name(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t type, int64_t id) {
   const char *answer = exmujoco::call([&] { return ::mj_id2name(m->model, static_cast<int>(type), static_cast<int>(id)); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mj_id2name, 0);
 
 // Get name of actuator input, determined by the actuator type and input signature; return NULL if the actuator type defines no input names.
-std::optional<std::string> mj_actuatorInputName(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t id, int64_t input) {
+std::variant<std::string, fine::Atom> mj_actuatorInputName(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t id, int64_t input) {
   const char *answer = exmujoco::call([&] { return ::mj_actuatorInputName(m->model, static_cast<int>(id), static_cast<int>(input)); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mj_actuatorInputName, 0);
@@ -788,9 +788,9 @@ fine::Atom mj_setTotalmass(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m,
 FINE_NIF(mj_setTotalmass, 0);
 
 // Return a config attribute value of a plugin instance; NULL: invalid plugin instance ID or attribute name
-std::optional<std::string> mj_getPluginConfig(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t plugin_id, std::string attrib) {
+std::variant<std::string, fine::Atom> mj_getPluginConfig(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t plugin_id, std::string attrib) {
   const char *answer = exmujoco::call([&] { return ::mj_getPluginConfig(m->model, static_cast<int>(plugin_id), attrib.c_str()); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mj_getPluginConfig, 0);
@@ -803,9 +803,9 @@ fine::Atom mj_loadPluginLibrary(ErlNifEnv *env, std::string path) {
 FINE_NIF(mj_loadPluginLibrary, 0);
 
 // Return the current version of MuJoCo as a null-terminated string.
-std::optional<std::string> mj_versionString(ErlNifEnv *env) {
+std::variant<std::string, fine::Atom> mj_versionString(ErlNifEnv *env) {
   const char *answer = exmujoco::call([&] { return ::mj_versionString(); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mj_versionString, 0);
@@ -913,9 +913,9 @@ fine::Atom mju_writeLog(ErlNifEnv *env, std::string type, std::string msg) {
 FINE_NIF(mju_writeLog, 0);
 
 // Get compiler error message from spec.
-std::optional<std::string> mjs_getError(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+std::variant<std::string, fine::Atom> mjs_getError(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
   const char *answer = exmujoco::call([&] { return ::mjs_getError(s->spec); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mjs_getError, 0);
@@ -933,9 +933,9 @@ int64_t mjs_numWarnings(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> spec) 
 FINE_NIF(mjs_numWarnings, 0);
 
 // Get the i-th warning message (returns nullptr if index out of bounds).
-std::optional<std::string> mjs_getWarning(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> spec, int64_t index) {
+std::variant<std::string, fine::Atom> mjs_getWarning(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> spec, int64_t index) {
   const char *answer = exmujoco::call([&] { return ::mjs_getWarning(spec->spec, static_cast<int>(index)); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mjs_getWarning, 0);
@@ -1651,9 +1651,9 @@ int64_t mju_round(ErlNifEnv *env, double x) {
 FINE_NIF(mju_round, 0);
 
 // Convert type id (mjtObj) to type name.
-std::optional<std::string> mju_type2Str(ErlNifEnv *env, int64_t type) {
+std::variant<std::string, fine::Atom> mju_type2Str(ErlNifEnv *env, int64_t type) {
   const char *answer = exmujoco::call([&] { return ::mju_type2Str(static_cast<int>(type)); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mju_type2Str, 0);
@@ -1665,17 +1665,17 @@ int64_t mju_str2Type(ErlNifEnv *env, std::string str) {
 FINE_NIF(mju_str2Type, 0);
 
 // Return human readable number of bytes using standard letter suffix.
-std::optional<std::string> mju_writeNumBytes(ErlNifEnv *env, int64_t nbytes) {
+std::variant<std::string, fine::Atom> mju_writeNumBytes(ErlNifEnv *env, int64_t nbytes) {
   const char *answer = exmujoco::call([&] { return ::mju_writeNumBytes(static_cast<size_t>(nbytes)); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mju_writeNumBytes, 0);
 
 // Construct a warning message given the warning type and info.
-std::optional<std::string> mju_warningText(ErlNifEnv *env, int64_t warning, int64_t info) {
+std::variant<std::string, fine::Atom> mju_warningText(ErlNifEnv *env, int64_t warning, int64_t info) {
   const char *answer = exmujoco::call([&] { return ::mju_warningText(static_cast<int>(warning), static_cast<size_t>(info)); });
-  if (answer == nullptr) return std::nullopt;
+  if (answer == nullptr) return exmujoco::nil();
   return std::string(answer);
 }
 FINE_NIF(mju_warningText, 0);

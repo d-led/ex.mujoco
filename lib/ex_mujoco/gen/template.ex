@@ -414,11 +414,15 @@ defmodule ExMujoco.Gen.Template do
         """
 
       :string ->
+        # MuJoCo's `const char*` answers `:nil` when it is `nullptr`, and the
+        # atom is made at the call: a `std::optional` here would take `:nil`
+        # from Fine's table, which is built at load and does not survive into a
+        # later call on MSVC (the same quirk `exmujoco::ok/0` works around).
         """
         // #{one_line(function.doc)}
-        std::optional<std::string> #{signature} {
+        std::variant<std::string, fine::Atom> #{signature} {
           const char *answer = exmujoco::call([&] { return #{call}; });
-          if (answer == nullptr) return std::nullopt;
+          if (answer == nullptr) return exmujoco::nil();
           return std::string(answer);
         }
         FINE_NIF(#{function.name}, 0);

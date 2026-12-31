@@ -15,6 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <tuple>
+#include <variant>
 #include <vector>
 
 #include <erl_nif.h>
@@ -50,6 +51,11 @@ namespace exmujoco {
 // a term for at load: on Windows the cached term does not survive into a later
 // call, and a truncated atom term is `:""` — an atom nobody meant to write.
 inline fine::Atom ok() { return fine::Atom("ok"); }
+
+// `:nil` for the same reason and made the same way: a NIF answering `nullptr`
+// from a `const char*` — `mjs_getWarning` out of range — must not answer the
+// `:nil` in Fine's cached table.
+inline fine::Atom nil() { return fine::Atom("nil"); }
 
 namespace {
 
