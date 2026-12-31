@@ -435,3 +435,19 @@
 {"s": "docs/coverage.md", "p": "description", "o": "what is bound, what is not, and why", "at": "2026-12-31", "source": "README.md \"Where to find what\" table"}
 {"s": "docs/plan.md", "p": "description", "o": "what is left, and why it waits", "at": "2026-12-31", "source": "README.md \"Where to find what\" table"}
 {"s": "docs/development.md", "p": "description", "o": "working on the package: bindings, tests, releasing", "at": "2026-12-31", "source": "README.md \"Where to find what\" table"}
+{"s": "mj_getCache", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_getCache", "p": "binding", "o": "bound 1:1 by the generator", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_getCache", "p": "bound_as", "o": "ExMujoco.Api.mj_getCache/0", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_getCache", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_loadModel", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_loadModel", "p": "binding", "o": "bound 1:1 by the generator", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_loadModel", "p": "bound_as", "o": "ExMujoco.Api.mj_loadModel/2", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_loadModel", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_copySpec", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_copySpec", "p": "binding", "o": "bound 1:1 by the generator", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_copySpec", "p": "bound_as", "o": "ExMujoco.Api.mj_copySpec/1", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_copySpec", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_parse", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_parse", "p": "binding", "o": "bound 1:1 by the generator", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_parse", "p": "bound_as", "o": "ExMujoco.Api.mj_parse/4", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
+{"s": "mj_parse", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json \"returns\" and docs/coverage.md \"Answered as a reference\" (commit 28dc88e)"}
