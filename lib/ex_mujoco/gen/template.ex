@@ -522,6 +522,9 @@ defmodule ExMujoco.Gen.Template do
   defp cpp_parameter_type(%{kind: :resource, type: %{name: "mjData"}}),
     do: "fine::ResourcePtr<exmujoco::Data>"
 
+  defp cpp_parameter_type(%{kind: :resource, type: %{name: "mjSpec"}}),
+    do: "fine::ResourcePtr<exmujoco::Spec>"
+
   defp cpp_name(parameter), do: parameter.name |> safe_name()
 
   defp cpp_argument(%{kind: kind, type: type, name: name}, _function, _manifest)
@@ -544,6 +547,13 @@ defmodule ExMujoco.Gen.Template do
          _manifest
        ),
        do: "#{safe_name(name)}->data"
+
+  defp cpp_argument(
+         %{kind: :resource, type: %{name: "mjSpec"}, name: name},
+         _function,
+         _manifest
+       ),
+       do: "#{safe_name(name)}->spec"
 
   defp cpp_argument(%{kind: :buffer, type: %{const: true, name: type}, name: name}, _, _),
     do: "reinterpret_cast<const #{type} *>(#{safe_name(name)}.data)"

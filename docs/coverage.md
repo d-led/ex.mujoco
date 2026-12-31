@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 198 |
+| bound 1:1 by the generator | 205 |
 | bound by hand | 17 |
-| not bound | 324 |
-| not bound, a signature a NIF can carry — held back by an override | 5 |
-| not bound, a signature a NIF cannot — a decision per function | 319 |
+| not bound | 317 |
+| not bound, a signature a NIF can carry — held back by an override | 7 |
+| not bound, a signature a NIF cannot — a decision per function | 310 |
 
 
 ### Bound by hand
@@ -82,8 +82,10 @@ why.
 
 * `mj_deleteData` — the data block is owned by its resource: freeing it here leaves the handle pointing at freed memory
 * `mj_deleteModel` — the model is owned by its resource: freeing it here leaves the handle pointing at freed memory
+* `mj_deleteSpec` — the spec is owned by its resource: freeing it here leaves the handle pointing at freed memory
 * `mj_freeStack` — it pops a frame of the mjData stack that only MuJoCo's own calls allocate from
 * `mj_markStack` — it pushes a frame on the mjData stack that only MuJoCo's own calls allocate from
+* `mjs_defaultSpec` — it memsets the whole `mjSpec`, dropping every element list a spec owns; a spec here starts from `mj_makeSpec`, so there is nothing to default
 * `mju_clearHandlers` — it restores MuJoCo's default log handler, replacing the one the NIF installs to catch errors — a MuJoCo error would abort the VM again
 
 
@@ -91,19 +93,19 @@ why.
 
 | MuJoCo's heading | functions |
 | --- | --- |
-| Element initialization | 25 |
 | Support | 25 |
 | Element casting | 24 |
+| Element initialization | 24 |
 | OpenGL rendering | 24 |
 | Find and get utilities | 22 |
 | Non-tree elements | 18 |
-| Initialization | 17 |
 | Interaction | 17 |
-| Error and memory | 14 |
+| Initialization | 14 |
 | Plugins | 14 |
 | Visualization | 14 |
 | Attribute setters | 12 |
 | Set actuator parameters | 11 |
+| Error and memory | 10 |
 | Spec utilities | 9 |
 | Tree elements | 9 |
 | Virtual file system | 9 |
@@ -111,8 +113,8 @@ why.
 | Resources | 7 |
 | Assets | 6 |
 | Attribute getters | 6 |
-| Parse and compile | 6 |
 | Asset cache | 5 |
+| Parse and compile | 5 |
 | Printing | 3 |
 | Signed Distance Functions | 3 |
 | Derivatives | 2 |
@@ -129,7 +131,7 @@ Decisions worth naming:
 * `mj_copyData` — it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`
 * `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from
 * `mjr_readPixels, mjv_updateScene, mjv_makeScene, mjr_setBuffer, mjv_defaultScene` — the renderer's own plumbing: `renderer_render/4` calls them in MuJoCo's own order, and binding them one by one would offer a caller a way to break that order
-* `mjs_*` — building and editing a spec is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name
+* `mjs_*` — adding, editing and finding elements is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name, because what they take or answer is an element struct the spec owns
 
 ## Fields
 

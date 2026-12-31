@@ -39,11 +39,14 @@ in two steps that need different tools:
 Nothing is named to be bound. Each entry in `c_src/api.json` carries its return type and
 parameters twice — as the header spells them (`mjtNum`, `mjfLogHandler`) and as clang resolves
 them (`double`, `void (*)(const struct mjLogMessage_ *)`) — because a typedef is where a
-callback or a struct passed by value hides. `kind` is read off the canonical type; the rule
+callback or a struct passed by value hides. `kind` is read off the canonical type, and re-read
+from it every time the file is read rather than taken from the line: what a pointer is is the
+rule's decision, so changing the rule reaches the metadata at the next generation. The rule
 over the metadata is what binds: a function is bound 1:1 when a NIF can carry its signature,
 which is to say it is not variadic, returns nothing or a number or a string, and every parameter
-is a number, a string, a resource handle, or a `const` buffer whose declaration states its
-extent (so the wrapper can check the binary's length before the NIF reads it). Writing the
+is a number, a string, a resource handle (`mjModel`, `mjData`, `mjSpec` — the three structs this
+package owns a resource for), or a `const` buffer whose declaration states its extent (so the
+wrapper can check the binary's length before the NIF reads it). Writing the
 metadata out and reading it back is on purpose: what is bound is a function of the JSON, and a
 hand edit to it changes the bindings.
 

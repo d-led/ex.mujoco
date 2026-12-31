@@ -36,6 +36,8 @@
   "except": {
     "mj_deleteModel": "the model is owned by its resource: freeing it here leaves the handle pointing at freed memory",
     "mj_deleteData": "the data block is owned by its resource: freeing it here leaves the handle pointing at freed memory",
+    "mj_deleteSpec": "the spec is owned by its resource: freeing it here leaves the handle pointing at freed memory",
+    "mjs_defaultSpec": "it memsets the whole `mjSpec`, dropping every element list a spec owns; a spec here starts from `mj_makeSpec`, so there is nothing to default",
     "mj_markStack": "it pushes a frame on the mjData stack that only MuJoCo's own calls allocate from",
     "mj_freeStack": "it pops a frame of the mjData stack that only MuJoCo's own calls allocate from",
     "mju_clearHandlers": "it restores MuJoCo's default log handler, replacing the one the NIF installs to catch errors — a MuJoCo error would abort the VM again"
@@ -44,7 +46,7 @@
     "mj_copyData": "it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`",
     "mj_loadXML, mj_parseXMLString without a spec": "`ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from",
     "mjr_readPixels, mjv_updateScene, mjv_makeScene, mjr_setBuffer, mjv_defaultScene": "the renderer's own plumbing: `renderer_render/4` calls them in MuJoCo's own order, and binding them one by one would offer a caller a way to break that order",
-    "mjs_*": "building and editing a spec is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name"
+    "mjs_*": "adding, editing and finding elements is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name, because what they take or answer is an element struct the spec owns"
   },
   "lengths": {
     "mj_solveM": {"x": "n", "y": "n"},

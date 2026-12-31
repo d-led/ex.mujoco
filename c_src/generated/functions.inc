@@ -3,6 +3,12 @@
 // One NIF per bound function, and every body is one call. `exmujoco::call`
 // turns MuJoCo's fatal error — which would otherwise abort the VM — into an
 // Elixir exception.
+// Copy real-valued arrays from model to spec; return 1 on success.
+int64_t mj_copyBack(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::ResourcePtr<exmujoco::Model> m) {
+  return exmujoco::call([&] { return ::mj_copyBack(s->spec, m->model); });
+}
+FINE_NIF(mj_copyBack, 0);
+
 // Update XML data structures with info from low-level model created with mj_loadXML, save as MJCF. If error is not NULL, it must have size error_sz. Nullable: error
 std::tuple<int64_t, ErlNifBinary> mj_saveLastXML(ErlNifEnv *env, std::string filename, fine::ResourcePtr<exmujoco::Model> m, int64_t error_sz) {
   exmujoco::OutBuffer error_out(static_cast<size_t>((error_sz)) * sizeof(char));
@@ -102,6 +108,18 @@ fine::Atom mj_setConst(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fin
   return exmujoco::ok();
 }
 FINE_NIF(mj_setConst, 0);
+
+// Activate plugin; return 0 on success.
+int64_t mjs_activatePlugin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, std::string name) {
+  return exmujoco::call([&] { return ::mjs_activatePlugin(s->spec, name.c_str()); });
+}
+FINE_NIF(mjs_activatePlugin, 0);
+
+// Turn deep copy on or off attach; return 0 on success.
+int64_t mjs_setDeepCopy(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, int64_t deepcopy) {
+  return exmujoco::call([&] { return ::mjs_setDeepCopy(s->spec, static_cast<int>(deepcopy)); });
+}
+FINE_NIF(mjs_setDeepCopy, 0);
 
 // Print mjModel to text file, specifying format. float_format must be a valid printf-style format string for a single float value.
 fine::Atom mj_printFormattedModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, std::string filename, std::string float_format) {
@@ -658,6 +676,34 @@ fine::Atom mju_writeLog(ErlNifEnv *env, std::string type, std::string msg) {
   return exmujoco::ok();
 }
 FINE_NIF(mju_writeLog, 0);
+
+// Get compiler error message from spec.
+std::optional<std::string> mjs_getError(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  const char *answer = exmujoco::call([&] { return ::mjs_getError(s->spec); });
+  if (answer == nullptr) return std::nullopt;
+  return std::string(answer);
+}
+FINE_NIF(mjs_getError, 0);
+
+// Return 1 if compiler error is a warning. Deprecated: use mjs_numWarnings(s) > 0.
+int64_t mjs_isWarning(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::call([&] { return ::mjs_isWarning(s->spec); });
+}
+FINE_NIF(mjs_isWarning, 0);
+
+// Get number of warnings accumulated in the spec.
+int64_t mjs_numWarnings(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> spec) {
+  return exmujoco::call([&] { return ::mjs_numWarnings(spec->spec); });
+}
+FINE_NIF(mjs_numWarnings, 0);
+
+// Get the i-th warning message (returns nullptr if index out of bounds).
+std::optional<std::string> mjs_getWarning(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> spec, int64_t index) {
+  const char *answer = exmujoco::call([&] { return ::mjs_getWarning(spec->spec, static_cast<int>(index)); });
+  if (answer == nullptr) return std::nullopt;
+  return std::string(answer);
+}
+FINE_NIF(mjs_getWarning, 0);
 
 // Set res = 0.
 ErlNifBinary mju_zero3(ErlNifEnv *env) {

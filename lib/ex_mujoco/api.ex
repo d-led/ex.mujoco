@@ -22,6 +22,15 @@ defmodule ExMujoco.Api do
   alias ExMujoco.Native
 
   @doc """
+  `mj_copyBack` — Copy real-valued arrays from model to spec; return 1 on success.
+
+  `int mj_copyBack(mjSpec* s, mjModel* m)` in C.
+  """
+  @doc group: "Parse and compile"
+
+  def mj_copyBack(s, m), do: Native.mj_copyBack(s, m)
+
+  @doc """
   `mj_saveLastXML` — Update XML data structures with info from low-level model created with mj_loadXML, save as MJCF. If error is not NULL, it must have size error_sz. Nullable: error
 
   `int mj_saveLastXML(char* filename, mjModel* m, char* error, int error_sz)` in C.
@@ -148,6 +157,24 @@ defmodule ExMujoco.Api do
   @doc group: "Initialization"
 
   def mj_setConst(m, d), do: Native.mj_setConst(m, d)
+
+  @doc """
+  `mjs_activatePlugin` — Activate plugin; return 0 on success.
+
+  `int mjs_activatePlugin(mjSpec* s, char* name)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mjs_activatePlugin(s, name), do: Native.mjs_activatePlugin(s, name)
+
+  @doc """
+  `mjs_setDeepCopy` — Turn deep copy on or off attach; return 0 on success.
+
+  `int mjs_setDeepCopy(mjSpec* s, int deepcopy)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mjs_setDeepCopy(s, deepcopy), do: Native.mjs_setDeepCopy(s, deepcopy)
 
   @doc """
   `mj_printFormattedModel` — Print mjModel to text file, specifying format. float_format must be a valid printf-style format string for a single float value.
@@ -903,6 +930,42 @@ defmodule ExMujoco.Api do
   @doc group: "Error and memory"
 
   def mju_writeLog(type, msg), do: Native.mju_writeLog(type, msg)
+
+  @doc """
+  `mjs_getError` — Get compiler error message from spec.
+
+  `char* mjs_getError(mjSpec* s)` in C.
+  """
+  @doc group: "Error and memory"
+
+  def mjs_getError(s), do: Native.mjs_getError(s)
+
+  @doc """
+  `mjs_isWarning` — Return 1 if compiler error is a warning. Deprecated: use mjs_numWarnings(s) > 0.
+
+  `int mjs_isWarning(mjSpec* s)` in C.
+  """
+  @doc group: "Error and memory"
+
+  def mjs_isWarning(s), do: Native.mjs_isWarning(s)
+
+  @doc """
+  `mjs_numWarnings` — Get number of warnings accumulated in the spec.
+
+  `int mjs_numWarnings(mjSpec* spec)` in C.
+  """
+  @doc group: "Error and memory"
+
+  def mjs_numWarnings(spec), do: Native.mjs_numWarnings(spec)
+
+  @doc """
+  `mjs_getWarning` — Get the i-th warning message (returns nullptr if index out of bounds).
+
+  `char* mjs_getWarning(mjSpec* spec, int index)` in C.
+  """
+  @doc group: "Error and memory"
+
+  def mjs_getWarning(spec, index), do: Native.mjs_getWarning(spec, index)
 
   @doc """
   `mju_zero3` — Set res = 0.

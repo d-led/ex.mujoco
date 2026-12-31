@@ -1658,6 +1658,8 @@ defmodule ExMujoco.Native do
 
   def data_ifrc_constraint(_data), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_copyBack(_s, _m), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_saveLastXML(_filename, _m, _error_sz), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_freeLastXML(), do: :erlang.nif_error(:nif_not_loaded)
@@ -1685,6 +1687,10 @@ defmodule ExMujoco.Native do
   def mj_resetCallbacks(), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_setConst(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_activatePlugin(_s, _name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setDeepCopy(_s, _deepcopy), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_printFormattedModel(_m, _filename, _float_format), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1859,6 +1865,14 @@ defmodule ExMujoco.Native do
   def mj_warning(_d, _warning, _info), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_writeLog(_type, _msg), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getError(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_isWarning(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_numWarnings(_spec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getWarning(_spec, _index), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_zero3(), do: :erlang.nif_error(:nif_not_loaded)
 

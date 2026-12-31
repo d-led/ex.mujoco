@@ -34,8 +34,6 @@ defmodule ExMujoco.Gen.Api do
     callback: "callback"
   }
 
-  @atoms Map.new(@kinds, fn {atom, text} -> {text, atom} end)
-
   @floats ~w(double float)
 
   # What a whole number is once clang has resolved the typedefs: `mjtNum` is a
@@ -226,7 +224,7 @@ defmodule ExMujoco.Gen.Api do
 
   defp pointer_kind(type, canonical) do
     cond do
-      type.name in ["mjModel", "mjData"] -> :resource
+      type.name in ["mjModel", "mjData", "mjSpec"] -> :resource
       type.const and type.name == "char" and type.pointers == 1 -> :string
       type.pointers == 1 and element?(base_of(canonical)) -> :buffer
       true -> :opaque
@@ -282,8 +280,14 @@ defmodule ExMujoco.Gen.Api do
     }
   end
 
-  defp parameter_from_map(%{"name" => name, "kind" => kind, "array" => array, "type" => type}) do
-    %{name: name, kind: kind_atom(kind), array: array, type: type_from_map(type)}
+  defp parameter_from_map(%{"name" => name, "array" => array, "type" => type}) do
+    type = type_from_map(type)
+
+    # The kind is the rule's answer over the recorded type, read fresh rather
+    # than taken from the file: the file records what the headers declare, and
+    # what a `mjSpec*` is — a resource, a handle onto memory this package owns —
+    # is the rule's decision, which the next generation writes back.
+    %{name: name, kind: kind(type, array, type.canonical), array: array, type: type}
   end
 
   defp type_from_map(%{
@@ -315,6 +319,4 @@ defmodule ExMujoco.Gen.Api do
   defp quoted(text), do: JSON.encode!(text)
 
   defp kind_text(kind), do: Map.fetch!(@kinds, kind)
-
-  defp kind_atom(text), do: Map.fetch!(@atoms, text)
 end

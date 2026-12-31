@@ -292,7 +292,7 @@ defmodule ExMujoco.CoverageTest do
     end
 
     test "changing a model parameter in memory is no when no mjs_* function is bound" do
-      report = judge([declaration("mjs_addGeom", ["mjSpec *", "const mjsGeom *"])])
+      report = judge([declaration("mjs_setDouble", ["mjsElement *", "int", "double"])])
 
       assert verdict(
                report,
@@ -300,10 +300,22 @@ defmodule ExMujoco.CoverageTest do
              ) == :no
     end
 
-    test "changing a model parameter in memory is yes when an mjs_* function is bound" do
+    test "changing a model parameter in memory is no while only the spec's diagnostics are bound" do
       report =
-        judge([declaration("mjs_addGeom", ["mjSpec *", "const mjsGeom *"])],
-          functions: ["mjs_addGeom"]
+        judge([declaration("mjs_getError", ["mjSpec *"], returns: "const char *")],
+          functions: ["mjs_getError"]
+        )
+
+      assert verdict(
+               report,
+               "change a model parameter in memory (friction, mass, payload)"
+             ) == :no
+    end
+
+    test "changing a model parameter in memory is yes when the call that writes a field is bound" do
+      report =
+        judge([declaration("mjs_setDouble", ["mjsElement *", "int", "double"])],
+          functions: ["mjs_setDouble"]
         )
 
       assert verdict(

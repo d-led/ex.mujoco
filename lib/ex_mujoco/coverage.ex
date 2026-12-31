@@ -409,7 +409,7 @@ defmodule ExMujoco.Coverage do
       sensors(model, data),
       contacts(bound, data),
       options(structs, model),
-      in_memory_edit(mjs, model),
+      in_memory_edit(bound, mjs, model),
       vary_by_xml(bound),
       render(bound, renderer?),
       field_access(model, data)
@@ -569,17 +569,31 @@ defmodule ExMujoco.Coverage do
     end
   end
 
-  defp in_memory_edit(mjs, model) do
+  defp in_memory_edit(bound, mjs, model) do
     name = "change a model parameter in memory (friction, mass, payload)"
 
-    if mjs.bound > 0 do
-      capability(name, :yes, "#{mjs.bound} of #{mjs.total} `mjs_*` functions are bound")
-    else
-      capability(
-        name,
-        :no,
-        "`mjModel` has #{map_size(model.writable)} writable fields and none of the #{mjs.total} `mjs_*` functions is bound"
-      )
+    # What writes a field is a call over an element: `mjs_setDouble` on the
+    # `mjsElement*` a `mjs_find*` answered, or a field of the element struct.
+    # A NIF cannot make that pointer up, so binding the spec's own diagnostics
+    # is not binding the edit.
+    cond do
+      bound?(bound, "mjs_setDouble") ->
+        capability(name, :yes, "`mjs_setDouble` over the `mjsElement*` a `mjs_find*` answers")
+
+      mjs.bound == [] ->
+        capability(
+          name,
+          :no,
+          "`mjModel` has #{map_size(model.writable)} writable fields and none of the #{mjs.total} `mjs_*` functions is bound"
+        )
+
+      true ->
+        capability(
+          name,
+          :no,
+          "a parameter is written by `mjs_setDouble` over an `mjsElement*` a NIF cannot make up; " <>
+            "what is bound of the #{mjs.total} `mjs_*` functions is the spec's diagnostics: #{code(mjs.bound)}"
+        )
     end
   end
 
@@ -630,7 +644,10 @@ defmodule ExMujoco.Coverage do
     bound = MapSet.new(functions.generated ++ functions.by_hand)
     mjs = Enum.filter(declarations, &String.starts_with?(&1.name, "mjs_"))
 
-    %{total: length(mjs), bound: Enum.count(mjs, &MapSet.member?(bound, &1.name))}
+    %{
+      total: length(mjs),
+      bound: mjs |> Enum.map(& &1.name) |> Enum.filter(&MapSet.member?(bound, &1)) |> Enum.sort()
+    }
   end
 
   # ------------------------------------------------------------------ markdown

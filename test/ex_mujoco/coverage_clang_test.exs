@@ -57,6 +57,8 @@ defmodule ExMujoco.CoverageClangTest do
     assert verdict(report, "read sensor data") == :yes
     assert verdict(report, "read contacts") == :partial
 
+    # The `mjs_*` calls that are bound are the spec's diagnostics; what writes a
+    # parameter is `mjs_setDouble` over an element pointer, so the verdict stays.
     assert verdict(
              report,
              "change a model parameter in memory (friction, mass, payload)"

@@ -170,6 +170,41 @@ defmodule ExMujoco.ApiTest do
     end
   end
 
+  describe "a spec is a resource of its own" do
+    test "a failed compile leaves the compiler's own sentence in the spec" do
+      {:ok, spec} =
+        ExMujoco.Spec.parse_string(
+          "<mujoco><worldbody><geom name='g' size='0.1' material='nope'/></worldbody></mujoco>"
+        )
+
+      assert {:error, %ExMujoco.Error{}} = ExMujoco.Spec.compile(spec)
+      assert Api.mjs_getError(spec) =~ "material 'nope' not found in geom 0"
+    end
+
+    test "a clean spec has no error and no warnings, and an index past them is nil" do
+      {:ok, spec} = ExMujoco.Spec.parse_string("<mujoco><worldbody/></mujoco>")
+
+      assert Api.mjs_getError(spec) == ""
+      assert Api.mjs_numWarnings(spec) == 0
+      assert Api.mjs_isWarning(spec) == 0
+      assert Api.mjs_getWarning(spec, 0) == nil
+    end
+
+    test "deep copy is a switch the spec answers 0 to" do
+      {:ok, spec} = ExMujoco.Spec.parse_string("<mujoco><worldbody/></mujoco>")
+
+      assert Api.mjs_setDeepCopy(spec, 1) == 0
+    end
+
+    test "the two calls that would free or wipe the spec are not offered" do
+      # The reference owns the `mjSpec`: `mj_deleteSpec` frees memory the
+      # resource still releases, and `mjs_defaultSpec` memsets the struct the
+      # spec's element lists hang from.
+      refute function_exported?(Api, :mj_deleteSpec, 1)
+      refute function_exported?(Api, :mjs_defaultSpec, 1)
+    end
+  end
+
   defp vector(values), do: for(value <- values, into: <<>>, do: <<value::float-native-64>>)
   defp values(binary), do: for(<<value::float-native-64 <- binary>>, do: value)
   defp ints(binary), do: for(<<value::signed-native-32 <- binary>>, do: value)
