@@ -16,9 +16,10 @@ defmodule ExMujoco.ApiTest do
     end
 
     test "a function the rule leaves out is not here at all" do
-      # `mju_printMat` prints `const mjtNum* mat` of `nrow × ncol`: nothing in
-      # the signature or the overrides states that, so the rule leaves it alone.
-      refute function_exported?(ExMujoco.Api, :mju_printMat, 3)
+      # `mju_printMatSparse` takes `const int* colind` whose length is the nnz
+      # its `rownnz` and `rowadr` hold: no expression over the parameters names
+      # it, so the rule leaves the function alone.
+      refute function_exported?(ExMujoco.Api, :mju_printMatSparse, 5)
     end
   end
 
@@ -107,6 +108,69 @@ defmodule ExMujoco.ApiTest do
     end
   end
 
+  describe "a buffer whose length a product of int parameters gives" do
+    test "a matrix shaped by its two counts" do
+      # The transpose of a 2×3 is the 3×2, and the answer comes back 3×2.
+      assert values(Api.mju_transpose(vector([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]), 2, 3)) ==
+               [1.0, 4.0, 2.0, 5.0, 3.0, 6.0]
+    end
+
+    test "a product is checked, by name, byte for byte" do
+      error =
+        assert_raise ArgumentError, fn ->
+          Api.mju_transpose(vector([1.0, 2.0, 3.0]), 2, 3)
+        end
+
+      assert error.message =~ "mat: mjtNum[nr*nc]"
+      assert error.message =~ "takes 48 bytes, got 24"
+    end
+
+    test "a matrix times a vector is sized by the row count" do
+      mat = vector([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+
+      assert values(Api.mju_mulMatVec(mat, vector([1.0, 0.0, 1.0]), 2, 3)) == [4.0, 10.0]
+    end
+
+    test "a sum of products sizes a banded matrix, and the pair inverts" do
+      # `(ntotal - ndense)*nband + ndense*ntotal` is 7 at (3, 2, 1), and the
+      # two directions of the conversion are each other's inverse.
+      dense = vector([1.0, 0.0, 2.0, 0.0, 3.0, 0.0, 4.0, 0.0, 5.0])
+      band = Api.mju_dense2Band(dense, 3, 2, 1)
+
+      assert byte_size(band) == 7 * 8
+
+      assert values(Api.mju_band2Dense(band, 3, 2, 1, 0)) ==
+               [1.0, 0.0, 0.0, 0.0, 3.0, 0.0, 4.0, 0.0, 5.0]
+    end
+
+    test "a contact force goes into the pyramid frame and comes back" do
+      # `mju_encodePyramid` writes 2*(dim-1) slots of the 2*dim it is given, so
+      # the tail reads as zeros rather than as the allocator had.
+      mu = vector([0.5, 0.5])
+      pyramid = Api.mju_encodePyramid(vector([1.0, 0.25, 0.0]), mu, 2)
+
+      assert values(pyramid) == [0.75, 0.25, 0.0, 0.0]
+      assert values(Api.mju_decodePyramid(pyramid, mu, 2)) == [1.0, 0.25, 0.0]
+    end
+
+    test "the sparse copy answers that the buffers were large enough" do
+      # `mju_dense2sparse` answers 1 when `nnz` cannot hold the matrix and 0
+      # when it did write the whole of it.
+      dense = vector([1.0, 0.0, 2.0, 0.0, 3.0, 0.0, 4.0, 0.0, 5.0])
+
+      {too_small, _res, _rownnz, _rowadr, _colind} = Api.mju_dense2sparse(dense, 3, 3, 3)
+      {fits, res, rownnz, rowadr, colind} = Api.mju_dense2sparse(dense, 3, 3, 5)
+
+      assert too_small == 1
+      assert fits == 0
+      assert values(res) == [1.0, 2.0, 3.0, 4.0, 5.0]
+      assert ints(rownnz) == [2, 1, 2]
+      assert ints(rowadr) == [0, 2, 3]
+      assert ints(colind) == [0, 2, 1, 0, 2]
+    end
+  end
+
   defp vector(values), do: for(value <- values, into: <<>>, do: <<value::float-native-64>>)
   defp values(binary), do: for(<<value::float-native-64 <- binary>>, do: value)
+  defp ints(binary), do: for(<<value::signed-native-32 <- binary>>, do: value)
 end

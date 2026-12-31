@@ -40,6 +40,11 @@ LDFLAGS=/link /LIBPATH:"$(MUJOCO_DIR)\lib" mujoco.lib
 SOURCES=$(C_SRC)\ex_mujoco_nif.cpp $(C_SRC)\gl.cpp $(C_SRC)\renderer.cpp $(C_SRC)\spec.cpp
 PRELOAD_SOURCES=$(C_SRC)\preload.cpp
 FINE_HEADERS=$(FINE_INCLUDE_DIR)\*.hpp
+# Our own headers and the generator's includes, named rather than globbed
+# because Windows has no `wildcard`: a change to one of them has to rebuild the
+# NIF, or the build keeps answering as the old one.
+PROJECT_HEADERS=$(C_SRC)\gl.hpp $(C_SRC)\handles.hpp $(C_SRC)\exceptions.hpp $(C_SRC)\mj_call.hpp $(C_SRC)\out_buffer.hpp $(C_SRC)\renderer.hpp
+GENERATED=$(C_SRC)\generated\functions.inc $(C_SRC)\generated\fields.inc
 
 all: mujoco $(NIF_PATH) $(PRELOAD_PATH)
 
@@ -49,7 +54,7 @@ mujoco:
 # `/Fe` is a compiler option and has to come before `/link`; after it, `cl` hands
 # it to the linker, which does not recognise it, warns, and writes the DLL under
 # its default name instead of ours.
-$(NIF_PATH): $(SOURCES) $(FINE_HEADERS)
+$(NIF_PATH): $(SOURCES) $(FINE_HEADERS) $(PROJECT_HEADERS) $(GENERATED)
 	@ if not exist "$(PRIV_DIR)" mkdir "$(PRIV_DIR)"
 	cl $(CPPFLAGS) $(SOURCES) /Fe"$(NIF_PATH)" $(LDFLAGS)
 

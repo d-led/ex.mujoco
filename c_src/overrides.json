@@ -76,7 +76,45 @@
     "mju_eye": {"mat": "n*n"},
     "mju_cholFactor": {"mat": "n*n"},
     "mju_cholSolve": {"res": "n", "mat": "n*n", "vec": "n"},
-    "mju_cholUpdate": {"mat": "n*n", "x": "n"}
+    "mju_cholUpdate": {"mat": "n*n", "x": "n"},
+    "mju_mulMatVec": {"res": "nr", "mat": "nr*nc", "vec": "nc"},
+    "mju_mulMatTVec": {"res": "nc", "mat": "nr*nc", "vec": "nr"},
+    "mju_transpose": {"res": "nr*nc", "mat": "nr*nc"},
+    "mju_mulMatMat": {"res": "r1*c2", "mat1": "r1*c1", "mat2": "c1*c2"},
+    "mju_mulMatMatT": {"res": "r1*r2", "mat1": "r1*c1", "mat2": "r2*c1"},
+    "mju_mulMatTMat": {"res": "c1*c2", "mat1": "r1*c1", "mat2": "r1*c2"},
+    "mju_sqrMatTD": {"res": "nc*nc", "mat": "nr*nc", "diag": "nr"},
+    "mju_printMat": {"mat": "nr*nc"},
+    "mju_raySkin": {"face": "3*nface", "vert": "3*nvert"},
+    "mju_cholFactorBand": {"mat": "(ntotal-ndense)*nband+ndense*ntotal"},
+    "mju_cholSolveBand": {
+      "res": "ntotal",
+      "mat": "(ntotal-ndense)*nband+ndense*ntotal",
+      "vec": "ntotal"
+    },
+    "mju_band2Dense": {"res": "ntotal*ntotal", "mat": "(ntotal-ndense)*nband+ndense*ntotal"},
+    "mju_dense2Band": {"res": "(ntotal-ndense)*nband+ndense*ntotal", "mat": "ntotal*ntotal"},
+    "mju_bandMulMatVec": {
+      "res": "ntotal*nvec",
+      "mat": "(ntotal-ndense)*nband+ndense*ntotal",
+      "vec": "ntotal*nvec"
+    },
+    "mju_encodePyramid": {"pyramid": "2*dim", "force": "dim+1", "mu": "dim"},
+    "mju_decodePyramid": {"force": "dim+1", "pyramid": "2*dim", "mu": "dim"},
+    "mju_standardNormal": {"num2": "2"},
+    "mju_dense2sparse": {"res": "nnz", "mat": "nr*nc", "rownnz": "nr", "rowadr": "nr", "colind": "nnz"},
+    "mju_boxQP": {
+      "res": "n",
+      "R": "n*(n+7)",
+      "index": "n",
+      "H": "n*n",
+      "g": "n",
+      "lower": "n",
+      "upper": "n"
+    },
+    "mj_defaultSolRefImp": {"solref": "2", "solimp": "5"},
+    "mj_saveLastXML": {"error": "error_sz"},
+    "mj_printSchema": {"buffer": "buffer_sz"}
   },
   "reads": [
     "mju_addTo.res",
@@ -94,6 +132,8 @@
     "mju_cholUpdate.mat",
     "mju_cholUpdate.x",
     "mju_quatIntegrate.quat",
-    "mju_mat2Rot.quat"
+    "mju_mat2Rot.quat",
+    "mju_cholFactorBand.mat",
+    "mju_boxQP.res"
   ]
 }

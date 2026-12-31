@@ -3,6 +3,14 @@
 // One NIF per bound function, and every body is one call. `exmujoco::call`
 // turns MuJoCo's fatal error — which would otherwise abort the VM — into an
 // Elixir exception.
+// Update XML data structures with info from low-level model created with mj_loadXML, save as MJCF. If error is not NULL, it must have size error_sz. Nullable: error
+std::tuple<int64_t, ErlNifBinary> mj_saveLastXML(ErlNifEnv *env, std::string filename, fine::ResourcePtr<exmujoco::Model> m, int64_t error_sz) {
+  exmujoco::OutBuffer error_out(static_cast<size_t>((error_sz)) * sizeof(char));
+  int64_t answer = exmujoco::call([&] { return ::mj_saveLastXML(filename.c_str(), m->model, reinterpret_cast<char *>(error_out.data()), static_cast<int>(error_sz)); });
+  return std::make_tuple(answer, error_out.release());
+}
+FINE_NIF(mj_saveLastXML, 0);
+
 // Free last XML model if loaded. Called internally at each load.
 fine::Atom mj_freeLastXML(ErlNifEnv *env) {
   exmujoco::call([&] { ::mj_freeLastXML(); });
@@ -44,6 +52,15 @@ fine::Atom mj_inverseSkip(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, 
   return exmujoco::ok();
 }
 FINE_NIF(mj_inverseSkip, 0);
+
+// Set solver parameters to default values. Nullable: solref, solimp
+std::tuple<ErlNifBinary, ErlNifBinary> mj_defaultSolRefImp(ErlNifEnv *env) {
+  exmujoco::OutBuffer solref_out(static_cast<size_t>(2) * sizeof(mjtNum));
+  exmujoco::OutBuffer solimp_out(static_cast<size_t>(5) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_defaultSolRefImp(reinterpret_cast<mjtNum *>(solref_out.data()), reinterpret_cast<mjtNum *>(solimp_out.data())); });
+  return std::make_tuple(solref_out.release(), solimp_out.release());
+}
+FINE_NIF(mj_defaultSolRefImp, 0);
 
 // Return size of buffer needed to hold model.
 int64_t mj_sizeModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m) {
@@ -113,6 +130,21 @@ fine::Atom mj_printData(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fi
   return exmujoco::ok();
 }
 FINE_NIF(mj_printData, 0);
+
+// Print matrix to screen.
+fine::Atom mju_printMat(ErlNifEnv *env, ErlNifBinary mat, int64_t nr, int64_t nc) {
+  exmujoco::call([&] { ::mju_printMat(reinterpret_cast<const mjtNum *>(mat.data), static_cast<int>(nr), static_cast<int>(nc)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mju_printMat, 0);
+
+// Print internal XML schema as plain text or HTML, with style-padding or &nbsp;.
+std::tuple<int64_t, ErlNifBinary> mj_printSchema(ErlNifEnv *env, std::string filename, int64_t buffer_sz, int64_t flg_html, int64_t flg_pad) {
+  exmujoco::OutBuffer buffer_out(static_cast<size_t>((buffer_sz)) * sizeof(char));
+  int64_t answer = exmujoco::call([&] { return ::mj_printSchema(filename.c_str(), reinterpret_cast<char *>(buffer_out.data()), static_cast<int>(buffer_sz), static_cast<int>(flg_html), static_cast<int>(flg_pad)); });
+  return std::make_tuple(answer, buffer_out.release());
+}
+FINE_NIF(mj_printSchema, 0);
 
 // Run all kinematics-like computations (kinematics, comPos, camlight, flex, tendon).
 fine::Atom mj_fwdKinematics(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
@@ -577,6 +609,14 @@ std::tuple<double, ErlNifBinary, ErlNifBinary> mj_rayFlex(ErlNifEnv *env, fine::
 }
 FINE_NIF(mj_rayFlex, 0);
 
+// Intersect ray with skin; return nearest distance or -1 if no intersection, and also output nearest vertex id. Nullable: vertid
+std::tuple<double, ErlNifBinary> mju_raySkin(ErlNifEnv *env, int64_t nface, int64_t nvert, ErlNifBinary face, ErlNifBinary vert, ErlNifBinary pnt, ErlNifBinary vec) {
+  exmujoco::OutBuffer vertid_out(static_cast<size_t>(1) * sizeof(int));
+  double answer = exmujoco::call([&] { return ::mju_raySkin(static_cast<int>(nface), static_cast<int>(nvert), reinterpret_cast<const int *>(face.data), reinterpret_cast<const float *>(vert.data), reinterpret_cast<const mjtNum *>(pnt.data), reinterpret_cast<const mjtNum *>(vec.data), reinterpret_cast<int *>(vertid_out.data())); });
+  return std::make_tuple(answer, vertid_out.release());
+}
+FINE_NIF(mju_raySkin, 0);
+
 // Rotate 3D vec in horizontal plane by angle between (0,1) and (forward_x,forward_y).
 ErlNifBinary mjv_alignToCamera(ErlNifEnv *env, ErlNifBinary vec, ErlNifBinary forward) {
   exmujoco::OutBuffer res_out(static_cast<size_t>(3) * sizeof(mjtNum));
@@ -912,11 +952,35 @@ double mju_dot(ErlNifEnv *env, ErlNifBinary vec1, ErlNifBinary vec2, int64_t n) 
 }
 FINE_NIF(mju_dot, 0);
 
+// Multiply matrix and vector: res = mat * vec.
+ErlNifBinary mju_mulMatVec(ErlNifEnv *env, ErlNifBinary mat, ErlNifBinary vec, int64_t nr, int64_t nc) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((nr)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_mulMatVec(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), reinterpret_cast<const mjtNum *>(vec.data), static_cast<int>(nr), static_cast<int>(nc)); });
+  return res_out.release();
+}
+FINE_NIF(mju_mulMatVec, 0);
+
+// Multiply transposed matrix and vector: res = mat' * vec.
+ErlNifBinary mju_mulMatTVec(ErlNifEnv *env, ErlNifBinary mat, ErlNifBinary vec, int64_t nr, int64_t nc) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((nc)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_mulMatTVec(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), reinterpret_cast<const mjtNum *>(vec.data), static_cast<int>(nr), static_cast<int>(nc)); });
+  return res_out.release();
+}
+FINE_NIF(mju_mulMatTVec, 0);
+
 // Multiply square matrix with vectors on both sides: return vec1' * mat * vec2.
 double mju_mulVecMatVec(ErlNifEnv *env, ErlNifBinary vec1, ErlNifBinary mat, ErlNifBinary vec2, int64_t n) {
   return exmujoco::call([&] { return ::mju_mulVecMatVec(reinterpret_cast<const mjtNum *>(vec1.data), reinterpret_cast<const mjtNum *>(mat.data), reinterpret_cast<const mjtNum *>(vec2.data), static_cast<int>(n)); });
 }
 FINE_NIF(mju_mulVecMatVec, 0);
+
+// Transpose matrix: res = mat'.
+ErlNifBinary mju_transpose(ErlNifEnv *env, ErlNifBinary mat, int64_t nr, int64_t nc) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((nr*nc)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_transpose(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), static_cast<int>(nr), static_cast<int>(nc)); });
+  return res_out.release();
+}
+FINE_NIF(mju_transpose, 0);
 
 // Symmetrize square matrix res = (mat + mat')/2.
 ErlNifBinary mju_symmetrize(ErlNifEnv *env, ErlNifBinary mat, int64_t n) {
@@ -934,6 +998,38 @@ ErlNifBinary mju_eye(ErlNifEnv *env, int64_t n) {
 }
 FINE_NIF(mju_eye, 0);
 
+// Multiply matrices: res = mat1 * mat2.
+ErlNifBinary mju_mulMatMat(ErlNifEnv *env, ErlNifBinary mat1, ErlNifBinary mat2, int64_t r1, int64_t c1, int64_t c2) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((r1*c2)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_mulMatMat(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat1.data), reinterpret_cast<const mjtNum *>(mat2.data), static_cast<int>(r1), static_cast<int>(c1), static_cast<int>(c2)); });
+  return res_out.release();
+}
+FINE_NIF(mju_mulMatMat, 0);
+
+// Multiply matrices, second argument transposed: res = mat1 * mat2'.
+ErlNifBinary mju_mulMatMatT(ErlNifEnv *env, ErlNifBinary mat1, ErlNifBinary mat2, int64_t r1, int64_t c1, int64_t r2) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((r1*r2)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_mulMatMatT(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat1.data), reinterpret_cast<const mjtNum *>(mat2.data), static_cast<int>(r1), static_cast<int>(c1), static_cast<int>(r2)); });
+  return res_out.release();
+}
+FINE_NIF(mju_mulMatMatT, 0);
+
+// Multiply matrices, first argument transposed: res = mat1' * mat2.
+ErlNifBinary mju_mulMatTMat(ErlNifEnv *env, ErlNifBinary mat1, ErlNifBinary mat2, int64_t r1, int64_t c1, int64_t c2) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((c1*c2)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_mulMatTMat(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat1.data), reinterpret_cast<const mjtNum *>(mat2.data), static_cast<int>(r1), static_cast<int>(c1), static_cast<int>(c2)); });
+  return res_out.release();
+}
+FINE_NIF(mju_mulMatTMat, 0);
+
+// Set res = mat' * diag * mat if diag is not NULL, and res = mat' * mat otherwise.
+ErlNifBinary mju_sqrMatTD(ErlNifEnv *env, ErlNifBinary mat, ErlNifBinary diag, int64_t nr, int64_t nc) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((nc*nc)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_sqrMatTD(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), reinterpret_cast<const mjtNum *>(diag.data), static_cast<int>(nr), static_cast<int>(nc)); });
+  return res_out.release();
+}
+FINE_NIF(mju_sqrMatTD, 0);
+
 // Coordinate transform of 6D motion or force vector in rotation:translation format. rotnew2old is 3-by-3, NULL means no rotation; flg_force specifies force or motion type. Nullable: rotnew2old
 ErlNifBinary mju_transformSpatial(ErlNifEnv *env, ErlNifBinary vec, int64_t flg_force, ErlNifBinary newpos, ErlNifBinary oldpos, ErlNifBinary rotnew2old) {
   exmujoco::OutBuffer res_out(static_cast<size_t>(6) * sizeof(mjtNum));
@@ -941,6 +1037,17 @@ ErlNifBinary mju_transformSpatial(ErlNifEnv *env, ErlNifBinary vec, int64_t flg_
   return res_out.release();
 }
 FINE_NIF(mju_transformSpatial, 0);
+
+// Convert matrix from dense to sparse. nnz is size of res and colind; return 1 if too small, 0 otherwise.
+std::tuple<int64_t, ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary> mju_dense2sparse(ErlNifEnv *env, ErlNifBinary mat, int64_t nr, int64_t nc, int64_t nnz) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((nnz)) * sizeof(mjtNum));
+  exmujoco::OutBuffer rownnz_out(static_cast<size_t>((nr)) * sizeof(int));
+  exmujoco::OutBuffer rowadr_out(static_cast<size_t>((nr)) * sizeof(int));
+  exmujoco::OutBuffer colind_out(static_cast<size_t>((nnz)) * sizeof(int));
+  int64_t answer = exmujoco::call([&] { return ::mju_dense2sparse(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), static_cast<int>(nr), static_cast<int>(nc), reinterpret_cast<int *>(rownnz_out.data()), reinterpret_cast<int *>(rowadr_out.data()), reinterpret_cast<int *>(colind_out.data()), static_cast<int>(nnz)); });
+  return std::make_tuple(answer, res_out.release(), rownnz_out.release(), rowadr_out.release(), colind_out.release());
+}
+FINE_NIF(mju_dense2sparse, 0);
 
 // Rotate vector by quaternion.
 ErlNifBinary mju_rotVecQuat(ErlNifEnv *env, ErlNifBinary vec, ErlNifBinary quat) {
@@ -1120,6 +1227,49 @@ std::tuple<int64_t, ErlNifBinary, ErlNifBinary> mju_cholUpdate(ErlNifEnv *env, E
 }
 FINE_NIF(mju_cholUpdate, 0);
 
+// Band-dense Cholesky decomposition. Return minimum value in the factorized diagonal, or 0 if rank-deficient. mat has (ntotal-ndense) x nband + ndense x ntotal elements. The first (ntotal-ndense) x nband store the band part, left of diagonal, inclusive. The second ndense x ntotal store the band part as entire dense rows. Add diagadd+diagmul*mat_ii to diagonal before factorization.
+std::tuple<double, ErlNifBinary> mju_cholFactorBand(ErlNifEnv *env, ErlNifBinary mat, int64_t ntotal, int64_t nband, int64_t ndense, double diagadd, double diagmul) {
+  const std::size_t mat_bytes = static_cast<size_t>(((ntotal-ndense)*nband+ndense*ntotal)) * sizeof(mjtNum);
+  exmujoco::OutBuffer mat_out(mat_bytes);
+  std::memcpy(mat_out.data(), mat.data, mat_bytes);
+
+  double answer = exmujoco::call([&] { return ::mju_cholFactorBand(reinterpret_cast<mjtNum *>(mat_out.data()), static_cast<int>(ntotal), static_cast<int>(nband), static_cast<int>(ndense), static_cast<mjtNum>(diagadd), static_cast<mjtNum>(diagmul)); });
+  return std::make_tuple(answer, mat_out.release());
+}
+FINE_NIF(mju_cholFactorBand, 0);
+
+// Solve (mat*mat')*res = vec where mat is a band-dense Cholesky factor.
+ErlNifBinary mju_cholSolveBand(ErlNifEnv *env, ErlNifBinary mat, ErlNifBinary vec, int64_t ntotal, int64_t nband, int64_t ndense) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((ntotal)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_cholSolveBand(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), reinterpret_cast<const mjtNum *>(vec.data), static_cast<int>(ntotal), static_cast<int>(nband), static_cast<int>(ndense)); });
+  return res_out.release();
+}
+FINE_NIF(mju_cholSolveBand, 0);
+
+// Convert banded matrix to dense matrix, fill upper triangle if flg_sym>0.
+ErlNifBinary mju_band2Dense(ErlNifEnv *env, ErlNifBinary mat, int64_t ntotal, int64_t nband, int64_t ndense, int64_t flg_sym) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((ntotal*ntotal)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_band2Dense(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), static_cast<int>(ntotal), static_cast<int>(nband), static_cast<int>(ndense), static_cast<mjtBool>(flg_sym)); });
+  return res_out.release();
+}
+FINE_NIF(mju_band2Dense, 0);
+
+// Convert dense matrix to banded matrix.
+ErlNifBinary mju_dense2Band(ErlNifEnv *env, ErlNifBinary mat, int64_t ntotal, int64_t nband, int64_t ndense) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>(((ntotal-ndense)*nband+ndense*ntotal)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_dense2Band(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), static_cast<int>(ntotal), static_cast<int>(nband), static_cast<int>(ndense)); });
+  return res_out.release();
+}
+FINE_NIF(mju_dense2Band, 0);
+
+// Multiply band-diagonal matrix with nvec vectors, include upper triangle if flg_sym>0.
+ErlNifBinary mju_bandMulMatVec(ErlNifEnv *env, ErlNifBinary mat, ErlNifBinary vec, int64_t ntotal, int64_t nband, int64_t ndense, int64_t nvec, int64_t flg_sym) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((ntotal*nvec)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_bandMulMatVec(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(mat.data), reinterpret_cast<const mjtNum *>(vec.data), static_cast<int>(ntotal), static_cast<int>(nband), static_cast<int>(ndense), static_cast<int>(nvec), static_cast<mjtBool>(flg_sym)); });
+  return res_out.release();
+}
+FINE_NIF(mju_bandMulMatVec, 0);
+
 // Address of diagonal element i in band-dense matrix representation.
 int64_t mju_bandDiag(ErlNifEnv *env, int64_t i, int64_t ntotal, int64_t nband, int64_t ndense) {
   return exmujoco::call([&] { return ::mju_bandDiag(static_cast<int>(i), static_cast<int>(ntotal), static_cast<int>(nband), static_cast<int>(ndense)); });
@@ -1135,6 +1285,19 @@ std::tuple<int64_t, ErlNifBinary, ErlNifBinary, ErlNifBinary> mju_eig3(ErlNifEnv
   return std::make_tuple(answer, eigval_out.release(), eigvec_out.release(), quat_out.release());
 }
 FINE_NIF(mju_eig3, 0);
+
+// minimize 0.5*x'*H*x + x'*g s.t. lower <= x <= upper; return rank or -1 if failed inputs: n - problem dimension H - SPD matrix n*n g - bias vector n lower - lower bounds n upper - upper bounds n res - solution warmstart n return value: nfree <= n - rank of unconstrained subspace, -1 if failure outputs (required): res - solution n R - subspace Cholesky factor nfree*nfree allocated: n*(n+7) outputs (optional): index - set of free dimensions nfree allocated: n notes: the initial value of res is used to warmstart the solver R must have allocatd size n*(n+7), but only nfree*nfree values are used in output index (if given) must have allocated size n, but only nfree values are used in output only the lower triangles of H and R and are read from and written to, respectively the convenience function mju_boxQPmalloc allocates the required data structures Nullable: index, lower, upper
+std::tuple<int64_t, ErlNifBinary, ErlNifBinary, ErlNifBinary> mju_boxQP(ErlNifEnv *env, ErlNifBinary res, ErlNifBinary h, ErlNifBinary g, int64_t n, ErlNifBinary lower, ErlNifBinary upper) {
+  const std::size_t res_bytes = static_cast<size_t>((n)) * sizeof(mjtNum);
+  exmujoco::OutBuffer res_out(res_bytes);
+  std::memcpy(res_out.data(), res.data, res_bytes);
+
+  exmujoco::OutBuffer r_out(static_cast<size_t>((n*(n+7))) * sizeof(mjtNum));
+  exmujoco::OutBuffer index_out(static_cast<size_t>((n)) * sizeof(int));
+  int64_t answer = exmujoco::call([&] { return ::mju_boxQP(reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<mjtNum *>(r_out.data()), reinterpret_cast<int *>(index_out.data()), reinterpret_cast<const mjtNum *>(h.data), reinterpret_cast<const mjtNum *>(g.data), static_cast<int>(n), reinterpret_cast<const mjtNum *>(lower.data), reinterpret_cast<const mjtNum *>(upper.data)); });
+  return std::make_tuple(answer, res_out.release(), r_out.release(), index_out.release());
+}
+FINE_NIF(mju_boxQP, 0);
 
 // Muscle active force, prm = (range[2], force, scale, lmin, lmax, vmax, fpmax, fvmax).
 double mju_muscleGain(ErlNifEnv *env, double len, double vel, ErlNifBinary lengthrange, double acc0, ErlNifBinary prm) {
@@ -1153,6 +1316,22 @@ double mju_muscleDynamics(ErlNifEnv *env, double ctrl, double act, ErlNifBinary 
   return exmujoco::call([&] { return ::mju_muscleDynamics(static_cast<mjtNum>(ctrl), static_cast<mjtNum>(act), reinterpret_cast<const mjtNum *>(prm.data)); });
 }
 FINE_NIF(mju_muscleDynamics, 0);
+
+// Convert contact force to pyramid representation.
+ErlNifBinary mju_encodePyramid(ErlNifEnv *env, ErlNifBinary force, ErlNifBinary mu, int64_t dim) {
+  exmujoco::OutBuffer pyramid_out(static_cast<size_t>((2*dim)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_encodePyramid(reinterpret_cast<mjtNum *>(pyramid_out.data()), reinterpret_cast<const mjtNum *>(force.data), reinterpret_cast<const mjtNum *>(mu.data), static_cast<int>(dim)); });
+  return pyramid_out.release();
+}
+FINE_NIF(mju_encodePyramid, 0);
+
+// Convert pyramid representation to contact force.
+ErlNifBinary mju_decodePyramid(ErlNifEnv *env, ErlNifBinary pyramid, ErlNifBinary mu, int64_t dim) {
+  exmujoco::OutBuffer force_out(static_cast<size_t>((dim+1)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mju_decodePyramid(reinterpret_cast<mjtNum *>(force_out.data()), reinterpret_cast<const mjtNum *>(pyramid.data), reinterpret_cast<const mjtNum *>(mu.data), static_cast<int>(dim)); });
+  return force_out.release();
+}
+FINE_NIF(mju_decodePyramid, 0);
 
 // Integrate spring-damper analytically; return pos(dt).
 double mju_springDamper(ErlNifEnv *env, double pos0, double vel0, double kp, double kv, double dt) {
@@ -1231,6 +1410,14 @@ int64_t mju_isZero(ErlNifEnv *env, ErlNifBinary vec, int64_t n) {
   return exmujoco::call([&] { return ::mju_isZero(reinterpret_cast<const mjtNum *>(vec.data), static_cast<int>(n)); });
 }
 FINE_NIF(mju_isZero, 0);
+
+// Standard normal random number generator (optional second number).
+std::tuple<double, ErlNifBinary> mju_standardNormal(ErlNifEnv *env) {
+  exmujoco::OutBuffer num2_out(static_cast<size_t>(2) * sizeof(mjtNum));
+  double answer = exmujoco::call([&] { return ::mju_standardNormal(reinterpret_cast<mjtNum *>(num2_out.data())); });
+  return std::make_tuple(answer, num2_out.release());
+}
+FINE_NIF(mju_standardNormal, 0);
 
 // Convert from float to mjtNum.
 ErlNifBinary mju_f2n(ErlNifEnv *env, ErlNifBinary vec, int64_t n) {

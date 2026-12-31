@@ -5,10 +5,16 @@
 // checked, hands its data to C, and returns it. When the call raises instead —
 // MuJoCo fails a call with an exception — the memory goes back here rather
 // than leaking.
+//
+// The memory is zeroed first: a function that writes fewer slots than its
+// buffer holds (`mju_encodePyramid` writes `2*(dim-1)` of `2*dim`) would
+// otherwise hand the caller whatever the allocator had, and the same call
+// would answer differently twice.
 
 #pragma once
 
 #include <cstddef>
+#include <cstring>
 #include <new>
 
 #include <erl_nif.h>
@@ -23,6 +29,7 @@ class OutBuffer {
     if (!enif_alloc_binary(size, &binary_)) {
       throw std::bad_alloc();
     }
+    std::memset(binary_.data, 0, size);
   }
 
   ~OutBuffer() {

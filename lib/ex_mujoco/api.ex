@@ -22,6 +22,15 @@ defmodule ExMujoco.Api do
   alias ExMujoco.Native
 
   @doc """
+  `mj_saveLastXML` — Update XML data structures with info from low-level model created with mj_loadXML, save as MJCF. If error is not NULL, it must have size error_sz. Nullable: error
+
+  `int mj_saveLastXML(char* filename, mjModel* m, char* error, int error_sz)` in C.
+  """
+  @doc group: "Parse and compile"
+
+  def mj_saveLastXML(filename, m, error_sz), do: Native.mj_saveLastXML(filename, m, error_sz)
+
+  @doc """
   `mj_freeLastXML` — Free last XML model if loaded. Called internally at each load.
 
   `void mj_freeLastXML()` in C.
@@ -76,6 +85,15 @@ defmodule ExMujoco.Api do
 
   def mj_inverseSkip(m, d, skipstage, skipsensor),
     do: Native.mj_inverseSkip(m, d, skipstage, skipsensor)
+
+  @doc """
+  `mj_defaultSolRefImp` — Set solver parameters to default values. Nullable: solref, solimp
+
+  `void mj_defaultSolRefImp(mjtNum* solref, mjtNum* solimp)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_defaultSolRefImp(), do: Native.mj_defaultSolRefImp()
 
   @doc """
   `mj_sizeModel` — Return size of buffer needed to hold model.
@@ -168,6 +186,28 @@ defmodule ExMujoco.Api do
   @doc group: "Printing"
 
   def mj_printData(m, d, filename), do: Native.mj_printData(m, d, filename)
+
+  @doc """
+  `mju_printMat` — Print matrix to screen.
+
+  `void mju_printMat(mjtNum* mat, int nr, int nc)` in C.
+  """
+  @doc group: "Printing"
+
+  def mju_printMat(mat, nr, nc) do
+    expect_buffer!(mat, "mat: mjtNum[nr*nc]", nr * nc * 8)
+    Native.mju_printMat(mat, nr, nc)
+  end
+
+  @doc """
+  `mj_printSchema` — Print internal XML schema as plain text or HTML, with style-padding or &nbsp;.
+
+  `int mj_printSchema(char* filename, char* buffer, int buffer_sz, int flg_html, int flg_pad)` in C.
+  """
+  @doc group: "Printing"
+
+  def mj_printSchema(filename, buffer_sz, flg_html, flg_pad),
+    do: Native.mj_printSchema(filename, buffer_sz, flg_html, flg_pad)
 
   @doc """
   `mj_fwdKinematics` — Run all kinematics-like computations (kinematics, comPos, camlight, flex, tendon).
@@ -792,6 +832,21 @@ defmodule ExMujoco.Api do
   end
 
   @doc """
+  `mju_raySkin` — Intersect ray with skin; return nearest distance or -1 if no intersection, and also output nearest vertex id. Nullable: vertid
+
+  `mjtNum mju_raySkin(int nface, int nvert, int* face, float* vert, mjtNum pnt, mjtNum vec, int vertid)` in C.
+  """
+  @doc group: "Ray casting"
+
+  def mju_raySkin(nface, nvert, face, vert, pnt, vec) do
+    expect_buffer!(face, "face: int[3*nface]", 3 * nface * 4)
+    expect_buffer!(vert, "vert: float[3*nvert]", 3 * nvert * 4)
+    expect_buffer!(pnt, "pnt: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_raySkin(nface, nvert, face, vert, pnt, vec)
+  end
+
+  @doc """
   `mjv_alignToCamera` — Rotate 3D vec in horizontal plane by angle between (0,1) and (forward_x,forward_y).
 
   `void mjv_alignToCamera(mjtNum res, mjtNum vec, mjtNum forward)` in C.
@@ -1273,6 +1328,32 @@ defmodule ExMujoco.Api do
   end
 
   @doc """
+  `mju_mulMatVec` — Multiply matrix and vector: res = mat * vec.
+
+  `void mju_mulMatVec(mjtNum* res, mjtNum* mat, mjtNum* vec, int nr, int nc)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_mulMatVec(mat, vec, nr, nc) do
+    expect_buffer!(mat, "mat: mjtNum[nr*nc]", nr * nc * 8)
+    expect_buffer!(vec, "vec: mjtNum[nc]", nc * 8)
+    Native.mju_mulMatVec(mat, vec, nr, nc)
+  end
+
+  @doc """
+  `mju_mulMatTVec` — Multiply transposed matrix and vector: res = mat' * vec.
+
+  `void mju_mulMatTVec(mjtNum* res, mjtNum* mat, mjtNum* vec, int nr, int nc)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_mulMatTVec(mat, vec, nr, nc) do
+    expect_buffer!(mat, "mat: mjtNum[nr*nc]", nr * nc * 8)
+    expect_buffer!(vec, "vec: mjtNum[nr]", nr * 8)
+    Native.mju_mulMatTVec(mat, vec, nr, nc)
+  end
+
+  @doc """
   `mju_mulVecMatVec` — Multiply square matrix with vectors on both sides: return vec1' * mat * vec2.
 
   `mjtNum mju_mulVecMatVec(mjtNum* vec1, mjtNum* mat, mjtNum* vec2, int n)` in C.
@@ -1284,6 +1365,18 @@ defmodule ExMujoco.Api do
     expect_buffer!(mat, "mat: mjtNum[n*n]", n * n * 8)
     expect_buffer!(vec2, "vec2: mjtNum[n]", n * 8)
     Native.mju_mulVecMatVec(vec1, mat, vec2, n)
+  end
+
+  @doc """
+  `mju_transpose` — Transpose matrix: res = mat'.
+
+  `void mju_transpose(mjtNum* res, mjtNum* mat, int nr, int nc)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_transpose(mat, nr, nc) do
+    expect_buffer!(mat, "mat: mjtNum[nr*nc]", nr * nc * 8)
+    Native.mju_transpose(mat, nr, nc)
   end
 
   @doc """
@@ -1308,6 +1401,58 @@ defmodule ExMujoco.Api do
   def mju_eye(n), do: Native.mju_eye(n)
 
   @doc """
+  `mju_mulMatMat` — Multiply matrices: res = mat1 * mat2.
+
+  `void mju_mulMatMat(mjtNum* res, mjtNum* mat1, mjtNum* mat2, int r1, int c1, int c2)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_mulMatMat(mat1, mat2, r1, c1, c2) do
+    expect_buffer!(mat1, "mat1: mjtNum[r1*c1]", r1 * c1 * 8)
+    expect_buffer!(mat2, "mat2: mjtNum[c1*c2]", c1 * c2 * 8)
+    Native.mju_mulMatMat(mat1, mat2, r1, c1, c2)
+  end
+
+  @doc """
+  `mju_mulMatMatT` — Multiply matrices, second argument transposed: res = mat1 * mat2'.
+
+  `void mju_mulMatMatT(mjtNum* res, mjtNum* mat1, mjtNum* mat2, int r1, int c1, int r2)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_mulMatMatT(mat1, mat2, r1, c1, r2) do
+    expect_buffer!(mat1, "mat1: mjtNum[r1*c1]", r1 * c1 * 8)
+    expect_buffer!(mat2, "mat2: mjtNum[r2*c1]", r2 * c1 * 8)
+    Native.mju_mulMatMatT(mat1, mat2, r1, c1, r2)
+  end
+
+  @doc """
+  `mju_mulMatTMat` — Multiply matrices, first argument transposed: res = mat1' * mat2.
+
+  `void mju_mulMatTMat(mjtNum* res, mjtNum* mat1, mjtNum* mat2, int r1, int c1, int c2)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_mulMatTMat(mat1, mat2, r1, c1, c2) do
+    expect_buffer!(mat1, "mat1: mjtNum[r1*c1]", r1 * c1 * 8)
+    expect_buffer!(mat2, "mat2: mjtNum[r1*c2]", r1 * c2 * 8)
+    Native.mju_mulMatTMat(mat1, mat2, r1, c1, c2)
+  end
+
+  @doc """
+  `mju_sqrMatTD` — Set res = mat' * diag * mat if diag is not NULL, and res = mat' * mat otherwise.
+
+  `void mju_sqrMatTD(mjtNum* res, mjtNum* mat, mjtNum* diag, int nr, int nc)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_sqrMatTD(mat, diag, nr, nc) do
+    expect_buffer!(mat, "mat: mjtNum[nr*nc]", nr * nc * 8)
+    expect_buffer!(diag, "diag: mjtNum[nr]", nr * 8)
+    Native.mju_sqrMatTD(mat, diag, nr, nc)
+  end
+
+  @doc """
   `mju_transformSpatial` — Coordinate transform of 6D motion or force vector in rotation:translation format. rotnew2old is 3-by-3, NULL means no rotation; flg_force specifies force or motion type. Nullable: rotnew2old
 
   `void mju_transformSpatial(mjtNum res, mjtNum vec, int flg_force, mjtNum newpos, mjtNum oldpos, mjtNum rotnew2old)` in C.
@@ -1320,6 +1465,18 @@ defmodule ExMujoco.Api do
     expect_buffer!(oldpos, "oldpos: mjtNum[3]", 24)
     expect_buffer!(rotnew2old, "rotnew2old: mjtNum[9]", 72)
     Native.mju_transformSpatial(vec, flg_force, newpos, oldpos, rotnew2old)
+  end
+
+  @doc """
+  `mju_dense2sparse` — Convert matrix from dense to sparse. nnz is size of res and colind; return 1 if too small, 0 otherwise.
+
+  `int mju_dense2sparse(mjtNum* res, mjtNum* mat, int nr, int nc, int* rownnz, int* rowadr, int* colind, int nnz)` in C.
+  """
+  @doc group: "Sparse math"
+
+  def mju_dense2sparse(mat, nr, nc, nnz) do
+    expect_buffer!(mat, "mat: mjtNum[nr*nc]", nr * nc * 8)
+    Native.mju_dense2sparse(mat, nr, nc, nnz)
   end
 
   @doc """
@@ -1578,6 +1735,88 @@ defmodule ExMujoco.Api do
   end
 
   @doc """
+  `mju_cholFactorBand` — Band-dense Cholesky decomposition. Return minimum value in the factorized diagonal, or 0 if rank-deficient. mat has (ntotal-ndense) x nband + ndense x ntotal elements. The first (ntotal-ndense) x nband store the band part, left of diagonal, inclusive. The second ndense x ntotal store the band part as entire dense rows. Add diagadd+diagmul*mat_ii to diagonal before factorization.
+
+  `mjtNum mju_cholFactorBand(mjtNum* mat, int ntotal, int nband, int ndense, mjtNum diagadd, mjtNum diagmul)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_cholFactorBand(mat, ntotal, nband, ndense, diagadd, diagmul) do
+    expect_buffer!(
+      mat,
+      "mat: mjtNum[(ntotal-ndense)*nband+ndense*ntotal]",
+      ((ntotal - ndense) * nband + ndense * ntotal) * 8
+    )
+
+    Native.mju_cholFactorBand(mat, ntotal, nband, ndense, diagadd, diagmul)
+  end
+
+  @doc """
+  `mju_cholSolveBand` — Solve (mat*mat')*res = vec where mat is a band-dense Cholesky factor.
+
+  `void mju_cholSolveBand(mjtNum* res, mjtNum* mat, mjtNum* vec, int ntotal, int nband, int ndense)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_cholSolveBand(mat, vec, ntotal, nband, ndense) do
+    expect_buffer!(
+      mat,
+      "mat: mjtNum[(ntotal-ndense)*nband+ndense*ntotal]",
+      ((ntotal - ndense) * nband + ndense * ntotal) * 8
+    )
+
+    expect_buffer!(vec, "vec: mjtNum[ntotal]", ntotal * 8)
+    Native.mju_cholSolveBand(mat, vec, ntotal, nband, ndense)
+  end
+
+  @doc """
+  `mju_band2Dense` — Convert banded matrix to dense matrix, fill upper triangle if flg_sym>0.
+
+  `void mju_band2Dense(mjtNum* res, mjtNum* mat, int ntotal, int nband, int ndense, mjtBool flg_sym)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_band2Dense(mat, ntotal, nband, ndense, flg_sym) do
+    expect_buffer!(
+      mat,
+      "mat: mjtNum[(ntotal-ndense)*nband+ndense*ntotal]",
+      ((ntotal - ndense) * nband + ndense * ntotal) * 8
+    )
+
+    Native.mju_band2Dense(mat, ntotal, nband, ndense, flg_sym)
+  end
+
+  @doc """
+  `mju_dense2Band` — Convert dense matrix to banded matrix.
+
+  `void mju_dense2Band(mjtNum* res, mjtNum* mat, int ntotal, int nband, int ndense)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_dense2Band(mat, ntotal, nband, ndense) do
+    expect_buffer!(mat, "mat: mjtNum[ntotal*ntotal]", ntotal * ntotal * 8)
+    Native.mju_dense2Band(mat, ntotal, nband, ndense)
+  end
+
+  @doc """
+  `mju_bandMulMatVec` — Multiply band-diagonal matrix with nvec vectors, include upper triangle if flg_sym>0.
+
+  `void mju_bandMulMatVec(mjtNum* res, mjtNum* mat, mjtNum* vec, int ntotal, int nband, int ndense, int nvec, mjtBool flg_sym)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_bandMulMatVec(mat, vec, ntotal, nband, ndense, nvec, flg_sym) do
+    expect_buffer!(
+      mat,
+      "mat: mjtNum[(ntotal-ndense)*nband+ndense*ntotal]",
+      ((ntotal - ndense) * nband + ndense * ntotal) * 8
+    )
+
+    expect_buffer!(vec, "vec: mjtNum[ntotal*nvec]", ntotal * nvec * 8)
+    Native.mju_bandMulMatVec(mat, vec, ntotal, nband, ndense, nvec, flg_sym)
+  end
+
+  @doc """
   `mju_bandDiag` — Address of diagonal element i in band-dense matrix representation.
 
   `int mju_bandDiag(int i, int ntotal, int nband, int ndense)` in C.
@@ -1596,6 +1835,22 @@ defmodule ExMujoco.Api do
   def mju_eig3(mat) do
     expect_buffer!(mat, "mat: mjtNum[9]", 72)
     Native.mju_eig3(mat)
+  end
+
+  @doc """
+  `mju_boxQP` — minimize 0.5*x'*H*x + x'*g s.t. lower <= x <= upper; return rank or -1 if failed inputs: n - problem dimension H - SPD matrix n*n g - bias vector n lower - lower bounds n upper - upper bounds n res - solution warmstart n return value: nfree <= n - rank of unconstrained subspace, -1 if failure outputs (required): res - solution n R - subspace Cholesky factor nfree*nfree allocated: n*(n+7) outputs (optional): index - set of free dimensions nfree allocated: n notes: the initial value of res is used to warmstart the solver R must have allocatd size n*(n+7), but only nfree*nfree values are used in output index (if given) must have allocated size n, but only nfree values are used in output only the lower triangles of H and R and are read from and written to, respectively the convenience function mju_boxQPmalloc allocates the required data structures Nullable: index, lower, upper
+
+  `int mju_boxQP(mjtNum* res, mjtNum* R, int* index, mjtNum* H, mjtNum* g, int n, mjtNum* lower, mjtNum* upper)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_boxQP(res, h, g, n, lower, upper) do
+    expect_buffer!(res, "res: mjtNum[n]", n * 8)
+    expect_buffer!(h, "H: mjtNum[n*n]", n * n * 8)
+    expect_buffer!(g, "g: mjtNum[n]", n * 8)
+    expect_buffer!(lower, "lower: mjtNum[n]", n * 8)
+    expect_buffer!(upper, "upper: mjtNum[n]", n * 8)
+    Native.mju_boxQP(res, h, g, n, lower, upper)
   end
 
   @doc """
@@ -1634,6 +1889,32 @@ defmodule ExMujoco.Api do
   def mju_muscleDynamics(ctrl, act, prm) do
     expect_buffer!(prm, "prm: mjtNum[3]", 24)
     Native.mju_muscleDynamics(ctrl, act, prm)
+  end
+
+  @doc """
+  `mju_encodePyramid` — Convert contact force to pyramid representation.
+
+  `void mju_encodePyramid(mjtNum* pyramid, mjtNum* force, mjtNum* mu, int dim)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_encodePyramid(force, mu, dim) do
+    expect_buffer!(force, "force: mjtNum[dim+1]", (dim + 1) * 8)
+    expect_buffer!(mu, "mu: mjtNum[dim]", dim * 8)
+    Native.mju_encodePyramid(force, mu, dim)
+  end
+
+  @doc """
+  `mju_decodePyramid` — Convert pyramid representation to contact force.
+
+  `void mju_decodePyramid(mjtNum* force, mjtNum* pyramid, mjtNum* mu, int dim)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_decodePyramid(pyramid, mu, dim) do
+    expect_buffer!(pyramid, "pyramid: mjtNum[2*dim]", 2 * dim * 8)
+    expect_buffer!(mu, "mu: mjtNum[dim]", dim * 8)
+    Native.mju_decodePyramid(pyramid, mu, dim)
   end
 
   @doc """
@@ -1747,6 +2028,15 @@ defmodule ExMujoco.Api do
     expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
     Native.mju_isZero(vec, n)
   end
+
+  @doc """
+  `mju_standardNormal` — Standard normal random number generator (optional second number).
+
+  `mjtNum mju_standardNormal(mjtNum* num2)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_standardNormal(), do: Native.mju_standardNormal()
 
   @doc """
   `mju_f2n` — Convert from float to mjtNum.

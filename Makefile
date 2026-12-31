@@ -56,6 +56,10 @@ PRELOAD_SOURCES := $(C_SRC)/preload.cpp
 SOURCES := $(filter-out $(PRELOAD_SOURCES),$(wildcard $(C_SRC)/*.cpp))
 GENERATED := $(wildcard $(C_SRC)/generated/*.inc)
 FINE_HEADERS := $(wildcard $(FINE_INCLUDE_DIR)/*.hpp)
+# Our own headers are sources too: `out_buffer.hpp` and `handles.hpp` decide
+# what the NIF does, and a binary built before an edit to one of them answers
+# as the old one while saying nothing about it.
+PROJECT_HEADERS := $(wildcard $(C_SRC)/*.hpp)
 
 all: mujoco $(NIF_PATH) $(PRELOAD_PATH)
 	@ echo > /dev/null # nothing to be done, and nothing to say about it
@@ -66,7 +70,7 @@ all: mujoco $(NIF_PATH) $(PRELOAD_PATH)
 mujoco:
 	@ elixir "$(SCRIPT)" --ensure --priv "$(PRIV_DIR)"
 
-$(NIF_PATH): $(SOURCES) $(GENERATED) $(FINE_HEADERS)
+$(NIF_PATH): $(SOURCES) $(GENERATED) $(FINE_HEADERS) $(PROJECT_HEADERS)
 	@ mkdir -p "$(PRIV_DIR)"
 	$(CXX) $(CPPFLAGS) $(SOURCES) $(LDFLAGS) -o $(NIF_PATH)
 

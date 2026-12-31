@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 176 |
+| bound 1:1 by the generator | 198 |
 | bound by hand | 17 |
-| not bound | 346 |
+| not bound | 324 |
 | not bound, a signature a NIF can carry — held back by an override | 5 |
-| not bound, a signature a NIF cannot — a decision per function | 341 |
+| not bound, a signature a NIF cannot — a decision per function | 319 |
 
 
 ### Bound by hand
@@ -96,8 +96,8 @@ why.
 | Element casting | 24 |
 | OpenGL rendering | 24 |
 | Find and get utilities | 22 |
-| Initialization | 18 |
 | Non-tree elements | 18 |
+| Initialization | 17 |
 | Interaction | 17 |
 | Error and memory | 14 |
 | Plugins | 14 |
@@ -108,21 +108,20 @@ why.
 | Tree elements | 9 |
 | Virtual file system | 9 |
 | UI framework | 8 |
-| Decompositions / Solvers | 7 |
-| Parse and compile | 7 |
 | Resources | 7 |
-| Vector math | 7 |
 | Assets | 6 |
 | Attribute getters | 6 |
+| Parse and compile | 6 |
 | Asset cache | 5 |
-| Printing | 5 |
-| Miscellaneous | 4 |
-| Ray casting | 3 |
+| Printing | 3 |
 | Signed Distance Functions | 3 |
-| Sparse math | 3 |
 | Derivatives | 2 |
+| Ray casting | 2 |
+| Sparse math | 2 |
 | Sub components | 2 |
 | Attachment | 1 |
+| Decompositions / Solvers | 1 |
+| Miscellaneous | 1 |
 
 
 Decisions worth naming:
