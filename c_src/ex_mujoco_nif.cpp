@@ -42,6 +42,7 @@ FINE_RESOURCE(exmujoco::Model);
 FINE_RESOURCE(exmujoco::Data);
 FINE_RESOURCE(exmujoco::Renderer);
 FINE_RESOURCE(exmujoco::Vfs);
+FINE_RESOURCE(exmujoco::Cache);
 
 namespace exmujoco {
 
@@ -57,6 +58,17 @@ inline fine::Atom ok() { return fine::Atom("ok"); }
 // from a `const char*` — `mjs_getWarning` out of range — must not answer the
 // `:nil` in Fine's cached table.
 inline fine::Atom nil() { return fine::Atom("nil"); }
+
+// The pointer MuJoCo answered, held as the reference it is, or `:nil` when it
+// answered none. Whether the resource frees that pointer or borrows it is the
+// resource's own answer, not the binding's.
+template <typename Resource, typename Pointer>
+std::variant<fine::ResourcePtr<Resource>, fine::Atom> hold(Pointer *pointer) {
+  if (pointer == nullptr) {
+    return nil();
+  }
+  return fine::make_resource<Resource>(pointer);
+}
 
 namespace {
 

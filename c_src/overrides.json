@@ -157,6 +157,7 @@
     },
     "mj_saveXMLString": {"xml": "xml_sz", "error": "error_sz"},
     "mj_saveXML": {"error": "error_sz"},
+    "mj_parse": {"error": "error_sz"},
     "mj_ray": {"geomgroup": "6"},
     "mj_multiRay": {
       "vec": "nray * 3",
@@ -192,5 +193,11 @@
     "mj_addM.rownnz",
     "mj_addM.rowadr",
     "mj_addM.colind"
-  ]
+  ],
+  "returns": {
+    "mj_getCache": "MuJoCo's asset cache is a static of the library, the same pointer at every call; the handle borrows it and frees nothing.",
+    "mj_loadModel": "a model compiled from a binary file; the handle owns it and is what frees it.",
+    "mj_copySpec": "a spec copied out of the one given; the handle owns the copy.",
+    "mj_parse": "a spec parsed from a file; the handle owns it and borrows nothing from the vfs it was read through."
+  }
 }

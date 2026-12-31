@@ -33,6 +33,45 @@ int64_t mj_containsFileVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs,
 }
 FINE_NIF(mj_containsFileVFS, 0);
 
+// Get the current size of the asset cache in bytes.
+int64_t mj_getCacheSize(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Cache> cache) {
+  return exmujoco::call([&] { return ::mj_getCacheSize(cache->cache); });
+}
+FINE_NIF(mj_getCacheSize, 0);
+
+// Get the capacity of the asset cache in bytes.
+int64_t mj_getCacheCapacity(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Cache> cache) {
+  return exmujoco::call([&] { return ::mj_getCacheCapacity(cache->cache); });
+}
+FINE_NIF(mj_getCacheCapacity, 0);
+
+// Set the capacity of the asset cache in bytes (0 to disable); return the new capacity.
+int64_t mj_setCacheCapacity(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Cache> cache, int64_t size) {
+  return exmujoco::call([&] { return ::mj_setCacheCapacity(cache->cache, static_cast<size_t>(size)); });
+}
+FINE_NIF(mj_setCacheCapacity, 0);
+
+// Get the internal asset cache used by the compiler.
+std::variant<fine::ResourcePtr<exmujoco::Cache>, fine::Atom> mj_getCache(ErlNifEnv *env) {
+  return exmujoco::hold<exmujoco::Cache>(exmujoco::call([&] { return ::mj_getCache(); }));
+}
+FINE_NIF(mj_getCache, 0);
+
+// Clear the asset cache.
+fine::Atom mj_clearCache(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Cache> cache) {
+  exmujoco::call([&] { ::mj_clearCache(cache->cache); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_clearCache, 0);
+
+// Parse spec from a file. Nullable: vfs, error
+std::tuple<std::variant<fine::ResourcePtr<exmujoco::Spec>, fine::Atom>, ErlNifBinary> mj_parse(ErlNifEnv *env, std::string filename, std::string content_type, fine::ResourcePtr<exmujoco::Vfs> vfs, int64_t error_sz) {
+  exmujoco::OutBuffer error_out(static_cast<size_t>((error_sz)) * sizeof(char));
+  std::variant<fine::ResourcePtr<exmujoco::Spec>, fine::Atom> answer = exmujoco::hold<exmujoco::Spec>(exmujoco::call([&] { return ::mj_parse(filename.c_str(), content_type.c_str(), vfs->vfs, reinterpret_cast<char *>(error_out.data()), static_cast<int>(error_sz)); }));
+  return std::make_tuple(answer, error_out.release());
+}
+FINE_NIF(mj_parse, 0);
+
 // Copy real-valued arrays from model to spec; return 1 on success.
 int64_t mj_copyBack(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::ResourcePtr<exmujoco::Model> m) {
   return exmujoco::call([&] { return ::mj_copyBack(s->spec, m->model); });
@@ -115,6 +154,12 @@ std::tuple<ErlNifBinary, ErlNifBinary> mj_defaultSolRefImp(ErlNifEnv *env) {
 }
 FINE_NIF(mj_defaultSolRefImp, 0);
 
+// Load model from binary MJB file. If vfs is not NULL, look up file in vfs before reading from disk. Nullable: vfs
+std::variant<fine::ResourcePtr<exmujoco::Model>, fine::Atom> mj_loadModel(ErlNifEnv *env, std::string filename, fine::ResourcePtr<exmujoco::Vfs> vfs) {
+  return exmujoco::hold<exmujoco::Model>(exmujoco::call([&] { return ::mj_loadModel(filename.c_str(), vfs->vfs); }));
+}
+FINE_NIF(mj_loadModel, 0);
+
 // Return size of buffer needed to hold model.
 int64_t mj_sizeModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m) {
   return exmujoco::call([&] { return ::mj_sizeModel(m->model); });
@@ -155,6 +200,12 @@ fine::Atom mj_setConst(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fin
   return exmujoco::ok();
 }
 FINE_NIF(mj_setConst, 0);
+
+// Copy spec.
+std::variant<fine::ResourcePtr<exmujoco::Spec>, fine::Atom> mj_copySpec(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold<exmujoco::Spec>(exmujoco::call([&] { return ::mj_copySpec(s->spec); }));
+}
+FINE_NIF(mj_copySpec, 0);
 
 // Activate plugin; return 0 on success.
 int64_t mjs_activatePlugin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, std::string name) {

@@ -86,6 +86,30 @@ defmodule ExMujoco.GenTest do
       refute Template.expressible?(function)
       assert Template.unexpressible_reason(function) =~ "mjvCamera"
     end
+
+    test "a returned struct pointer is a reference only where the overrides say what it is" do
+      # `mj_loadModel` answers an `mjModel*`: whether the caller owns that
+      # model, or borrows it from something it was handed, is a decision per
+      # function, so the rule leaves it out and `c_src/overrides.json` answers.
+      function = Enum.find(all_functions(), &(&1.name == "mj_loadModel"))
+
+      refute Template.expressible?(function)
+      assert Template.unexpressible_reason(function) =~ "mjModel"
+
+      answered = manifest(%{returns: %{"mj_loadModel" => "a model the handle owns"}})
+      assert Template.expressible?(function, answered)
+    end
+
+    test "a return the overrides do not answer stays out even when the struct has a reference" do
+      # The same `mjModel*`, answered by a function nobody decided about:
+      # `mj_copyModel` answers the destination it was given, which the caller
+      # already holds.
+      function = Enum.find(all_functions(), &(&1.name == "mj_copyModel"))
+
+      assert Api.resource("mjModel")
+      refute Template.expressible?(function, manifest())
+      assert Template.unexpressible_reason(function) =~ "mjModel"
+    end
   end
 
   describe "the metadata the scan writes" do
@@ -173,6 +197,22 @@ defmodule ExMujoco.GenTest do
   end
 
   defp all_functions, do: Api.read!(@project).functions
+
+  # Everything the rule reads, with nothing decided: `c_src/overrides.json` as an
+  # empty file would be it.
+  defp manifest(overrides \\ %{}) do
+    Map.merge(
+      %{
+        hand_written: [],
+        except: %{},
+        notes: %{},
+        lengths: %{},
+        reads: MapSet.new(),
+        returns: %{}
+      },
+      overrides
+    )
+  end
 
   # The least a function can be: clang saw a name, a `void`, no arguments.
   defp fact(name) do

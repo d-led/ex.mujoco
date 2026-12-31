@@ -44,8 +44,9 @@ from it every time the file is read rather than taken from the line: what a poin
 rule's decision, so changing the rule reaches the metadata at the next generation. The rule
 over the metadata is what binds: a function is bound 1:1 when a NIF can carry its signature,
 which is to say it is not variadic, returns nothing or a number or a string, and every parameter
-is a number, a string, a resource handle (`mjModel`, `mjData`, `mjSpec` and `mjVFS` — the structs
-in `ExMujoco.Gen.Api`'s resource table, each a reference the runtime owns), or a `const` buffer
+is a number, a string, a resource handle (`mjModel`, `mjData`, `mjSpec`, `mjVFS` and `mjCache` —
+the structs in `ExMujoco.Gen.Api`'s resource table, each a reference the runtime owns or, for the
+asset cache, borrows from MuJoCo), or a `const` buffer
 whose declaration states its extent (so the wrapper can check the binary's length before the NIF
 reads it). Writing the
 metadata out and reading it back is on purpose: what is bound is a function of the JSON, and a
@@ -67,6 +68,12 @@ that is not a buffer, not an `int` parameter of that function and not a count
 field of a model or data it is given, and when a read names something that is
 no buffer.
 
+A function that *answers* a pointer to one of those structs is bound where `c_src/overrides.json`
+says so in `returns`, with why: `mj_loadModel` answers a model the caller owns, `mj_getCache`
+borrows MuJoCo's one static cache. Which of the two a pointer is cannot be read off a signature —
+`mj_copyModel` answers the destination it was given — so the rest of them stay out, each a
+decision of its own, and the reference the answer becomes states which ownership it carries.
+
 A declaration inside a preprocessor branch this build does not take is in the header text and
 in no build — `mj__markStack`, under `mjUSEASAN`. The scan is what says so: it is skipped,
 named on the console, and absent from the metadata.
@@ -76,10 +83,15 @@ functions bound by hand, each with the C function it translates (`c:`), because
 `docs/coverage.md` needs it: a hand-bound function is covered, and must not be offered there as
 something still to bind. `except` holds back a function the rule would bind, and says why —
 freeing a resource its handle still points at, or clearing the error handler the preloader
-installs. `notes` are the sentences `docs/coverage.md` prints under _Decisions worth naming_.
+installs. `notes` are the sentences `docs/coverage.md` prints under _Decisions worth naming_, and
+`returns` names the functions whose pointer answer crosses as a reference, each with what the
+handle owns — `docs/coverage.md` prints those under _Answered as a reference_.
 The generator raises when a `c:` name is not one MuJoCo declares, when `except` holds back a
 function the rule leaves out anyway (that is a `notes` entry — the reason is the rule, not a
-decision), and when one C function is both translated and held back.
+decision), when one C function is both translated and held back, and when `returns` names a
+function MuJoCo does not declare, a function a hand-written NIF translates, one `except` holds
+back, one the rule binds anyway, or one whose answer is not a pointer to a struct of the resource
+table its parameters are fine for.
 
 `docs/coverage.md` is generated from the same reading, and answers _can the package do this?_
 with names rather than counts: what is bound, what a name in the manifest would add — under the

@@ -232,6 +232,70 @@ defmodule ExMujoco.Gen do
 
     verify_lengths!(known, overrides, structs)
     verify_reads!(known, overrides)
+    verify_returns!(known, overrides)
+  end
+
+  # A `returns` entry names a function whose pointer answer crosses as a
+  # reference. MuJoCo has to declare it, the declaration has to answer a pointer
+  # to a struct this package holds as one — a `mjModel*`, a `mjSpec*` — and the
+  # function has to be bindable on its parameters, or the entry says nothing:
+  # `except` already holds a function back, and a hand-written NIF already claims
+  # it.
+  defp verify_returns!(known, overrides) do
+    claimed = overrides.hand_written |> Enum.map(& &1.c) |> MapSet.new()
+
+    bad =
+      for {name, _why} <- overrides.returns,
+          problem = return_problem(known[name], name, overrides, claimed),
+          problem != nil do
+        problem
+      end
+
+    if bad != [] do
+      raise """
+      c_src/overrides.json answers a function as a reference where it cannot:
+
+      #{Enum.map_join(Enum.sort(bad), "\n", &("  " <> &1))}
+
+      A `returns` entry names a function MuJoCo declares whose answer is a
+      pointer to a struct this package holds as a reference, with the parameters
+      a NIF can carry.
+      """
+    end
+  end
+
+  defp return_problem(nil, name, _overrides, _claimed),
+    do: "#{name}: MuJoCo declares no such function"
+
+  defp return_problem(function, name, overrides, claimed) do
+    cond do
+      Map.has_key?(overrides.except, name) ->
+        "#{name}: held back in `except` and answered as a reference in `returns`"
+
+      MapSet.member?(claimed, name) ->
+        "#{name}: a hand-written NIF translates it already"
+
+      Template.expressible?(function, %{overrides | returns: %{}}) ->
+        "#{name}: the rule binds it already, so its answer is not a decision"
+
+      not struct_pointer?(function.returns) ->
+        "#{name}: its answer is not a pointer to a struct this package holds as a reference"
+
+      not parameters_bindable?(function, overrides) ->
+        "#{name}: its parameters are not ones a NIF can carry"
+
+      true ->
+        nil
+    end
+  end
+
+  defp struct_pointer?(%{pointers: 1, name: name}), do: Api.resource(name) != nil
+  defp struct_pointer?(_returns), do: false
+
+  # What the rule says about the parameters alone: whether anything else keeps
+  # the function out is a separate answer, judged above.
+  defp parameters_bindable?(function, manifest) do
+    Template.expressible?(%{function | returns: %{name: "void", pointers: 0}}, manifest)
   end
 
   # A length is an arithmetic expression over the function's own `int`
@@ -371,7 +435,8 @@ defmodule ExMujoco.Gen do
       except: except,
       notes: notes,
       lengths: lengths || %{},
-      reads: MapSet.new(reads || [])
+      reads: MapSet.new(reads || []),
+      returns: Map.get(decoded, "returns") || %{}
     }
   end
 

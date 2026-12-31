@@ -44,7 +44,8 @@ defmodule ExMujoco.Gen.Api do
     "mjModel" => %{resource: "Model", member: "model"},
     "mjData" => %{resource: "Data", member: "data"},
     "mjSpec" => %{resource: "Spec", member: "spec"},
-    "mjVFS" => %{resource: "Vfs", member: "vfs"}
+    "mjVFS" => %{resource: "Vfs", member: "vfs"},
+    "mjCache" => %{resource: "Cache", member: "cache"}
   }
 
   @doc """

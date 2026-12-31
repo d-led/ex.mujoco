@@ -45,7 +45,10 @@ defmodule ExMujoco.VfsTest do
           end
         end)
 
-      assert_receive {:vfs, vfs}
+      # The handle arrives as a message from a process the suite is still
+      # scheduling, so the wait is generous: what is tested is that the
+      # reference outlives that process, not how fast it is scheduled.
+      assert_receive {:vfs, vfs}, 5_000
       send(pid, :stop)
       assert_receive {:DOWN, ^ref, :process, ^pid, :normal}
       :erlang.garbage_collect()

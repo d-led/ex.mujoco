@@ -2,6 +2,7 @@ defmodule ExMujoco.ApiTest do
   use ExUnit.Case, async: true
 
   alias ExMujoco.Api
+  alias ExMujoco.Types
 
   # `ExMujoco.Api` is generated: a binding for every function whose signature a
   # NIF can carry from the declaration alone. These pin the ends of that rule —
@@ -202,6 +203,61 @@ defmodule ExMujoco.ApiTest do
       # spec's element lists hang from.
       refute function_exported?(Api, :mj_deleteSpec, 1)
       refute function_exported?(Api, :mjs_defaultSpec, 1)
+    end
+  end
+
+  describe "a pointer a function answers is the reference it is" do
+    @fixture Path.join(__DIR__, "../fixtures/pendulum.xml")
+
+    test "a spec copied out of another is a spec of its own" do
+      xml = """
+      <mujoco>
+        <worldbody>
+          <body name="arm"><geom name="arm_geom" size="0.1" mass="1"/></body>
+        </worldbody>
+      </mujoco>
+      """
+
+      {:ok, original} = ExMujoco.Spec.parse_string(xml)
+      copy = Api.mj_copySpec(original)
+
+      :ok =
+        ExMujoco.Spec.add(copy, :geom, "arm", "ball",
+          type: Types.Geom.sphere(),
+          size: [0.1, 0.1, 0.1]
+        )
+
+      {:ok, copied} = ExMujoco.Spec.compile(copy)
+      {:ok, kept} = ExMujoco.Spec.compile(original)
+
+      assert ExMujoco.Model.ngeom(copied) == 2
+      assert ExMujoco.Model.ngeom(kept) == 1
+    end
+
+    test "a spec parsed from a file is the reference the caller holds" do
+      vfs = ExMujoco.Vfs.new()
+
+      {spec, error} = Api.mj_parse(@fixture, "text/xml", vfs, 512)
+
+      assert is_reference(spec)
+      assert error == <<0::size(512 * 8)>>
+
+      {:ok, model} = ExMujoco.Spec.compile(spec)
+      assert ExMujoco.Model.njnt(model) == 1
+    end
+
+    test "a file that is not there is nil and MuJoCo's message in the buffer it was given" do
+      vfs = ExMujoco.Vfs.new()
+
+      {spec, error} = Api.mj_parse("/nope.xml", "text/xml", vfs, 512)
+
+      assert spec == nil
+      assert error =~ "Error opening file"
+      assert byte_size(error) == 512
+    end
+
+    test "a model that is not a binary file is nil, not an exception" do
+      assert Api.mj_loadModel(@fixture, ExMujoco.Vfs.new()) == nil
     end
   end
 

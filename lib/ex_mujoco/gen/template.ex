@@ -392,7 +392,7 @@ defmodule ExMujoco.Gen.Template do
     call = "::#{function.name}(#{arguments(function, manifest)})"
 
     case outs do
-      [] -> plain_nif(function, signature, call)
+      [] -> plain_nif(function, signature, call, manifest)
       outs -> buffer_nif(function, signature, call, manifest, outs)
     end
   end
@@ -401,8 +401,8 @@ defmodule ExMujoco.Gen.Template do
     Enum.map_join(function.parameters, ", ", &cpp_argument(&1, function, manifest))
   end
 
-  defp plain_nif(function, signature, call) do
-    case return_kind(function.returns) do
+  defp plain_nif(function, signature, call, manifest) do
+    case answer_kind(function, manifest) do
       :void ->
         # Fine's `nif_impl` stores the answer in a local, so a NIF cannot return
         # `void`; MuJoCo's `void` means "it worked, ask the data", which is `:ok`.
@@ -411,6 +411,18 @@ defmodule ExMujoco.Gen.Template do
         fine::Atom #{signature} {
           exmujoco::call([&] { #{call}; });
           return exmujoco::ok();
+        }
+        FINE_NIF(#{function.name}, 0);
+        """
+
+      {:resource, resource} ->
+        # The pointer MuJoCo answered, held as the reference it is; `nullptr` is
+        # `:nil`. What owns it is the resource, not the binding: `Model` frees
+        # what it wraps and `Cache` borrows MuJoCo's static.
+        """
+        // #{one_line(function.doc)}
+        #{resource_answer(resource)} #{signature} {
+          return exmujoco::hold<exmujoco::#{resource.resource}>(exmujoco::call([&] { return #{call}; }));
         }
         FINE_NIF(#{function.name}, 0);
         """
@@ -454,9 +466,16 @@ defmodule ExMujoco.Gen.Template do
     allocations = Enum.map_join(outs, "\n", &out_buffer(&1, function, manifest))
 
     {type, invocation, result} =
-      case return_kind(function.returns) do
+      case answer_kind(function, manifest) do
         :void ->
           {result_type(outs, nil), "exmujoco::call([&] { #{call}; });", result_value(outs, nil)}
+
+        {:resource, resource} ->
+          {
+            result_type(outs, resource_answer(resource)),
+            "#{resource_answer(resource)} answer = exmujoco::hold<exmujoco::#{resource.resource}>(exmujoco::call([&] { return #{call}; }));",
+            result_value(outs, "answer")
+          }
 
         answer ->
           {
@@ -493,6 +512,12 @@ defmodule ExMujoco.Gen.Template do
     else
       "  exmujoco::OutBuffer #{name}_out(#{size});"
     end
+  end
+
+  # A reference a C function answers with, or `:nil` when it answers none: an
+  # atom named at the call, for the reason `:string` gives.
+  defp resource_answer(resource) do
+    "std::variant<fine::ResourcePtr<exmujoco::#{resource.resource}>, fine::Atom>"
   end
 
   defp result_type(outs, answer) do
@@ -874,8 +899,8 @@ defmodule ExMujoco.Gen.Template do
       |> MapSet.new()
 
     unbound = Enum.reject(functions, &(&1.name in bound or &1.name in by_hand))
-    out_of_reach = Enum.reject(unbound, &expressible?/1)
-    held_back = Enum.filter(unbound, &expressible?/1)
+    out_of_reach = Enum.reject(unbound, &expressible?(&1, manifest))
+    held_back = Enum.filter(unbound, &expressible?(&1, manifest))
 
     # Every count the page states, computed once and written in a table. The
     # prose names the rows and counts nothing itself: a number written into a
@@ -941,6 +966,7 @@ defmodule ExMujoco.Gen.Template do
       #{table([["MuJoCo's heading", "functions"] | section_counts(out_of_reach)])}
       """,
       notes(manifest),
+      reference_section(manifest),
       """
       ## Fields
 
@@ -987,6 +1013,27 @@ defmodule ExMujoco.Gen.Template do
   defp notes(%{notes: notes}) do
     "Decisions worth naming:\n\n" <>
       bullets(Enum.map(notes, fn {name, why} -> "`#{name}` — #{why}" end))
+  end
+
+  # A C function that answers a pointer gets the pointer held as the reference it
+  # is, where `c_src/overrides.json` names the function: what the handle owns is
+  # a question per answer and a signature cannot carry it. Empty when none does.
+  defp reference_section(%{returns: returns}) when returns == %{}, do: ""
+
+  defp reference_section(%{returns: returns}) do
+    listed = Enum.map(returns, fn {name, why} -> "`#{name}` — #{why}" end)
+
+    """
+    ## Answered as a reference
+
+    A C function that answers a pointer to one of MuJoCo's structs — a model, a
+    spec, the asset cache — is bound where `c_src/overrides.json` says what the
+    pointer is: the handle frees it, or borrows it from MuJoCo. The rest of them
+    stay out, because whether the caller owns the answer is a decision per
+    function and a signature does not state it.
+
+    #{bullets(listed)}
+    """
   end
 
   # MuJoCo's names, under MuJoCo's heading for the block they belong to — what a
@@ -1038,9 +1085,17 @@ defmodule ExMujoco.Gen.Template do
 
   # ------------------------------------------------------------------ shared
 
-  # Nothing about the manifest except its length and read tables is a question a
-  # binding asks: the rest is what `mix ex_mujoco.gen` verifies before it emits.
-  @no_overrides %{hand_written: [], except: %{}, notes: %{}, lengths: %{}, reads: MapSet.new()}
+  # Nothing about the manifest except its length, read and return tables is a
+  # question a binding asks: the rest is what `mix ex_mujoco.gen` verifies before
+  # it emits.
+  @no_overrides %{
+    hand_written: [],
+    except: %{},
+    notes: %{},
+    lengths: %{},
+    reads: MapSet.new(),
+    returns: %{}
+  }
 
   # A function is bound when a NIF can carry its signature — the lengths the
   # declaration and `c_src/overrides.json` state — unless a hand-written NIF
@@ -1062,7 +1117,9 @@ defmodule ExMujoco.Gen.Template do
 
   The rules are the questions a NIF has to answer: what to pass for a callback
   (nothing), what a `void*` is (anything), how long a buffer is, and what a
-  variadic list contains (unknown). A buffer is bindable when its length is
+  variadic list contains (unknown). A pointer a function answers crosses as the
+  reference it is only where the overrides say which ownership it carries — a
+  signature does not state that. A buffer is bindable when its length is
   known — an extent the declaration states (`const mjtNum vec[3]`) or one the
   overrides give as an expression over the function's own `int` parameters
   (`n`, `n*n`) — because that is what the wrapper checks the binary against. A
@@ -1071,7 +1128,7 @@ defmodule ExMujoco.Gen.Template do
   """
   def expressible?(function, manifest \\ @no_overrides) do
     not function.variadic and
-      return_kind(function.returns) != :unsupported and
+      answer_kind(function, manifest) != :unsupported and
       not (return_kind(function.returns) == :string and
              written_buffers(function) != []) and
       Enum.all?(
@@ -1092,8 +1149,8 @@ defmodule ExMujoco.Gen.Template do
       function.variadic ->
         "it is variadic, and a NIF has a fixed arity"
 
-      return_kind(function.returns) == :unsupported ->
-        "its return type is not one a NIF can answer"
+      answer_kind(function, manifest) == :unsupported ->
+        return_reason(function)
 
       true ->
         Enum.find_value(
@@ -1103,6 +1160,43 @@ defmodule ExMujoco.Gen.Template do
         )
     end
   end
+
+  # What the NIF answers with: nothing, a number, a string, or — where
+  # `c_src/overrides.json` says so — the pointer the C function returns, held as
+  # the reference it is. Nothing about that pointer is readable otherwise: a
+  # `mjModel*` out of `mj_loadModel` has to be freed by whoever holds it, and
+  # only the overrides can say whether that is the caller.
+  defp answer_kind(function, manifest) do
+    case return_kind(function.returns) do
+      :unsupported ->
+        case held_reference(function, manifest) do
+          nil -> :unsupported
+          resource -> {:resource, resource}
+        end
+
+      kind ->
+        kind
+    end
+  end
+
+  defp held_reference(function, manifest) do
+    with true <- Map.has_key?(manifest.returns, function.name),
+         %{pointers: 1, name: name} <- function.returns do
+      Api.resource(name)
+    else
+      _ -> nil
+    end
+  end
+
+  defp return_reason(%{returns: %{pointers: 1, name: name}}) do
+    if Api.resource(name) do
+      "it returns a `#{name}` pointer: whether the caller owns that reference, or borrows it from a handle it was given, is a decision per function"
+    else
+      "its return type is not one a NIF can answer"
+    end
+  end
+
+  defp return_reason(_function), do: "its return type is not one a NIF can answer"
 
   defp parameter_reason(%{kind: :opaque, type: type}, _function, _manifest),
     do: "it takes a `#{type.name}` pointer that a NIF cannot honestly make up"

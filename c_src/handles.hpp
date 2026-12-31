@@ -99,4 +99,18 @@ struct Vfs {
   }
 };
 
+// MuJoCo's asset cache, borrowed: `mj_getCache` answers a pointer to a static
+// MuJoCo owns for the life of the process, the same pointer at every call, so
+// this handle frees nothing. The four calls that read and size it are bound as
+// functions of this handle; they take an `mjCache*` because MuJoCo declares
+// them that way, not because the caller has a choice of cache.
+struct Cache {
+  mjCache *cache;
+
+  explicit Cache(mjCache *c) : cache(c) {}
+
+  Cache(const Cache &) = delete;
+  Cache &operator=(const Cache &) = delete;
+};
+
 }  // namespace exmujoco

@@ -68,6 +68,61 @@ defmodule ExMujoco.Api do
     do: Native.mj_containsFileVFS(vfs, directory, filename)
 
   @doc """
+  `mj_getCacheSize` — Get the current size of the asset cache in bytes.
+
+  `size_t mj_getCacheSize(mjCache* cache)` in C.
+  """
+  @doc group: "Asset cache"
+
+  def mj_getCacheSize(cache), do: Native.mj_getCacheSize(cache)
+
+  @doc """
+  `mj_getCacheCapacity` — Get the capacity of the asset cache in bytes.
+
+  `size_t mj_getCacheCapacity(mjCache* cache)` in C.
+  """
+  @doc group: "Asset cache"
+
+  def mj_getCacheCapacity(cache), do: Native.mj_getCacheCapacity(cache)
+
+  @doc """
+  `mj_setCacheCapacity` — Set the capacity of the asset cache in bytes (0 to disable); return the new capacity.
+
+  `size_t mj_setCacheCapacity(mjCache* cache, size_t size)` in C.
+  """
+  @doc group: "Asset cache"
+
+  def mj_setCacheCapacity(cache, size), do: Native.mj_setCacheCapacity(cache, size)
+
+  @doc """
+  `mj_getCache` — Get the internal asset cache used by the compiler.
+
+  `mjCache* mj_getCache()` in C.
+  """
+  @doc group: "Asset cache"
+
+  def mj_getCache(), do: Native.mj_getCache()
+
+  @doc """
+  `mj_clearCache` — Clear the asset cache.
+
+  `void mj_clearCache(mjCache* cache)` in C.
+  """
+  @doc group: "Asset cache"
+
+  def mj_clearCache(cache), do: Native.mj_clearCache(cache)
+
+  @doc """
+  `mj_parse` — Parse spec from a file. Nullable: vfs, error
+
+  `mjSpec* mj_parse(char* filename, char* content_type, mjVFS* vfs, char* error, int error_sz)` in C.
+  """
+  @doc group: "Parse and compile"
+
+  def mj_parse(filename, content_type, vfs, error_sz),
+    do: Native.mj_parse(filename, content_type, vfs, error_sz)
+
+  @doc """
   `mj_copyBack` — Copy real-valued arrays from model to spec; return 1 on success.
 
   `int mj_copyBack(mjSpec* s, mjModel* m)` in C.
@@ -169,6 +224,15 @@ defmodule ExMujoco.Api do
   def mj_defaultSolRefImp(), do: Native.mj_defaultSolRefImp()
 
   @doc """
+  `mj_loadModel` — Load model from binary MJB file. If vfs is not NULL, look up file in vfs before reading from disk. Nullable: vfs
+
+  `mjModel* mj_loadModel(char* filename, mjVFS* vfs)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_loadModel(filename, vfs), do: Native.mj_loadModel(filename, vfs)
+
+  @doc """
   `mj_sizeModel` — Return size of buffer needed to hold model.
 
   `mjtSize mj_sizeModel(mjModel* m)` in C.
@@ -221,6 +285,15 @@ defmodule ExMujoco.Api do
   @doc group: "Initialization"
 
   def mj_setConst(m, d), do: Native.mj_setConst(m, d)
+
+  @doc """
+  `mj_copySpec` — Copy spec.
+
+  `mjSpec* mj_copySpec(mjSpec* s)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_copySpec(s), do: Native.mj_copySpec(s)
 
   @doc """
   `mjs_activatePlugin` — Activate plugin; return 0 on success.
