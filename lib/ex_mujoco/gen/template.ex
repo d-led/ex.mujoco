@@ -385,7 +385,7 @@ defmodule ExMujoco.Gen.Template do
 
     params =
       Enum.map_join(passed, ", ", fn parameter ->
-        "#{cpp_parameter_type(parameter)} #{cpp_name(parameter)}"
+        "#{cpp_parameter_type(parameter, function)} #{cpp_name(parameter)}"
       end)
 
     signature = "#{function.name}(#{join_head(params)})"
@@ -441,6 +441,9 @@ defmodule ExMujoco.Gen.Template do
         FINE_NIF(#{function.name}, 0);
         """
 
+      :element ->
+        element_nif(function, signature, call)
+
       :string ->
         # MuJoCo's `const char*` answers `:nil` when it is `nullptr`, and the
         # atom is made at the call: a `std::optional` here would take `:nil`
@@ -467,6 +470,43 @@ defmodule ExMujoco.Gen.Template do
     end
   end
 
+  # A spec element MuJoCo answered — `mjs_findBody`'s body, `mjs_addGeom`'s geom
+  # — held as the reference it is, or `:nil` when MuJoCo answered none. The
+  # handle keeps the spec the call was made on alive, because the element lives
+  # in the tree that spec owns; what it was obtained as is what a parameter of a
+  # concrete type can take.
+  defp element_nif(function, signature, call) do
+    """
+    // #{one_line(function.doc)}
+    #{resource_answer(element_resource())} #{signature} {
+      return exmujoco::hold_element(exmujoco::call([&] { return #{call}; }), #{spec_source(function)}, \"#{function.returns.name}\");
+    }
+    FINE_NIF(#{function.name}, 0);
+    """
+  end
+
+  defp element_resource, do: %{resource: "Element"}
+
+  # The spec an element answer is held alive by: the `mjSpec*` the call was
+  # given, or the spec of the first element it was given (`mjs_asBody/1`
+  # answers a cast of what it was handed, which knows its own spec).
+  defp spec_source(function) do
+    spec =
+      Enum.find(function.parameters, &(&1.kind == :resource and &1.type.name == "mjSpec"))
+
+    element =
+      Enum.find(
+        function.parameters,
+        &(&1.kind == :resource and Api.element_struct?(&1.type.name))
+      )
+
+    cond do
+      spec -> safe_name(spec.name)
+      element -> "#{safe_name(element.name)}->spec"
+      true -> nil
+    end
+  end
+
   defp join_head(""), do: "ErlNifEnv *env"
   defp join_head(params), do: "ErlNifEnv *env, " <> params
 
@@ -483,6 +523,13 @@ defmodule ExMujoco.Gen.Template do
       case answer_kind(function, manifest) do
         :void ->
           {result_type(outs, nil), "exmujoco::call([&] { #{call}; });", result_value(outs, nil)}
+
+        :element ->
+          {
+            result_type(outs, resource_answer(element_resource())),
+            "#{resource_answer(element_resource())} answer = exmujoco::hold_element(exmujoco::call([&] { return #{call}; }), #{spec_source(function)}, \"#{function.returns.name}\");",
+            result_value(outs, "answer")
+          }
 
         {:resource, resource} ->
           {
@@ -594,13 +641,33 @@ defmodule ExMujoco.Gen.Template do
     end
   end
 
-  defp cpp_parameter_type(%{kind: :integer}), do: "int64_t"
-  defp cpp_parameter_type(%{kind: :float}), do: "double"
-  defp cpp_parameter_type(%{kind: :string}), do: "std::string"
-  defp cpp_parameter_type(%{kind: :buffer}), do: "ErlNifBinary"
+  defp cpp_parameter_type(%{kind: :integer}, _function), do: "int64_t"
+  defp cpp_parameter_type(%{kind: :float}, _function), do: "double"
+  defp cpp_parameter_type(%{kind: :string}, _function), do: "std::string"
+  defp cpp_parameter_type(%{kind: :buffer}, _function), do: "ErlNifBinary"
 
-  defp cpp_parameter_type(%{kind: :resource, type: %{name: name}}),
-    do: "fine::ResourcePtr<exmujoco::#{Api.resource(name).resource}>"
+  defp cpp_parameter_type(%{kind: :resource, type: %{name: name}} = parameter, function) do
+    if nullable_element?(function, parameter) do
+      "fine::Term"
+    else
+      "fine::ResourcePtr<exmujoco::#{Api.resource(name).resource}>"
+    end
+  end
+
+  # A parameter MuJoCo documents nullable (`// Nullable: def` in the header)
+  # takes `nil` for a null pointer. Only the element types go this way: a nil
+  # default class means the element inherits the class of the one it is added
+  # to, which no handle could stand for.
+  defp nullable_element?(function, %{kind: :resource} = parameter) do
+    Api.element_struct?(parameter.type.name) and parameter.name in nullable_names(function)
+  end
+
+  defp nullable_names(function) do
+    case Regex.run(~r/Nullable:\s*([^.]+)/, function.doc || "") do
+      [_, list] -> list |> String.split(",") |> Enum.map(&String.trim/1)
+      _ -> []
+    end
+  end
 
   defp cpp_name(parameter), do: parameter.name |> safe_name()
 
@@ -611,8 +678,17 @@ defmodule ExMujoco.Gen.Template do
   defp cpp_argument(%{kind: :string, name: name}, _function, _manifest),
     do: "#{safe_name(name)}.c_str()"
 
-  defp cpp_argument(%{kind: :resource, type: %{name: type}, name: name}, _function, _manifest),
-    do: "#{safe_name(name)}->#{Api.resource(type).member}"
+  defp cpp_argument(
+         %{kind: :resource, type: %{name: type}, name: name} = parameter,
+         function,
+         _manifest
+       ) do
+    if nullable_element?(function, parameter) do
+      "exmujoco::element_or_null<#{type}>(#{safe_name(name)}, \"#{type}\", env)"
+    else
+      resource_argument(type, safe_name(name))
+    end
+  end
 
   defp cpp_argument(%{kind: :buffer, type: %{const: true, name: type}, name: name}, _, _),
     do: "reinterpret_cast<const #{type} *>(#{safe_name(name)}.data)"
@@ -621,6 +697,18 @@ defmodule ExMujoco.Gen.Template do
   # argument when the function reads it (see `buffer_nif`).
   defp cpp_argument(%{kind: :buffer, type: %{const: false, name: type}, name: name}, _, _),
     do: "reinterpret_cast<#{type} *>(#{safe_name(name)}_out.data())"
+
+  # A `mjsElement*` parameter takes any element: it is the base pointer every
+  # element struct starts with. A parameter of a concrete element type takes an
+  # element of that type, and an element handle remembers which struct it was
+  # obtained as — `mjs_asBody/1` is how the base becomes a body.
+  defp resource_argument(type, name) do
+    case Api.resource(type) do
+      %{element: true} when type == "mjsElement" -> "#{name}->element"
+      %{element: true} -> "exmujoco::element_as<#{type}>(#{name}, \"#{type}\", env)"
+      resource -> "#{name}->#{resource.member}"
+    end
+  end
 
   defp return_kind(%{name: "void", pointers: 0}), do: :void
   defp return_kind(%{name: "char", pointers: 1, const: true}), do: :string
@@ -1166,6 +1254,12 @@ defmodule ExMujoco.Gen.Template do
       answer_kind(function, manifest) == :unsupported ->
         return_reason(function)
 
+      # The six `mjs_setTo*` calls with `double[1]` arguments: the message is the
+      # answer and the arrays are out-parameters, which a NIF cannot answer
+      # together.
+      return_kind(function.returns) == :string and written_buffers(function) != [] ->
+        "it answers a message and writes buffers, and a NIF answers one thing"
+
       true ->
         Enum.find_value(
           function.parameters,
@@ -1182,15 +1276,27 @@ defmodule ExMujoco.Gen.Template do
   # only the overrides can say whether that is the caller.
   defp answer_kind(function, manifest) do
     case return_kind(function.returns) do
-      :unsupported ->
-        case held_reference(function, manifest) do
-          nil -> :unsupported
-          resource -> {:resource, resource}
-        end
-
-      kind ->
-        kind
+      :unsupported -> pointer_answer(function, manifest)
+      kind -> kind
     end
+  end
+
+  defp pointer_answer(function, manifest) do
+    if element_answer?(function) do
+      :element
+    else
+      held_answer(held_reference(function, manifest))
+    end
+  end
+
+  defp held_answer(nil), do: :unsupported
+  defp held_answer(resource), do: {:resource, resource}
+
+  # A pointer to one of the spec's element structs is the element, which the
+  # spec owns — no override decides that, and the handle keeps the spec alive.
+  defp element_answer?(function) do
+    function.returns.pointers == 1 and Api.element_struct?(function.returns.name) and
+      spec_source(function) != nil
   end
 
   defp held_reference(function, manifest) do

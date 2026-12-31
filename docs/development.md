@@ -46,15 +46,27 @@ over the metadata is what binds: a function is bound 1:1 when a NIF can carry it
 which is to say it is not variadic, returns nothing or a number or a string, and every parameter
 is a number, a string, a resource handle, or a `const` buffer
 whose declaration states its extent (so the wrapper can check the binary's length before the NIF
-reads it). The resource table in `ExMujoco.Gen.Api` is what a struct is: `mjModel`, `mjData`,
-`mjSpec`, `mjVFS` and a camera or a perturbation the caller owns; and `mjCache`, an `mjvScene`,
-an `mjvOption` and an `mjrContext` borrowed from MuJoCo or from a renderer — `Renderer.scene/1`,
-`option/1` and `context/1` hand one out, the handle keeps the renderer alive and frees nothing.
+reads it), and whose answer is one thing: a message a function returns *beside* buffers it
+writes stays out. The resource table in `ExMujoco.Gen.Api` is what a struct is: `mjModel`,
+`mjData`, `mjSpec`, `mjVFS` and a camera or a perturbation the caller owns; and `mjCache`, an
+`mjvScene`, an `mjvOption` and an `mjrContext` borrowed from MuJoCo or from a renderer —
+`Renderer.scene/1`, `option/1` and `context/1` hand one out, the handle keeps the renderer alive
+and frees nothing.
 A struct whose row says `gl: true` draws through an OpenGL context, so its binding holds a
 `gl::Session` for the length of the call: no thread has a current context outside one. Writing
 the
 metadata out and reading it back is on purpose: what is bound is a function of the JSON, and a
 hand edit to it changes the bindings.
+
+An element of a spec — `mjsElement` or any of the 27 element structs — crosses as a reference of
+its own, holding the `mjSpec` it was obtained from so the handle keeps the spec alive. The
+struct the handle carries is the one it was obtained as: `mjs_findBody/2` and `mjs_addGeom/2`
+answer one, `mjs_asBody/1` casts a base element and raises an `ArgumentError` naming both types
+when it is not one, and a function asking for an `mjsBody*` casts the handle the same way before
+the call. A parameter MuJoCo's documentation calls nullable — the spec `mjs_addGeom/2` takes, a
+parent in `mjs_attach` — also accepts `nil`, which passes the null pointer. `mjs_delete/2` frees
+the element a handle points at and does not clear the handle; MuJoCo's own Python bindings hand
+out the same borrowed pointer.
 
 A buffer is bindable when its length is known: an extent the declaration states
 (`const mjtNum vec[3]`) or one `c_src/overrides.json` gives in `lengths` as an

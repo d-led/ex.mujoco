@@ -2258,6 +2258,250 @@ defmodule ExMujoco.Native do
 
   def mju_threadpool(_d, _nthread), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mjs_attach(_parent, _child, _prefix, _suffix), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addBody(_body, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addSite(_body, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addJoint(_body, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addFreeJoint(_body), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addGeom(_body, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addCamera(_body, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addLight(_body, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addFrame(_body, _parentframe), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_delete(_spec, _element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addActuator(_s, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addSensor(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addFlex(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_makeFlex(
+        _body,
+        _name,
+        _type,
+        _dim,
+        _dof,
+        _count,
+        _cellcount,
+        _spacing,
+        _scale,
+        _radius,
+        _mass,
+        _inertiabox,
+        _equality,
+        _rigid,
+        _flatskin,
+        _elastic2d,
+        _pos,
+        _quat,
+        _origin,
+        _file,
+        _vfs
+      ),
+      do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addPair(_s, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addExclude(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addEquality(_s, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addTendon(_s, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_wrapSite(_tendon, _name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_wrapGeom(_tendon, _name, _sidesite), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_wrapJoint(_tendon, _name, _coef), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_wrapPulley(_tendon, _divisor), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addNumeric(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addText(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addTuple(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addKey(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addPlugin(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addDefault(_s, _classname, _parent), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToMotor(_actuator), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToVelocity(_actuator, _kv), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToDamper(_actuator, _kv), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToCylinder(_actuator, _timeconst, _bias, _area, _diameter),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToAdhesion(_actuator, _gain), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addMesh(_s, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addHField(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addSkin(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addTexture(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_addMaterial(_s, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_findBody(_s, _name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_findElement(_s, _type, _name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_findChild(_body, _name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getParent(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getFrame(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_findFrame(_s, _name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getDefault(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_findDefault(_s, _classname), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getSpecDefault(_s), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getId(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_firstChild(_body, _type, _recurse), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_nextChild(_body, _child, _recurse), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_firstElement(_s, _type), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_nextElement(_s, _element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getWrapTarget(_wrap), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getWrapSideSite(_wrap), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getWrapDivisor(_wrap), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getWrapCoef(_wrap), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setName(_element, _name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getWrapNum(_tendonspec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_getWrap(_tendonspec, _i), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setDefault(_element, _def), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setFrame(_dest, _frame), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_deleteUserValue(_element, _key), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_sensorDim(_sensor), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultBody(_body), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultFrame(_frame), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultJoint(_joint), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultGeom(_geom), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultSite(_site), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultCamera(_camera), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultLight(_light), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultFlex(_flex), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultMesh(_mesh), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultHField(_hfield), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultSkin(_skin), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultTexture(_texture), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultMaterial(_material), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultPair(_pair), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultEquality(_equality), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultTendon(_tendon), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultActuator(_actuator), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultSensor(_sensor), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultNumeric(_numeric), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultText(_text), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultTuple(_tuple), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultKey(_key), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_defaultPlugin(_plugin), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asBody(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asGeom(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asJoint(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asSite(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asCamera(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asLight(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asFrame(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asActuator(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asSensor(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asFlex(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asPair(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asEquality(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asExclude(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asTendon(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asNumeric(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asText(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asTuple(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asKey(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asMesh(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asHField(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asSkin(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asTexture(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asMaterial(_element), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_asPlugin(_element), do: :erlang.nif_error(:nif_not_loaded)
+
   def load_xml(_argument1), do: :erlang.nif_error(:nif_not_loaded)
 
   def load_xml_string(_argument1), do: :erlang.nif_error(:nif_not_loaded)

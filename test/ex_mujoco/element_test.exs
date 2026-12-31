@@ -1,0 +1,115 @@
+defmodule ExMujoco.ElementTest do
+  # A spec's elements — `mjsBody`, `mjsGeom`, a `mjsDefault` — cross as
+  # references: the handle remembers which struct it was obtained as and keeps
+  # the spec alive, because the element lives in the tree that spec owns.
+  use ExUnit.Case, async: true
+
+  alias ExMujoco.{Api, Spec, Types}
+
+  @xml """
+  <mujoco>
+    <worldbody>
+      <body name="arm"><geom name="arm_geom" size="0.1" mass="1"/></body>
+    </worldbody>
+  </mujoco>
+  """
+
+  setup do
+    {:ok, spec} = Spec.parse_string(@xml)
+    %{spec: spec}
+  end
+
+  describe "an element of a spec" do
+    test "is found by name, and the calls take the handle", %{spec: spec} do
+      arm = Api.mjs_findBody(spec, "arm")
+
+      assert is_reference(arm)
+
+      # `mjs_setName` takes any element: what it wants is the base pointer every
+      # element struct starts with.
+      assert Api.mjs_setName(arm, "limb") == 0
+      assert Api.mjs_findBody(spec, "limb") != nil
+      assert Api.mjs_findBody(spec, "arm") == nil
+    end
+
+    test "answers nil when no element of that name is there", %{spec: spec} do
+      assert Api.mjs_findBody(spec, "nobody") == nil
+    end
+
+    test "is added to a body, with no default class", %{spec: spec} do
+      arm = Api.mjs_findBody(spec, "arm")
+
+      ball = Api.mjs_addGeom(arm, nil)
+      assert Api.mjs_setName(ball, "ball") == 0
+
+      # The walk is MuJoCo's own: `mjs_firstElement` and `mjs_nextElement`,
+      # around the tree the spec owns.
+      assert length(geoms(spec)) == 2
+    end
+
+    test "has the default class it is given", %{spec: spec} do
+      arm = Api.mjs_findBody(spec, "arm")
+
+      ball = Api.mjs_addGeom(arm, Api.mjs_getSpecDefault(spec))
+      assert is_reference(ball)
+    end
+
+    test "a base element becomes a concrete one through the cast that names it", %{spec: spec} do
+      base = Api.mjs_findElement(spec, Types.Obj.body(), "arm")
+
+      assert Api.mjs_asBody(base) != nil
+      assert Api.mjs_asGeom(base) == nil
+    end
+
+    test "an element of another type is refused, naming both", %{spec: spec} do
+      geom = Api.mjs_findElement(spec, Types.Obj.geom(), "arm_geom")
+
+      error = assert_raise ArgumentError, fn -> Api.mjs_addGeom(geom, nil) end
+
+      assert error.message =~ "mjsBody"
+      assert error.message =~ "mjsElement"
+    end
+
+    test "a name already taken by its own kind is refused", %{spec: spec} do
+      arm = Api.mjs_findBody(spec, "arm")
+      second = Api.mjs_addGeom(arm, nil)
+
+      # A geom may share its name with a body; it may not with a geom.
+      assert Api.mjs_setName(second, "arm") == 0
+      assert Api.mjs_setName(second, "arm_geom") == -1
+    end
+
+    test "is deleted by the spec it belongs to", %{spec: spec} do
+      geom = Api.mjs_findElement(spec, Types.Obj.geom(), "arm_geom")
+
+      assert Api.mjs_delete(spec, geom) == 0
+
+      {:ok, model} = Spec.compile(spec)
+      assert ExMujoco.Model.ngeom(model) == 0
+    end
+
+    test "the handle keeps the spec alive after the caller drops it" do
+      parent = self()
+
+      {pid, ref} =
+        spawn_monitor(fn ->
+          {:ok, spec} = Spec.parse_string(@xml)
+          send(parent, {:body, Api.mjs_findBody(spec, "arm")})
+        end)
+
+      # The value crosses as a message from a process the suite is still
+      # scheduling, so the wait is generous.
+      assert_receive {:body, arm}, 5_000
+      assert_receive {:DOWN, ^ref, :process, ^pid, :normal}
+      :erlang.garbage_collect()
+
+      # The process that made the spec is gone; the element it named is not.
+      assert Api.mjs_getParent(arm) != nil
+    end
+  end
+
+  defp geoms(spec), do: walk(spec, Api.mjs_firstElement(spec, Types.Obj.geom()))
+
+  defp walk(_spec, nil), do: []
+  defp walk(spec, element), do: [element | walk(spec, Api.mjs_nextElement(spec, element))]
+end

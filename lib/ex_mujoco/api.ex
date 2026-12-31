@@ -3044,6 +3044,1052 @@ defmodule ExMujoco.Api do
 
   def mju_threadpool(d, nthread), do: Native.mju_threadpool(d, nthread)
 
+  @doc """
+  `mjs_attach` — Attach child to a parent; return the attached element if success or NULL otherwise.
+
+  `mjsElement* mjs_attach(mjsElement* parent, mjsElement* child, char* prefix, char* suffix)` in C.
+  """
+  @doc group: "Attachment"
+
+  def mjs_attach(parent, child, prefix, suffix),
+    do: Native.mjs_attach(parent, child, prefix, suffix)
+
+  @doc """
+  `mjs_addBody` — Add child body to body; return child. Nullable: def
+
+  `mjsBody* mjs_addBody(mjsBody* body, mjsDefault* def)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_addBody(body, def), do: Native.mjs_addBody(body, def)
+
+  @doc """
+  `mjs_addSite` — Add site to body; return site spec. Nullable: def
+
+  `mjsSite* mjs_addSite(mjsBody* body, mjsDefault* def)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_addSite(body, def), do: Native.mjs_addSite(body, def)
+
+  @doc """
+  `mjs_addJoint` — Add joint to body. Nullable: def
+
+  `mjsJoint* mjs_addJoint(mjsBody* body, mjsDefault* def)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_addJoint(body, def), do: Native.mjs_addJoint(body, def)
+
+  @doc """
+  `mjs_addFreeJoint` — Add freejoint to body.
+
+  `mjsJoint* mjs_addFreeJoint(mjsBody* body)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_addFreeJoint(body), do: Native.mjs_addFreeJoint(body)
+
+  @doc """
+  `mjs_addGeom` — Add geom to body. Nullable: def
+
+  `mjsGeom* mjs_addGeom(mjsBody* body, mjsDefault* def)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_addGeom(body, def), do: Native.mjs_addGeom(body, def)
+
+  @doc """
+  `mjs_addCamera` — Add camera to body. Nullable: def
+
+  `mjsCamera* mjs_addCamera(mjsBody* body, mjsDefault* def)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_addCamera(body, def), do: Native.mjs_addCamera(body, def)
+
+  @doc """
+  `mjs_addLight` — Add light to body. Nullable: def
+
+  `mjsLight* mjs_addLight(mjsBody* body, mjsDefault* def)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_addLight(body, def), do: Native.mjs_addLight(body, def)
+
+  @doc """
+  `mjs_addFrame` — Add frame to body.
+
+  `mjsFrame* mjs_addFrame(mjsBody* body, mjsFrame* parentframe)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_addFrame(body, parentframe), do: Native.mjs_addFrame(body, parentframe)
+
+  @doc """
+  `mjs_delete` — Remove object corresponding to the given element; return 0 on success.
+
+  `int mjs_delete(mjSpec* spec, mjsElement* element)` in C.
+  """
+  @doc group: "Tree elements"
+
+  def mjs_delete(spec, element), do: Native.mjs_delete(spec, element)
+
+  @doc """
+  `mjs_addActuator` — Add actuator. Nullable: def
+
+  `mjsActuator* mjs_addActuator(mjSpec* s, mjsDefault* def)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addActuator(s, def), do: Native.mjs_addActuator(s, def)
+
+  @doc """
+  `mjs_addSensor` — Add sensor.
+
+  `mjsSensor* mjs_addSensor(mjSpec* s)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addSensor(s), do: Native.mjs_addSensor(s)
+
+  @doc """
+  `mjs_addFlex` — Add flex.
+
+  `mjsFlex* mjs_addFlex(mjSpec* s)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addFlex(s), do: Native.mjs_addFlex(s)
+
+  @doc """
+  `mjs_makeFlex` — Add flexcomp: create flex with auto-generated bodies/joints, return flex spec. Nullable: type, dof, count, cellcount, spacing, scale, pos, quat, origin, file, vfs
+
+  `mjsFlex* mjs_makeFlex(mjsBody* body, char* name, char* type, int dim, char* dof, int count, int cellcount, double spacing, double scale, double radius, double mass, double inertiabox, int equality, int rigid, int flatskin, int elastic2d, double pos, double quat, double origin, char* file, mjVFS* vfs)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_makeFlex(
+        body,
+        name,
+        type,
+        dim,
+        dof,
+        count,
+        cellcount,
+        spacing,
+        scale,
+        radius,
+        mass,
+        inertiabox,
+        equality,
+        rigid,
+        flatskin,
+        elastic2d,
+        pos,
+        quat,
+        origin,
+        file,
+        vfs
+      ) do
+    expect_buffer!(count, "count: int[3]", 12)
+    expect_buffer!(cellcount, "cellcount: int[3]", 12)
+    expect_buffer!(spacing, "spacing: double[3]", 24)
+    expect_buffer!(scale, "scale: double[3]", 24)
+    expect_buffer!(pos, "pos: double[3]", 24)
+    expect_buffer!(quat, "quat: double[4]", 32)
+    expect_buffer!(origin, "origin: double[3]", 24)
+
+    Native.mjs_makeFlex(
+      body,
+      name,
+      type,
+      dim,
+      dof,
+      count,
+      cellcount,
+      spacing,
+      scale,
+      radius,
+      mass,
+      inertiabox,
+      equality,
+      rigid,
+      flatskin,
+      elastic2d,
+      pos,
+      quat,
+      origin,
+      file,
+      vfs
+    )
+  end
+
+  @doc """
+  `mjs_addPair` — Add contact pair. Nullable: def
+
+  `mjsPair* mjs_addPair(mjSpec* s, mjsDefault* def)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addPair(s, def), do: Native.mjs_addPair(s, def)
+
+  @doc """
+  `mjs_addExclude` — Add excluded body pair.
+
+  `mjsExclude* mjs_addExclude(mjSpec* s)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addExclude(s), do: Native.mjs_addExclude(s)
+
+  @doc """
+  `mjs_addEquality` — Add equality. Nullable: def
+
+  `mjsEquality* mjs_addEquality(mjSpec* s, mjsDefault* def)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addEquality(s, def), do: Native.mjs_addEquality(s, def)
+
+  @doc """
+  `mjs_addTendon` — Add tendon. Nullable: def
+
+  `mjsTendon* mjs_addTendon(mjSpec* s, mjsDefault* def)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addTendon(s, def), do: Native.mjs_addTendon(s, def)
+
+  @doc """
+  `mjs_wrapSite` — Wrap site using tendon.
+
+  `mjsWrap* mjs_wrapSite(mjsTendon* tendon, char* name)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_wrapSite(tendon, name), do: Native.mjs_wrapSite(tendon, name)
+
+  @doc """
+  `mjs_wrapGeom` — Wrap geom using tendon.
+
+  `mjsWrap* mjs_wrapGeom(mjsTendon* tendon, char* name, char* sidesite)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_wrapGeom(tendon, name, sidesite), do: Native.mjs_wrapGeom(tendon, name, sidesite)
+
+  @doc """
+  `mjs_wrapJoint` — Wrap joint using tendon.
+
+  `mjsWrap* mjs_wrapJoint(mjsTendon* tendon, char* name, double coef)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_wrapJoint(tendon, name, coef), do: Native.mjs_wrapJoint(tendon, name, coef)
+
+  @doc """
+  `mjs_wrapPulley` — Wrap pulley using tendon.
+
+  `mjsWrap* mjs_wrapPulley(mjsTendon* tendon, double divisor)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_wrapPulley(tendon, divisor), do: Native.mjs_wrapPulley(tendon, divisor)
+
+  @doc """
+  `mjs_addNumeric` — Add numeric.
+
+  `mjsNumeric* mjs_addNumeric(mjSpec* s)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addNumeric(s), do: Native.mjs_addNumeric(s)
+
+  @doc """
+  `mjs_addText` — Add text.
+
+  `mjsText* mjs_addText(mjSpec* s)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addText(s), do: Native.mjs_addText(s)
+
+  @doc """
+  `mjs_addTuple` — Add tuple.
+
+  `mjsTuple* mjs_addTuple(mjSpec* s)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addTuple(s), do: Native.mjs_addTuple(s)
+
+  @doc """
+  `mjs_addKey` — Add keyframe.
+
+  `mjsKey* mjs_addKey(mjSpec* s)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addKey(s), do: Native.mjs_addKey(s)
+
+  @doc """
+  `mjs_addPlugin` — Add plugin.
+
+  `mjsPlugin* mjs_addPlugin(mjSpec* s)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addPlugin(s), do: Native.mjs_addPlugin(s)
+
+  @doc """
+  `mjs_addDefault` — Add default. Nullable: parent
+
+  `mjsDefault* mjs_addDefault(mjSpec* s, char* classname, mjsDefault* parent)` in C.
+  """
+  @doc group: "Non-tree elements"
+
+  def mjs_addDefault(s, classname, parent), do: Native.mjs_addDefault(s, classname, parent)
+
+  @doc """
+  `mjs_setToMotor` — Set actuator to motor; return error if any.
+
+  `char* mjs_setToMotor(mjsActuator* actuator)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToMotor(actuator), do: Native.mjs_setToMotor(actuator)
+
+  @doc """
+  `mjs_setToVelocity` — Set actuator to velocity servo; return error if any.
+
+  `char* mjs_setToVelocity(mjsActuator* actuator, double kv)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToVelocity(actuator, kv), do: Native.mjs_setToVelocity(actuator, kv)
+
+  @doc """
+  `mjs_setToDamper` — Set actuator to activate damper; return error if any.
+
+  `char* mjs_setToDamper(mjsActuator* actuator, double kv)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToDamper(actuator, kv), do: Native.mjs_setToDamper(actuator, kv)
+
+  @doc """
+  `mjs_setToCylinder` — Set actuator to hydraulic or pneumatic cylinder; return error if any.
+
+  `char* mjs_setToCylinder(mjsActuator* actuator, double timeconst, double bias, double area, double diameter)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToCylinder(actuator, timeconst, bias, area, diameter),
+    do: Native.mjs_setToCylinder(actuator, timeconst, bias, area, diameter)
+
+  @doc """
+  `mjs_setToAdhesion` — Set actuator to active adhesion; return error if any.
+
+  `char* mjs_setToAdhesion(mjsActuator* actuator, double gain)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToAdhesion(actuator, gain), do: Native.mjs_setToAdhesion(actuator, gain)
+
+  @doc """
+  `mjs_addMesh` — Add mesh. Nullable: def
+
+  `mjsMesh* mjs_addMesh(mjSpec* s, mjsDefault* def)` in C.
+  """
+  @doc group: "Assets"
+
+  def mjs_addMesh(s, def), do: Native.mjs_addMesh(s, def)
+
+  @doc """
+  `mjs_addHField` — Add height field.
+
+  `mjsHField* mjs_addHField(mjSpec* s)` in C.
+  """
+  @doc group: "Assets"
+
+  def mjs_addHField(s), do: Native.mjs_addHField(s)
+
+  @doc """
+  `mjs_addSkin` — Add skin.
+
+  `mjsSkin* mjs_addSkin(mjSpec* s)` in C.
+  """
+  @doc group: "Assets"
+
+  def mjs_addSkin(s), do: Native.mjs_addSkin(s)
+
+  @doc """
+  `mjs_addTexture` — Add texture.
+
+  `mjsTexture* mjs_addTexture(mjSpec* s)` in C.
+  """
+  @doc group: "Assets"
+
+  def mjs_addTexture(s), do: Native.mjs_addTexture(s)
+
+  @doc """
+  `mjs_addMaterial` — Add material. Nullable: def
+
+  `mjsMaterial* mjs_addMaterial(mjSpec* s, mjsDefault* def)` in C.
+  """
+  @doc group: "Assets"
+
+  def mjs_addMaterial(s, def), do: Native.mjs_addMaterial(s, def)
+
+  @doc """
+  `mjs_findBody` — Find body in spec by name.
+
+  `mjsBody* mjs_findBody(mjSpec* s, char* name)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_findBody(s, name), do: Native.mjs_findBody(s, name)
+
+  @doc """
+  `mjs_findElement` — Find element in spec by name.
+
+  `mjsElement* mjs_findElement(mjSpec* s, mjtObj type, char* name)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_findElement(s, type, name), do: Native.mjs_findElement(s, type, name)
+
+  @doc """
+  `mjs_findChild` — Find child body by name.
+
+  `mjsBody* mjs_findChild(mjsBody* body, char* name)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_findChild(body, name), do: Native.mjs_findChild(body, name)
+
+  @doc """
+  `mjs_getParent` — Get parent body.
+
+  `mjsBody* mjs_getParent(mjsElement* element)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getParent(element), do: Native.mjs_getParent(element)
+
+  @doc """
+  `mjs_getFrame` — Get parent frame.
+
+  `mjsFrame* mjs_getFrame(mjsElement* element)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getFrame(element), do: Native.mjs_getFrame(element)
+
+  @doc """
+  `mjs_findFrame` — Find frame by name.
+
+  `mjsFrame* mjs_findFrame(mjSpec* s, char* name)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_findFrame(s, name), do: Native.mjs_findFrame(s, name)
+
+  @doc """
+  `mjs_getDefault` — Get default corresponding to an element.
+
+  `mjsDefault* mjs_getDefault(mjsElement* element)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getDefault(element), do: Native.mjs_getDefault(element)
+
+  @doc """
+  `mjs_findDefault` — Find default in model by class name.
+
+  `mjsDefault* mjs_findDefault(mjSpec* s, char* classname)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_findDefault(s, classname), do: Native.mjs_findDefault(s, classname)
+
+  @doc """
+  `mjs_getSpecDefault` — Get global default from model.
+
+  `mjsDefault* mjs_getSpecDefault(mjSpec* s)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getSpecDefault(s), do: Native.mjs_getSpecDefault(s)
+
+  @doc """
+  `mjs_getId` — Get element id.
+
+  `int mjs_getId(mjsElement* element)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getId(element), do: Native.mjs_getId(element)
+
+  @doc """
+  `mjs_firstChild` — Return body's first child of given type. If recurse is nonzero, also search the body's subtree.
+
+  `mjsElement* mjs_firstChild(mjsBody* body, mjtObj type, int recurse)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_firstChild(body, type, recurse), do: Native.mjs_firstChild(body, type, recurse)
+
+  @doc """
+  `mjs_nextChild` — Return body's next child of the same type; return NULL if child is last. If recurse is nonzero, also search the body's subtree.
+
+  `mjsElement* mjs_nextChild(mjsBody* body, mjsElement* child, int recurse)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_nextChild(body, child, recurse), do: Native.mjs_nextChild(body, child, recurse)
+
+  @doc """
+  `mjs_firstElement` — Return spec's first element of selected type.
+
+  `mjsElement* mjs_firstElement(mjSpec* s, mjtObj type)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_firstElement(s, type), do: Native.mjs_firstElement(s, type)
+
+  @doc """
+  `mjs_nextElement` — Return spec's next element; return NULL if element is last.
+
+  `mjsElement* mjs_nextElement(mjSpec* s, mjsElement* element)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_nextElement(s, element), do: Native.mjs_nextElement(s, element)
+
+  @doc """
+  `mjs_getWrapTarget` — Get wrapped element in tendon path.
+
+  `mjsElement* mjs_getWrapTarget(mjsWrap* wrap)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getWrapTarget(wrap), do: Native.mjs_getWrapTarget(wrap)
+
+  @doc """
+  `mjs_getWrapSideSite` — Get wrapped element side site in tendon path if it has one, nullptr otherwise.
+
+  `mjsSite* mjs_getWrapSideSite(mjsWrap* wrap)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getWrapSideSite(wrap), do: Native.mjs_getWrapSideSite(wrap)
+
+  @doc """
+  `mjs_getWrapDivisor` — Get divisor of mjsWrap wrapping a puller.
+
+  `double mjs_getWrapDivisor(mjsWrap* wrap)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getWrapDivisor(wrap), do: Native.mjs_getWrapDivisor(wrap)
+
+  @doc """
+  `mjs_getWrapCoef` — Get coefficient of mjsWrap wrapping a joint.
+
+  `double mjs_getWrapCoef(mjsWrap* wrap)` in C.
+  """
+  @doc group: "Find and get utilities"
+
+  def mjs_getWrapCoef(wrap), do: Native.mjs_getWrapCoef(wrap)
+
+  @doc """
+  `mjs_setName` — Set element's name; return 0 on success.
+
+  `int mjs_setName(mjsElement* element, char* name)` in C.
+  """
+  @doc group: "Attribute setters"
+
+  def mjs_setName(element, name), do: Native.mjs_setName(element, name)
+
+  @doc """
+  `mjs_getWrapNum` — Get number of elements a tendon wraps.
+
+  `int mjs_getWrapNum(mjsTendon* tendonspec)` in C.
+  """
+  @doc group: "Attribute getters"
+
+  def mjs_getWrapNum(tendonspec), do: Native.mjs_getWrapNum(tendonspec)
+
+  @doc """
+  `mjs_getWrap` — Get mjsWrap element at position i in the tendon path.
+
+  `mjsWrap* mjs_getWrap(mjsTendon* tendonspec, int i)` in C.
+  """
+  @doc group: "Attribute getters"
+
+  def mjs_getWrap(tendonspec, i), do: Native.mjs_getWrap(tendonspec, i)
+
+  @doc """
+  `mjs_setDefault` — Set element's default.
+
+  `void mjs_setDefault(mjsElement* element, mjsDefault* def)` in C.
+  """
+  @doc group: "Spec utilities"
+
+  def mjs_setDefault(element, def), do: Native.mjs_setDefault(element, def)
+
+  @doc """
+  `mjs_setFrame` — Set element's enclosing frame; return 0 on success.
+
+  `int mjs_setFrame(mjsElement* dest, mjsFrame* frame)` in C.
+  """
+  @doc group: "Spec utilities"
+
+  def mjs_setFrame(dest, frame), do: Native.mjs_setFrame(dest, frame)
+
+  @doc """
+  `mjs_deleteUserValue` — Delete user payload.
+
+  `void mjs_deleteUserValue(mjsElement* element, char* key)` in C.
+  """
+  @doc group: "Spec utilities"
+
+  def mjs_deleteUserValue(element, key), do: Native.mjs_deleteUserValue(element, key)
+
+  @doc """
+  `mjs_sensorDim` — Return sensor dimension.
+
+  `int mjs_sensorDim(mjsSensor* sensor)` in C.
+  """
+  @doc group: "Spec utilities"
+
+  def mjs_sensorDim(sensor), do: Native.mjs_sensorDim(sensor)
+
+  @doc """
+  `mjs_defaultBody` — Default body attributes.
+
+  `void mjs_defaultBody(mjsBody* body)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultBody(body), do: Native.mjs_defaultBody(body)
+
+  @doc """
+  `mjs_defaultFrame` — Default frame attributes.
+
+  `void mjs_defaultFrame(mjsFrame* frame)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultFrame(frame), do: Native.mjs_defaultFrame(frame)
+
+  @doc """
+  `mjs_defaultJoint` — Default joint attributes.
+
+  `void mjs_defaultJoint(mjsJoint* joint)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultJoint(joint), do: Native.mjs_defaultJoint(joint)
+
+  @doc """
+  `mjs_defaultGeom` — Default geom attributes.
+
+  `void mjs_defaultGeom(mjsGeom* geom)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultGeom(geom), do: Native.mjs_defaultGeom(geom)
+
+  @doc """
+  `mjs_defaultSite` — Default site attributes.
+
+  `void mjs_defaultSite(mjsSite* site)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultSite(site), do: Native.mjs_defaultSite(site)
+
+  @doc """
+  `mjs_defaultCamera` — Default camera attributes.
+
+  `void mjs_defaultCamera(mjsCamera* camera)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultCamera(camera), do: Native.mjs_defaultCamera(camera)
+
+  @doc """
+  `mjs_defaultLight` — Default light attributes.
+
+  `void mjs_defaultLight(mjsLight* light)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultLight(light), do: Native.mjs_defaultLight(light)
+
+  @doc """
+  `mjs_defaultFlex` — Default flex attributes.
+
+  `void mjs_defaultFlex(mjsFlex* flex)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultFlex(flex), do: Native.mjs_defaultFlex(flex)
+
+  @doc """
+  `mjs_defaultMesh` — Default mesh attributes.
+
+  `void mjs_defaultMesh(mjsMesh* mesh)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultMesh(mesh), do: Native.mjs_defaultMesh(mesh)
+
+  @doc """
+  `mjs_defaultHField` — Default height field attributes.
+
+  `void mjs_defaultHField(mjsHField* hfield)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultHField(hfield), do: Native.mjs_defaultHField(hfield)
+
+  @doc """
+  `mjs_defaultSkin` — Default skin attributes.
+
+  `void mjs_defaultSkin(mjsSkin* skin)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultSkin(skin), do: Native.mjs_defaultSkin(skin)
+
+  @doc """
+  `mjs_defaultTexture` — Default texture attributes.
+
+  `void mjs_defaultTexture(mjsTexture* texture)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultTexture(texture), do: Native.mjs_defaultTexture(texture)
+
+  @doc """
+  `mjs_defaultMaterial` — Default material attributes.
+
+  `void mjs_defaultMaterial(mjsMaterial* material)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultMaterial(material), do: Native.mjs_defaultMaterial(material)
+
+  @doc """
+  `mjs_defaultPair` — Default pair attributes.
+
+  `void mjs_defaultPair(mjsPair* pair)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultPair(pair), do: Native.mjs_defaultPair(pair)
+
+  @doc """
+  `mjs_defaultEquality` — Default equality attributes.
+
+  `void mjs_defaultEquality(mjsEquality* equality)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultEquality(equality), do: Native.mjs_defaultEquality(equality)
+
+  @doc """
+  `mjs_defaultTendon` — Default tendon attributes.
+
+  `void mjs_defaultTendon(mjsTendon* tendon)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultTendon(tendon), do: Native.mjs_defaultTendon(tendon)
+
+  @doc """
+  `mjs_defaultActuator` — Default actuator attributes.
+
+  `void mjs_defaultActuator(mjsActuator* actuator)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultActuator(actuator), do: Native.mjs_defaultActuator(actuator)
+
+  @doc """
+  `mjs_defaultSensor` — Default sensor attributes.
+
+  `void mjs_defaultSensor(mjsSensor* sensor)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultSensor(sensor), do: Native.mjs_defaultSensor(sensor)
+
+  @doc """
+  `mjs_defaultNumeric` — Default numeric attributes.
+
+  `void mjs_defaultNumeric(mjsNumeric* numeric)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultNumeric(numeric), do: Native.mjs_defaultNumeric(numeric)
+
+  @doc """
+  `mjs_defaultText` — Default text attributes.
+
+  `void mjs_defaultText(mjsText* text)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultText(text), do: Native.mjs_defaultText(text)
+
+  @doc """
+  `mjs_defaultTuple` — Default tuple attributes.
+
+  `void mjs_defaultTuple(mjsTuple* tuple)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultTuple(tuple), do: Native.mjs_defaultTuple(tuple)
+
+  @doc """
+  `mjs_defaultKey` — Default keyframe attributes.
+
+  `void mjs_defaultKey(mjsKey* key)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultKey(key), do: Native.mjs_defaultKey(key)
+
+  @doc """
+  `mjs_defaultPlugin` — Default plugin attributes.
+
+  `void mjs_defaultPlugin(mjsPlugin* plugin)` in C.
+  """
+  @doc group: "Element initialization"
+
+  def mjs_defaultPlugin(plugin), do: Native.mjs_defaultPlugin(plugin)
+
+  @doc """
+  `mjs_asBody` — Safely cast an element as mjsBody, or return NULL if the element is not an mjsBody.
+
+  `mjsBody* mjs_asBody(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asBody(element), do: Native.mjs_asBody(element)
+
+  @doc """
+  `mjs_asGeom` — Safely cast an element as mjsGeom, or return NULL if the element is not an mjsGeom.
+
+  `mjsGeom* mjs_asGeom(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asGeom(element), do: Native.mjs_asGeom(element)
+
+  @doc """
+  `mjs_asJoint` — Safely cast an element as mjsJoint, or return NULL if the element is not an mjsJoint.
+
+  `mjsJoint* mjs_asJoint(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asJoint(element), do: Native.mjs_asJoint(element)
+
+  @doc """
+  `mjs_asSite` — Safely cast an element as mjsSite, or return NULL if the element is not an mjsSite.
+
+  `mjsSite* mjs_asSite(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asSite(element), do: Native.mjs_asSite(element)
+
+  @doc """
+  `mjs_asCamera` — Safely cast an element as mjsCamera, or return NULL if the element is not an mjsCamera.
+
+  `mjsCamera* mjs_asCamera(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asCamera(element), do: Native.mjs_asCamera(element)
+
+  @doc """
+  `mjs_asLight` — Safely cast an element as mjsLight, or return NULL if the element is not an mjsLight.
+
+  `mjsLight* mjs_asLight(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asLight(element), do: Native.mjs_asLight(element)
+
+  @doc """
+  `mjs_asFrame` — Safely cast an element as mjsFrame, or return NULL if the element is not an mjsFrame.
+
+  `mjsFrame* mjs_asFrame(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asFrame(element), do: Native.mjs_asFrame(element)
+
+  @doc """
+  `mjs_asActuator` — Safely cast an element as mjsActuator, or return NULL if the element is not an mjsActuator.
+
+  `mjsActuator* mjs_asActuator(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asActuator(element), do: Native.mjs_asActuator(element)
+
+  @doc """
+  `mjs_asSensor` — Safely cast an element as mjsSensor, or return NULL if the element is not an mjsSensor.
+
+  `mjsSensor* mjs_asSensor(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asSensor(element), do: Native.mjs_asSensor(element)
+
+  @doc """
+  `mjs_asFlex` — Safely cast an element as mjsFlex, or return NULL if the element is not an mjsFlex.
+
+  `mjsFlex* mjs_asFlex(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asFlex(element), do: Native.mjs_asFlex(element)
+
+  @doc """
+  `mjs_asPair` — Safely cast an element as mjsPair, or return NULL if the element is not an mjsPair.
+
+  `mjsPair* mjs_asPair(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asPair(element), do: Native.mjs_asPair(element)
+
+  @doc """
+  `mjs_asEquality` — Safely cast an element as mjsEquality, or return NULL if the element is not an mjsEquality.
+
+  `mjsEquality* mjs_asEquality(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asEquality(element), do: Native.mjs_asEquality(element)
+
+  @doc """
+  `mjs_asExclude` — Safely cast an element as mjsExclude, or return NULL if the element is not an mjsExclude.
+
+  `mjsExclude* mjs_asExclude(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asExclude(element), do: Native.mjs_asExclude(element)
+
+  @doc """
+  `mjs_asTendon` — Safely cast an element as mjsTendon, or return NULL if the element is not an mjsTendon.
+
+  `mjsTendon* mjs_asTendon(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asTendon(element), do: Native.mjs_asTendon(element)
+
+  @doc """
+  `mjs_asNumeric` — Safely cast an element as mjsNumeric, or return NULL if the element is not an mjsNumeric.
+
+  `mjsNumeric* mjs_asNumeric(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asNumeric(element), do: Native.mjs_asNumeric(element)
+
+  @doc """
+  `mjs_asText` — Safely cast an element as mjsText, or return NULL if the element is not an mjsText.
+
+  `mjsText* mjs_asText(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asText(element), do: Native.mjs_asText(element)
+
+  @doc """
+  `mjs_asTuple` — Safely cast an element as mjsTuple, or return NULL if the element is not an mjsTuple.
+
+  `mjsTuple* mjs_asTuple(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asTuple(element), do: Native.mjs_asTuple(element)
+
+  @doc """
+  `mjs_asKey` — Safely cast an element as mjsKey, or return NULL if the element is not an mjsKey.
+
+  `mjsKey* mjs_asKey(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asKey(element), do: Native.mjs_asKey(element)
+
+  @doc """
+  `mjs_asMesh` — Safely cast an element as mjsMesh, or return NULL if the element is not an mjsMesh.
+
+  `mjsMesh* mjs_asMesh(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asMesh(element), do: Native.mjs_asMesh(element)
+
+  @doc """
+  `mjs_asHField` — Safely cast an element as mjsHField, or return NULL if the element is not an mjsHField.
+
+  `mjsHField* mjs_asHField(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asHField(element), do: Native.mjs_asHField(element)
+
+  @doc """
+  `mjs_asSkin` — Safely cast an element as mjsSkin, or return NULL if the element is not an mjsSkin.
+
+  `mjsSkin* mjs_asSkin(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asSkin(element), do: Native.mjs_asSkin(element)
+
+  @doc """
+  `mjs_asTexture` — Safely cast an element as mjsTexture, or return NULL if the element is not an mjsTexture.
+
+  `mjsTexture* mjs_asTexture(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asTexture(element), do: Native.mjs_asTexture(element)
+
+  @doc """
+  `mjs_asMaterial` — Safely cast an element as mjsMaterial, or return NULL if the element is not an mjsMaterial.
+
+  `mjsMaterial* mjs_asMaterial(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asMaterial(element), do: Native.mjs_asMaterial(element)
+
+  @doc """
+  `mjs_asPlugin` — Safely cast an element as mjsPlugin, or return NULL if the element is not an mjsPlugin.
+
+  `mjsPlugin* mjs_asPlugin(mjsElement* element)` in C.
+  """
+  @doc group: "Element casting"
+
+  def mjs_asPlugin(element), do: Native.mjs_asPlugin(element)
+
   # A buffer the C declaration sizes (`const mjtNum vec[3]`) crosses as a binary
   # of exactly that many values: the NIF reads it as the C array, so any other
   # length is refused here, by name, before anything is read past its end.

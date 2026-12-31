@@ -8,6 +8,7 @@
 #pragma once
 
 #include <stdexcept>
+#include <utility>
 
 #include <fine.hpp>
 #include <mujoco/mujoco.h>
@@ -53,6 +54,30 @@ struct Spec {
       mj_deleteSpec(spec);
     }
   }
+};
+
+// An element of the tree a spec owns — `mjsBody`, `mjsGeom`, a `mjsDefault` —
+// borrowed: the handle keeps the spec alive through the resource it holds and
+// frees nothing. `element` is the base pointer every element struct starts
+// with, which is what a `mjsElement*` parameter takes; `typed` is the same
+// address as the struct it was obtained as, and `type` names that struct, so a
+// parameter of a concrete type can be answered or refused by name.
+//
+// Two handles on one element are two references to the same struct, so a change
+// made through one is visible through the other — `ExMujoco.Spec` edits the same
+// tree. `mjs_delete` frees the element the handle still points at: MuJoCo's own
+// Python bindings carry that same rule, and this one says it out loud.
+struct Element {
+  fine::ResourcePtr<Spec> spec;
+  mjsElement *element;
+  void *typed;
+  const char *type;
+
+  Element(fine::ResourcePtr<Spec> s, mjsElement *e, void *t, const char *k)
+      : spec(std::move(s)), element(e), typed(t), type(k) {}
+
+  Element(const Element &) = delete;
+  Element &operator=(const Element &) = delete;
 };
 
 // An mjData, owned, and the model it was made from — mjData does not point at

@@ -2199,3 +2199,698 @@ fine::Atom mju_threadpool(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> d, i
 }
 FINE_NIF(mju_threadpool, 0);
 
+// Attach child to a parent; return the attached element if success or NULL otherwise.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_attach(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> parent, fine::ResourcePtr<exmujoco::Element> child, std::string prefix, std::string suffix) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_attach(parent->element, child->element, prefix.c_str(), suffix.c_str()); }), parent->spec, "mjsElement");
+}
+FINE_NIF(mjs_attach, 0);
+
+// Add child body to body; return child. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addBody(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addBody(exmujoco::element_as<mjsBody>(body, "mjsBody", env), exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), body->spec, "mjsBody");
+}
+FINE_NIF(mjs_addBody, 0);
+
+// Add site to body; return site spec. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addSite(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addSite(exmujoco::element_as<mjsBody>(body, "mjsBody", env), exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), body->spec, "mjsSite");
+}
+FINE_NIF(mjs_addSite, 0);
+
+// Add joint to body. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addJoint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addJoint(exmujoco::element_as<mjsBody>(body, "mjsBody", env), exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), body->spec, "mjsJoint");
+}
+FINE_NIF(mjs_addJoint, 0);
+
+// Add freejoint to body.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addFreeJoint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addFreeJoint(exmujoco::element_as<mjsBody>(body, "mjsBody", env)); }), body->spec, "mjsJoint");
+}
+FINE_NIF(mjs_addFreeJoint, 0);
+
+// Add geom to body. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addGeom(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addGeom(exmujoco::element_as<mjsBody>(body, "mjsBody", env), exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), body->spec, "mjsGeom");
+}
+FINE_NIF(mjs_addGeom, 0);
+
+// Add camera to body. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addCamera(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addCamera(exmujoco::element_as<mjsBody>(body, "mjsBody", env), exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), body->spec, "mjsCamera");
+}
+FINE_NIF(mjs_addCamera, 0);
+
+// Add light to body. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addLight(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addLight(exmujoco::element_as<mjsBody>(body, "mjsBody", env), exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), body->spec, "mjsLight");
+}
+FINE_NIF(mjs_addLight, 0);
+
+// Add frame to body.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addFrame(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, fine::ResourcePtr<exmujoco::Element> parentframe) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addFrame(exmujoco::element_as<mjsBody>(body, "mjsBody", env), exmujoco::element_as<mjsFrame>(parentframe, "mjsFrame", env)); }), body->spec, "mjsFrame");
+}
+FINE_NIF(mjs_addFrame, 0);
+
+// Remove object corresponding to the given element; return 0 on success.
+int64_t mjs_delete(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> spec, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::call([&] { return ::mjs_delete(spec->spec, element->element); });
+}
+FINE_NIF(mjs_delete, 0);
+
+// Add actuator. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addActuator(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addActuator(s->spec, exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), s, "mjsActuator");
+}
+FINE_NIF(mjs_addActuator, 0);
+
+// Add sensor.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addSensor(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addSensor(s->spec); }), s, "mjsSensor");
+}
+FINE_NIF(mjs_addSensor, 0);
+
+// Add flex.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addFlex(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addFlex(s->spec); }), s, "mjsFlex");
+}
+FINE_NIF(mjs_addFlex, 0);
+
+// Add flexcomp: create flex with auto-generated bodies/joints, return flex spec. Nullable: type, dof, count, cellcount, spacing, scale, pos, quat, origin, file, vfs
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_makeFlex(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, std::string name, std::string type, int64_t dim, std::string dof, ErlNifBinary count, ErlNifBinary cellcount, ErlNifBinary spacing, ErlNifBinary scale, double radius, double mass, double inertiabox, int64_t equality, int64_t rigid, int64_t flatskin, int64_t elastic2d, ErlNifBinary pos, ErlNifBinary quat, ErlNifBinary origin, std::string file, fine::ResourcePtr<exmujoco::Vfs> vfs) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_makeFlex(exmujoco::element_as<mjsBody>(body, "mjsBody", env), name.c_str(), type.c_str(), static_cast<int>(dim), dof.c_str(), reinterpret_cast<const int *>(count.data), reinterpret_cast<const int *>(cellcount.data), reinterpret_cast<const double *>(spacing.data), reinterpret_cast<const double *>(scale.data), static_cast<double>(radius), static_cast<double>(mass), static_cast<double>(inertiabox), static_cast<int>(equality), static_cast<int>(rigid), static_cast<int>(flatskin), static_cast<int>(elastic2d), reinterpret_cast<const double *>(pos.data), reinterpret_cast<const double *>(quat.data), reinterpret_cast<const double *>(origin.data), file.c_str(), vfs->vfs); }), body->spec, "mjsFlex");
+}
+FINE_NIF(mjs_makeFlex, 0);
+
+// Add contact pair. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addPair(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addPair(s->spec, exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), s, "mjsPair");
+}
+FINE_NIF(mjs_addPair, 0);
+
+// Add excluded body pair.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addExclude(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addExclude(s->spec); }), s, "mjsExclude");
+}
+FINE_NIF(mjs_addExclude, 0);
+
+// Add equality. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addEquality(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addEquality(s->spec, exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), s, "mjsEquality");
+}
+FINE_NIF(mjs_addEquality, 0);
+
+// Add tendon. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addTendon(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addTendon(s->spec, exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), s, "mjsTendon");
+}
+FINE_NIF(mjs_addTendon, 0);
+
+// Wrap site using tendon.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_wrapSite(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> tendon, std::string name) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_wrapSite(exmujoco::element_as<mjsTendon>(tendon, "mjsTendon", env), name.c_str()); }), tendon->spec, "mjsWrap");
+}
+FINE_NIF(mjs_wrapSite, 0);
+
+// Wrap geom using tendon.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_wrapGeom(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> tendon, std::string name, std::string sidesite) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_wrapGeom(exmujoco::element_as<mjsTendon>(tendon, "mjsTendon", env), name.c_str(), sidesite.c_str()); }), tendon->spec, "mjsWrap");
+}
+FINE_NIF(mjs_wrapGeom, 0);
+
+// Wrap joint using tendon.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_wrapJoint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> tendon, std::string name, double coef) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_wrapJoint(exmujoco::element_as<mjsTendon>(tendon, "mjsTendon", env), name.c_str(), static_cast<double>(coef)); }), tendon->spec, "mjsWrap");
+}
+FINE_NIF(mjs_wrapJoint, 0);
+
+// Wrap pulley using tendon.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_wrapPulley(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> tendon, double divisor) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_wrapPulley(exmujoco::element_as<mjsTendon>(tendon, "mjsTendon", env), static_cast<double>(divisor)); }), tendon->spec, "mjsWrap");
+}
+FINE_NIF(mjs_wrapPulley, 0);
+
+// Add numeric.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addNumeric(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addNumeric(s->spec); }), s, "mjsNumeric");
+}
+FINE_NIF(mjs_addNumeric, 0);
+
+// Add text.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addText(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addText(s->spec); }), s, "mjsText");
+}
+FINE_NIF(mjs_addText, 0);
+
+// Add tuple.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addTuple(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addTuple(s->spec); }), s, "mjsTuple");
+}
+FINE_NIF(mjs_addTuple, 0);
+
+// Add keyframe.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addKey(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addKey(s->spec); }), s, "mjsKey");
+}
+FINE_NIF(mjs_addKey, 0);
+
+// Add plugin.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addPlugin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addPlugin(s->spec); }), s, "mjsPlugin");
+}
+FINE_NIF(mjs_addPlugin, 0);
+
+// Add default. Nullable: parent
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addDefault(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, std::string classname, fine::Term parent) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addDefault(s->spec, classname.c_str(), exmujoco::element_or_null<mjsDefault>(parent, "mjsDefault", env)); }), s, "mjsDefault");
+}
+FINE_NIF(mjs_addDefault, 0);
+
+// Set actuator to motor; return error if any.
+std::variant<std::string, fine::Atom> mjs_setToMotor(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToMotor(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToMotor, 0);
+
+// Set actuator to velocity servo; return error if any.
+std::variant<std::string, fine::Atom> mjs_setToVelocity(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double kv) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToVelocity(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(kv)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToVelocity, 0);
+
+// Set actuator to activate damper; return error if any.
+std::variant<std::string, fine::Atom> mjs_setToDamper(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double kv) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToDamper(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(kv)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToDamper, 0);
+
+// Set actuator to hydraulic or pneumatic cylinder; return error if any.
+std::variant<std::string, fine::Atom> mjs_setToCylinder(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double timeconst, double bias, double area, double diameter) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToCylinder(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(timeconst), static_cast<double>(bias), static_cast<double>(area), static_cast<double>(diameter)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToCylinder, 0);
+
+// Set actuator to active adhesion; return error if any.
+std::variant<std::string, fine::Atom> mjs_setToAdhesion(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double gain) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToAdhesion(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(gain)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToAdhesion, 0);
+
+// Add mesh. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addMesh(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addMesh(s->spec, exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), s, "mjsMesh");
+}
+FINE_NIF(mjs_addMesh, 0);
+
+// Add height field.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addHField(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addHField(s->spec); }), s, "mjsHField");
+}
+FINE_NIF(mjs_addHField, 0);
+
+// Add skin.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addSkin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addSkin(s->spec); }), s, "mjsSkin");
+}
+FINE_NIF(mjs_addSkin, 0);
+
+// Add texture.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addTexture(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addTexture(s->spec); }), s, "mjsTexture");
+}
+FINE_NIF(mjs_addTexture, 0);
+
+// Add material. Nullable: def
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addMaterial(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::Term def) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addMaterial(s->spec, exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), s, "mjsMaterial");
+}
+FINE_NIF(mjs_addMaterial, 0);
+
+// Find body in spec by name.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_findBody(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, std::string name) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_findBody(s->spec, name.c_str()); }), s, "mjsBody");
+}
+FINE_NIF(mjs_findBody, 0);
+
+// Find element in spec by name.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_findElement(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, int64_t type, std::string name) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_findElement(s->spec, static_cast<mjtObj>(type), name.c_str()); }), s, "mjsElement");
+}
+FINE_NIF(mjs_findElement, 0);
+
+// Find child body by name.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_findChild(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, std::string name) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_findChild(exmujoco::element_as<mjsBody>(body, "mjsBody", env), name.c_str()); }), body->spec, "mjsBody");
+}
+FINE_NIF(mjs_findChild, 0);
+
+// Get parent body.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_getParent(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_getParent(element->element); }), element->spec, "mjsBody");
+}
+FINE_NIF(mjs_getParent, 0);
+
+// Get parent frame.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_getFrame(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_getFrame(element->element); }), element->spec, "mjsFrame");
+}
+FINE_NIF(mjs_getFrame, 0);
+
+// Find frame by name.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_findFrame(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, std::string name) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_findFrame(s->spec, name.c_str()); }), s, "mjsFrame");
+}
+FINE_NIF(mjs_findFrame, 0);
+
+// Get default corresponding to an element.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_getDefault(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_getDefault(element->element); }), element->spec, "mjsDefault");
+}
+FINE_NIF(mjs_getDefault, 0);
+
+// Find default in model by class name.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_findDefault(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, std::string classname) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_findDefault(s->spec, classname.c_str()); }), s, "mjsDefault");
+}
+FINE_NIF(mjs_findDefault, 0);
+
+// Get global default from model.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_getSpecDefault(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_getSpecDefault(s->spec); }), s, "mjsDefault");
+}
+FINE_NIF(mjs_getSpecDefault, 0);
+
+// Get element id.
+int64_t mjs_getId(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::call([&] { return ::mjs_getId(element->element); });
+}
+FINE_NIF(mjs_getId, 0);
+
+// Return body's first child of given type. If recurse is nonzero, also search the body's subtree.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_firstChild(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, int64_t type, int64_t recurse) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_firstChild(exmujoco::element_as<mjsBody>(body, "mjsBody", env), static_cast<mjtObj>(type), static_cast<int>(recurse)); }), body->spec, "mjsElement");
+}
+FINE_NIF(mjs_firstChild, 0);
+
+// Return body's next child of the same type; return NULL if child is last. If recurse is nonzero, also search the body's subtree.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_nextChild(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body, fine::ResourcePtr<exmujoco::Element> child, int64_t recurse) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_nextChild(exmujoco::element_as<mjsBody>(body, "mjsBody", env), child->element, static_cast<int>(recurse)); }), body->spec, "mjsElement");
+}
+FINE_NIF(mjs_nextChild, 0);
+
+// Return spec's first element of selected type.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_firstElement(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, int64_t type) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_firstElement(s->spec, static_cast<mjtObj>(type)); }), s, "mjsElement");
+}
+FINE_NIF(mjs_firstElement, 0);
+
+// Return spec's next element; return NULL if element is last.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_nextElement(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_nextElement(s->spec, element->element); }), s, "mjsElement");
+}
+FINE_NIF(mjs_nextElement, 0);
+
+// Get wrapped element in tendon path.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_getWrapTarget(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> wrap) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_getWrapTarget(exmujoco::element_as<mjsWrap>(wrap, "mjsWrap", env)); }), wrap->spec, "mjsElement");
+}
+FINE_NIF(mjs_getWrapTarget, 0);
+
+// Get wrapped element side site in tendon path if it has one, nullptr otherwise.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_getWrapSideSite(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> wrap) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_getWrapSideSite(exmujoco::element_as<mjsWrap>(wrap, "mjsWrap", env)); }), wrap->spec, "mjsSite");
+}
+FINE_NIF(mjs_getWrapSideSite, 0);
+
+// Get divisor of mjsWrap wrapping a puller.
+double mjs_getWrapDivisor(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> wrap) {
+  return exmujoco::call([&] { return ::mjs_getWrapDivisor(exmujoco::element_as<mjsWrap>(wrap, "mjsWrap", env)); });
+}
+FINE_NIF(mjs_getWrapDivisor, 0);
+
+// Get coefficient of mjsWrap wrapping a joint.
+double mjs_getWrapCoef(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> wrap) {
+  return exmujoco::call([&] { return ::mjs_getWrapCoef(exmujoco::element_as<mjsWrap>(wrap, "mjsWrap", env)); });
+}
+FINE_NIF(mjs_getWrapCoef, 0);
+
+// Set element's name; return 0 on success.
+int64_t mjs_setName(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element, std::string name) {
+  return exmujoco::call([&] { return ::mjs_setName(element->element, name.c_str()); });
+}
+FINE_NIF(mjs_setName, 0);
+
+// Get number of elements a tendon wraps.
+int64_t mjs_getWrapNum(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> tendonspec) {
+  return exmujoco::call([&] { return ::mjs_getWrapNum(exmujoco::element_as<mjsTendon>(tendonspec, "mjsTendon", env)); });
+}
+FINE_NIF(mjs_getWrapNum, 0);
+
+// Get mjsWrap element at position i in the tendon path.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_getWrap(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> tendonspec, int64_t i) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_getWrap(exmujoco::element_as<mjsTendon>(tendonspec, "mjsTendon", env), static_cast<int>(i)); }), tendonspec->spec, "mjsWrap");
+}
+FINE_NIF(mjs_getWrap, 0);
+
+// Set element's default.
+fine::Atom mjs_setDefault(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element, fine::ResourcePtr<exmujoco::Element> def) {
+  exmujoco::call([&] { ::mjs_setDefault(element->element, exmujoco::element_as<mjsDefault>(def, "mjsDefault", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_setDefault, 0);
+
+// Set element's enclosing frame; return 0 on success.
+int64_t mjs_setFrame(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> dest, fine::ResourcePtr<exmujoco::Element> frame) {
+  return exmujoco::call([&] { return ::mjs_setFrame(dest->element, exmujoco::element_as<mjsFrame>(frame, "mjsFrame", env)); });
+}
+FINE_NIF(mjs_setFrame, 0);
+
+// Delete user payload.
+fine::Atom mjs_deleteUserValue(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element, std::string key) {
+  exmujoco::call([&] { ::mjs_deleteUserValue(element->element, key.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_deleteUserValue, 0);
+
+// Return sensor dimension.
+int64_t mjs_sensorDim(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> sensor) {
+  return exmujoco::call([&] { return ::mjs_sensorDim(exmujoco::element_as<mjsSensor>(sensor, "mjsSensor", env)); });
+}
+FINE_NIF(mjs_sensorDim, 0);
+
+// Default body attributes.
+fine::Atom mjs_defaultBody(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> body) {
+  exmujoco::call([&] { ::mjs_defaultBody(exmujoco::element_as<mjsBody>(body, "mjsBody", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultBody, 0);
+
+// Default frame attributes.
+fine::Atom mjs_defaultFrame(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> frame) {
+  exmujoco::call([&] { ::mjs_defaultFrame(exmujoco::element_as<mjsFrame>(frame, "mjsFrame", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultFrame, 0);
+
+// Default joint attributes.
+fine::Atom mjs_defaultJoint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> joint) {
+  exmujoco::call([&] { ::mjs_defaultJoint(exmujoco::element_as<mjsJoint>(joint, "mjsJoint", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultJoint, 0);
+
+// Default geom attributes.
+fine::Atom mjs_defaultGeom(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> geom) {
+  exmujoco::call([&] { ::mjs_defaultGeom(exmujoco::element_as<mjsGeom>(geom, "mjsGeom", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultGeom, 0);
+
+// Default site attributes.
+fine::Atom mjs_defaultSite(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> site) {
+  exmujoco::call([&] { ::mjs_defaultSite(exmujoco::element_as<mjsSite>(site, "mjsSite", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultSite, 0);
+
+// Default camera attributes.
+fine::Atom mjs_defaultCamera(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> camera) {
+  exmujoco::call([&] { ::mjs_defaultCamera(exmujoco::element_as<mjsCamera>(camera, "mjsCamera", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultCamera, 0);
+
+// Default light attributes.
+fine::Atom mjs_defaultLight(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> light) {
+  exmujoco::call([&] { ::mjs_defaultLight(exmujoco::element_as<mjsLight>(light, "mjsLight", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultLight, 0);
+
+// Default flex attributes.
+fine::Atom mjs_defaultFlex(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> flex) {
+  exmujoco::call([&] { ::mjs_defaultFlex(exmujoco::element_as<mjsFlex>(flex, "mjsFlex", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultFlex, 0);
+
+// Default mesh attributes.
+fine::Atom mjs_defaultMesh(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> mesh) {
+  exmujoco::call([&] { ::mjs_defaultMesh(exmujoco::element_as<mjsMesh>(mesh, "mjsMesh", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultMesh, 0);
+
+// Default height field attributes.
+fine::Atom mjs_defaultHField(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> hfield) {
+  exmujoco::call([&] { ::mjs_defaultHField(exmujoco::element_as<mjsHField>(hfield, "mjsHField", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultHField, 0);
+
+// Default skin attributes.
+fine::Atom mjs_defaultSkin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> skin) {
+  exmujoco::call([&] { ::mjs_defaultSkin(exmujoco::element_as<mjsSkin>(skin, "mjsSkin", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultSkin, 0);
+
+// Default texture attributes.
+fine::Atom mjs_defaultTexture(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> texture) {
+  exmujoco::call([&] { ::mjs_defaultTexture(exmujoco::element_as<mjsTexture>(texture, "mjsTexture", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultTexture, 0);
+
+// Default material attributes.
+fine::Atom mjs_defaultMaterial(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> material) {
+  exmujoco::call([&] { ::mjs_defaultMaterial(exmujoco::element_as<mjsMaterial>(material, "mjsMaterial", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultMaterial, 0);
+
+// Default pair attributes.
+fine::Atom mjs_defaultPair(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> pair) {
+  exmujoco::call([&] { ::mjs_defaultPair(exmujoco::element_as<mjsPair>(pair, "mjsPair", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultPair, 0);
+
+// Default equality attributes.
+fine::Atom mjs_defaultEquality(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> equality) {
+  exmujoco::call([&] { ::mjs_defaultEquality(exmujoco::element_as<mjsEquality>(equality, "mjsEquality", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultEquality, 0);
+
+// Default tendon attributes.
+fine::Atom mjs_defaultTendon(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> tendon) {
+  exmujoco::call([&] { ::mjs_defaultTendon(exmujoco::element_as<mjsTendon>(tendon, "mjsTendon", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultTendon, 0);
+
+// Default actuator attributes.
+fine::Atom mjs_defaultActuator(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator) {
+  exmujoco::call([&] { ::mjs_defaultActuator(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultActuator, 0);
+
+// Default sensor attributes.
+fine::Atom mjs_defaultSensor(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> sensor) {
+  exmujoco::call([&] { ::mjs_defaultSensor(exmujoco::element_as<mjsSensor>(sensor, "mjsSensor", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultSensor, 0);
+
+// Default numeric attributes.
+fine::Atom mjs_defaultNumeric(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> numeric) {
+  exmujoco::call([&] { ::mjs_defaultNumeric(exmujoco::element_as<mjsNumeric>(numeric, "mjsNumeric", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultNumeric, 0);
+
+// Default text attributes.
+fine::Atom mjs_defaultText(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> text) {
+  exmujoco::call([&] { ::mjs_defaultText(exmujoco::element_as<mjsText>(text, "mjsText", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultText, 0);
+
+// Default tuple attributes.
+fine::Atom mjs_defaultTuple(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> tuple) {
+  exmujoco::call([&] { ::mjs_defaultTuple(exmujoco::element_as<mjsTuple>(tuple, "mjsTuple", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultTuple, 0);
+
+// Default keyframe attributes.
+fine::Atom mjs_defaultKey(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> key) {
+  exmujoco::call([&] { ::mjs_defaultKey(exmujoco::element_as<mjsKey>(key, "mjsKey", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultKey, 0);
+
+// Default plugin attributes.
+fine::Atom mjs_defaultPlugin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> plugin) {
+  exmujoco::call([&] { ::mjs_defaultPlugin(exmujoco::element_as<mjsPlugin>(plugin, "mjsPlugin", env)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjs_defaultPlugin, 0);
+
+// Safely cast an element as mjsBody, or return NULL if the element is not an mjsBody.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asBody(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asBody(element->element); }), element->spec, "mjsBody");
+}
+FINE_NIF(mjs_asBody, 0);
+
+// Safely cast an element as mjsGeom, or return NULL if the element is not an mjsGeom.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asGeom(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asGeom(element->element); }), element->spec, "mjsGeom");
+}
+FINE_NIF(mjs_asGeom, 0);
+
+// Safely cast an element as mjsJoint, or return NULL if the element is not an mjsJoint.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asJoint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asJoint(element->element); }), element->spec, "mjsJoint");
+}
+FINE_NIF(mjs_asJoint, 0);
+
+// Safely cast an element as mjsSite, or return NULL if the element is not an mjsSite.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asSite(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asSite(element->element); }), element->spec, "mjsSite");
+}
+FINE_NIF(mjs_asSite, 0);
+
+// Safely cast an element as mjsCamera, or return NULL if the element is not an mjsCamera.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asCamera(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asCamera(element->element); }), element->spec, "mjsCamera");
+}
+FINE_NIF(mjs_asCamera, 0);
+
+// Safely cast an element as mjsLight, or return NULL if the element is not an mjsLight.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asLight(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asLight(element->element); }), element->spec, "mjsLight");
+}
+FINE_NIF(mjs_asLight, 0);
+
+// Safely cast an element as mjsFrame, or return NULL if the element is not an mjsFrame.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asFrame(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asFrame(element->element); }), element->spec, "mjsFrame");
+}
+FINE_NIF(mjs_asFrame, 0);
+
+// Safely cast an element as mjsActuator, or return NULL if the element is not an mjsActuator.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asActuator(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asActuator(element->element); }), element->spec, "mjsActuator");
+}
+FINE_NIF(mjs_asActuator, 0);
+
+// Safely cast an element as mjsSensor, or return NULL if the element is not an mjsSensor.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asSensor(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asSensor(element->element); }), element->spec, "mjsSensor");
+}
+FINE_NIF(mjs_asSensor, 0);
+
+// Safely cast an element as mjsFlex, or return NULL if the element is not an mjsFlex.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asFlex(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asFlex(element->element); }), element->spec, "mjsFlex");
+}
+FINE_NIF(mjs_asFlex, 0);
+
+// Safely cast an element as mjsPair, or return NULL if the element is not an mjsPair.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asPair(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asPair(element->element); }), element->spec, "mjsPair");
+}
+FINE_NIF(mjs_asPair, 0);
+
+// Safely cast an element as mjsEquality, or return NULL if the element is not an mjsEquality.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asEquality(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asEquality(element->element); }), element->spec, "mjsEquality");
+}
+FINE_NIF(mjs_asEquality, 0);
+
+// Safely cast an element as mjsExclude, or return NULL if the element is not an mjsExclude.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asExclude(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asExclude(element->element); }), element->spec, "mjsExclude");
+}
+FINE_NIF(mjs_asExclude, 0);
+
+// Safely cast an element as mjsTendon, or return NULL if the element is not an mjsTendon.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asTendon(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asTendon(element->element); }), element->spec, "mjsTendon");
+}
+FINE_NIF(mjs_asTendon, 0);
+
+// Safely cast an element as mjsNumeric, or return NULL if the element is not an mjsNumeric.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asNumeric(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asNumeric(element->element); }), element->spec, "mjsNumeric");
+}
+FINE_NIF(mjs_asNumeric, 0);
+
+// Safely cast an element as mjsText, or return NULL if the element is not an mjsText.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asText(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asText(element->element); }), element->spec, "mjsText");
+}
+FINE_NIF(mjs_asText, 0);
+
+// Safely cast an element as mjsTuple, or return NULL if the element is not an mjsTuple.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asTuple(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asTuple(element->element); }), element->spec, "mjsTuple");
+}
+FINE_NIF(mjs_asTuple, 0);
+
+// Safely cast an element as mjsKey, or return NULL if the element is not an mjsKey.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asKey(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asKey(element->element); }), element->spec, "mjsKey");
+}
+FINE_NIF(mjs_asKey, 0);
+
+// Safely cast an element as mjsMesh, or return NULL if the element is not an mjsMesh.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asMesh(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asMesh(element->element); }), element->spec, "mjsMesh");
+}
+FINE_NIF(mjs_asMesh, 0);
+
+// Safely cast an element as mjsHField, or return NULL if the element is not an mjsHField.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asHField(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asHField(element->element); }), element->spec, "mjsHField");
+}
+FINE_NIF(mjs_asHField, 0);
+
+// Safely cast an element as mjsSkin, or return NULL if the element is not an mjsSkin.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asSkin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asSkin(element->element); }), element->spec, "mjsSkin");
+}
+FINE_NIF(mjs_asSkin, 0);
+
+// Safely cast an element as mjsTexture, or return NULL if the element is not an mjsTexture.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asTexture(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asTexture(element->element); }), element->spec, "mjsTexture");
+}
+FINE_NIF(mjs_asTexture, 0);
+
+// Safely cast an element as mjsMaterial, or return NULL if the element is not an mjsMaterial.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asMaterial(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asMaterial(element->element); }), element->spec, "mjsMaterial");
+}
+FINE_NIF(mjs_asMaterial, 0);
+
+// Safely cast an element as mjsPlugin, or return NULL if the element is not an mjsPlugin.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_asPlugin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_asPlugin(element->element); }), element->spec, "mjsPlugin");
+}
+FINE_NIF(mjs_asPlugin, 0);
+

@@ -40,6 +40,7 @@ namespace exmujoco {
 
 FINE_RESOURCE(exmujoco::Model);
 FINE_RESOURCE(exmujoco::Data);
+FINE_RESOURCE(exmujoco::Element);
 FINE_RESOURCE(exmujoco::Renderer);
 FINE_RESOURCE(exmujoco::Scene);
 FINE_RESOURCE(exmujoco::Option);
@@ -73,6 +74,50 @@ std::variant<fine::ResourcePtr<Resource>, fine::Atom> hold(Pointer *pointer) {
     return nil();
   }
   return fine::make_resource<Resource>(pointer);
+}
+
+// The base element of any element struct: `mjsBody` and its siblings all start
+// with an `mjsElement*`, and a `mjsElement*` is that base itself.
+inline mjsElement *element_of(mjsElement *element) { return element; }
+template <typename Pointer> mjsElement *element_of(Pointer *pointer) { return pointer->element; }
+
+// The element MuJoCo answered, held as the reference it is — the spec the call
+// was made on is kept, so the element cannot be freed underneath the handle —
+// or `:nil` when MuJoCo answered no element.
+template <typename Pointer>
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> hold_element(
+    Pointer *pointer, fine::ResourcePtr<exmujoco::Spec> spec, const char *type) {
+  if (pointer == nullptr) {
+    return nil();
+  }
+  return fine::make_resource<exmujoco::Element>(spec, element_of(pointer), pointer, type);
+}
+
+// The element a handle holds, as the concrete struct a parameter asks for. An
+// element handle remembers which struct it was obtained as — `mjs_findBody`
+// answers a body, `mjs_findElement` answers the base — and a parameter of a
+// concrete type takes an element of that type: `mjs_asBody/1` is how a base
+// becomes a body. Anything else is an argument error naming both.
+template <typename Pointer>
+Pointer *element_as(fine::ResourcePtr<exmujoco::Element> handle, const char *type,
+                    ErlNifEnv *env) {
+  if (std::strcmp(handle->type, type) != 0) {
+    raise_argument(env, std::string("expected a ") + type + ", got a " + handle->type);
+    throw;
+  }
+  return static_cast<Pointer *>(handle->typed);
+}
+
+// A parameter MuJoCo documents as nullable: an element of that type, or `nil`
+// for a null pointer — `mjs_addBody/2` with no default is the body that
+// inherits the class of the body it is added to.
+template <typename Pointer>
+Pointer *element_or_null(fine::Term term, const char *type, ErlNifEnv *env) {
+  if (term == fine::Term(enif_make_atom(env, "nil"))) {
+    return nullptr;
+  }
+  return element_as<Pointer>(
+      fine::decode<fine::ResourcePtr<exmujoco::Element>>(env, term), type, env);
 }
 
 namespace {

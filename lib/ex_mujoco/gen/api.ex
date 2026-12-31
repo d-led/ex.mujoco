@@ -36,24 +36,38 @@ defmodule ExMujoco.Gen.Api do
 
   @floats ~w(double float)
 
+  # The spec's element structs: `mjsBody`, `mjsGeom`, `mjsDefault` and the base
+  # `mjsElement` they all start with. Every one crosses as an `Element` handle —
+  # the base pointer plus the struct it was obtained as — so a `mjsElement*`
+  # parameter takes any element and a parameter of a concrete type takes one of
+  # that type (`mjs_asBody/1` is how the base becomes a body).
+  @elements ~w(mjsElement mjsPlugin mjsBody mjsFrame mjsJoint mjsGeom mjsSite mjsCamera
+               mjsLight mjsFlex mjsMesh mjsHField mjsSkin mjsTexture mjsMaterial mjsPair
+               mjsExclude mjsEquality mjsTendon mjsWrap mjsActuator mjsSensor mjsNumeric
+               mjsText mjsTuple mjsKey mjsDefault)
+
   # The structs this package hands across the boundary as a NIF resource — a term
   # the runtime owns, freed when its last reference goes. `resource` is the C++
   # type that owns or borrows the memory, `member` the field the pointer lives
   # in: a binding reads `m->model`, `vfs->vfs`. `gl` marks a struct whose calls
   # draw through an OpenGL context, which this package makes current only inside
-  # a call: the binding holds one for the length of the call.
-  @resources %{
-    "mjModel" => %{resource: "Model", member: "model"},
-    "mjData" => %{resource: "Data", member: "data"},
-    "mjSpec" => %{resource: "Spec", member: "spec"},
-    "mjVFS" => %{resource: "Vfs", member: "vfs"},
-    "mjCache" => %{resource: "Cache", member: "cache"},
-    "mjvScene" => %{resource: "Scene", member: "scene"},
-    "mjvOption" => %{resource: "Option", member: "option"},
-    "mjrContext" => %{resource: "Context", member: "context", gl: true},
-    "mjvCamera" => %{resource: "Camera", member: "camera"},
-    "mjvPerturb" => %{resource: "Perturb", member: "perturb"}
-  }
+  # a call: the binding holds one for the length of the call. `element` marks a
+  # struct of the spec's element family (see `@elements`).
+  @resources Map.merge(
+               %{
+                 "mjModel" => %{resource: "Model", member: "model"},
+                 "mjData" => %{resource: "Data", member: "data"},
+                 "mjSpec" => %{resource: "Spec", member: "spec"},
+                 "mjVFS" => %{resource: "Vfs", member: "vfs"},
+                 "mjCache" => %{resource: "Cache", member: "cache"},
+                 "mjvScene" => %{resource: "Scene", member: "scene"},
+                 "mjvOption" => %{resource: "Option", member: "option"},
+                 "mjrContext" => %{resource: "Context", member: "context", gl: true},
+                 "mjvCamera" => %{resource: "Camera", member: "camera"},
+                 "mjvPerturb" => %{resource: "Perturb", member: "perturb"}
+               },
+               Map.new(@elements, &{&1, %{resource: "Element", member: "element", element: true}})
+             )
 
   @doc """
   The C++ resource a struct crosses as, or nil when it does not cross at all.
@@ -63,6 +77,9 @@ defmodule ExMujoco.Gen.Api do
   destructor frees what it holds.
   """
   def resource(name), do: Map.get(@resources, name)
+
+  @doc "Whether a struct is one of the spec's element family."
+  def element_struct?(name), do: Map.get(@resources, name, %{}) |> Map.get(:element, false)
 
   # What a whole number is once clang has resolved the typedefs: `mjtNum` is a
   # `double`, `mjtSize` an `unsigned long`, `mjtBool` a `_Bool`.
@@ -252,7 +269,10 @@ defmodule ExMujoco.Gen.Api do
 
   defp pointer_kind(type, canonical) do
     cond do
-      Map.has_key?(@resources, type.name) -> :resource
+      # A pointer to a struct this package holds a reference for. Two stars is
+      # not one: what C means by `mjsBody**` is a place to write a pointer into,
+      # not the struct itself.
+      type.pointers == 1 and Map.has_key?(@resources, type.name) -> :resource
       type.const and type.name == "char" and type.pointers == 1 -> :string
       type.pointers == 1 and element?(base_of(canonical)) -> :buffer
       true -> :opaque
