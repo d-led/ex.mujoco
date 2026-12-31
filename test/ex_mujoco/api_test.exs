@@ -205,6 +205,120 @@ defmodule ExMujoco.ApiTest do
     end
   end
 
+  describe "a buffer whose length a model count gives" do
+    setup do
+      {:ok, model} = ExMujoco.load_xml(Path.join(__DIR__, "../fixtures/pendulum.xml"))
+      %{model: model, data: ExMujoco.data(model)}
+    end
+
+    test "a Jacobian is three rows of nv columns, the translational and rotational apart", %{
+      model: model,
+      data: data
+    } do
+      :ok = ExMujoco.forward(data)
+      {jacp, jacr} = Api.mj_jacBody(model, data, 1)
+
+      # The pendulum's hinge turns about y, at the arm's own origin: a point
+      # there does not translate and spins about y alone.
+      assert values(jacp) == [0.0, 0.0, 0.0]
+      assert values(jacr) == [0.0, 1.0, 0.0]
+    end
+
+    test "a buffer of any other length is refused, naming the count that sized it", %{
+      model: model,
+      data: data
+    } do
+      error =
+        assert_raise ArgumentError, fn ->
+          Api.mj_mulJacVec(model, data, vector([1.0, 2.0]))
+        end
+
+      assert error.message =~ "vec: mjtNum[m.nv]"
+      assert error.message =~ "takes 8 bytes, got 16"
+    end
+
+    test "a position is integrated from a velocity, and read back from two positions", %{
+      model: model
+    } do
+      integrated = Api.mj_integratePos(model, vector([0.0]), vector([1.0]), 0.5)
+      assert values(integrated) == [0.5]
+
+      assert values(Api.mj_differentiatePos(model, 1.0, vector([0.0]), vector([0.5]))) == [0.5]
+    end
+
+    test "the bias force of a still arm is the gravity torque about its hinge", %{
+      model: model,
+      data: data
+    } do
+      :ok = ExMujoco.forward(data)
+      [torque] = values(Api.mj_rne(model, data, 0))
+
+      # One kilogram at half a metre, thirty degrees off vertical — to the seven
+      # digits the fixture's quaternion is written in.
+      assert_in_delta torque, 9.81 * 0.5 * :math.sin(:math.pi() / 6), 1.0e-6
+    end
+
+    test "the sparse destination mj_addM is given is filled with the mass matrix", %{
+      model: model,
+      data: data
+    } do
+      :ok = ExMujoco.forward(data)
+      zero = <<0::signed-native-32>>
+
+      {dst, rownnz, rowadr, colind} = Api.mj_addM(model, data, vector([0.0]), zero, zero, zero)
+
+      # One DOF and one non-zero: the diagonal, which is what `mj_fullM` writes
+      # into its nv×nv answer.
+      assert values(dst) == values(Api.mj_fullM(model, data))
+      assert ints(rownnz) == [1]
+      assert ints(rowadr) == [0]
+      assert ints(colind) == [0]
+    end
+  end
+
+  describe "a buffer whose length a data count gives" do
+    setup do
+      xml = """
+      <mujoco>
+        <worldbody>
+          <body name="arm">
+            <joint name="hinge" type="hinge" axis="0 1 0"/>
+            <geom size="0.1" mass="1"/>
+          </body>
+        </worldbody>
+        <actuator><motor joint="hinge"/></actuator>
+        <sensor><jointpos joint="hinge"/></sensor>
+      </mujoco>
+      """
+
+      {:ok, model} = ExMujoco.load_string(xml)
+      data = ExMujoco.data(model)
+      :ok = ExMujoco.forward(data)
+      %{model: model, data: data}
+    end
+
+    test "the linearised step is the shape the model's counts give", %{model: model, data: data} do
+      # A is (2*nv + na)², B is (2*nv + na)*nu, C is nsensordata*(2*nv + na) and
+      # D is nsensordata*nu. One DOF, one actuator, one sensor, no activation:
+      # four, two, two and one numbers.
+      {a, b, c, d} = Api.mjd_transitionFD(model, data, 1.0e-6, 0)
+
+      assert Enum.map(values(a), &Float.round(&1, 6)) == [1.0, 0.002, 0.0, 1.0]
+      assert length(values(b)) == 2
+      # The position sensor reads the position: not the velocity, not the control.
+      assert values(c) == [1.0, 0.0]
+      assert values(d) == [0.0]
+    end
+
+    test "a jar as long as nefc: none here, and the cost alone comes back", %{
+      model: model,
+      data: data
+    } do
+      assert ExMujoco.Data.nefc(data) == 0
+      assert values(Api.mj_constraintUpdate(model, data, <<>>, 0)) == [0.0]
+    end
+  end
+
   defp vector(values), do: for(value <- values, into: <<>>, do: <<value::float-native-64>>)
   defp values(binary), do: for(<<value::float-native-64 <- binary>>, do: value)
   defp ints(binary), do: for(<<value::signed-native-32 <- binary>>, do: value)

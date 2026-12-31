@@ -411,6 +411,14 @@ fine::Atom mj_subtreeVel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, f
 }
 FINE_NIF(mj_subtreeVel, 0);
 
+// RNE: compute M(qpos)*qacc + C(qpos,qvel); flg_acc=0 removes inertial term.
+ErlNifBinary mj_rne(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t flg_acc) {
+  exmujoco::OutBuffer result_out(static_cast<size_t>((m->model->nv)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_rne(m->model, d->data, static_cast<int>(flg_acc), reinterpret_cast<mjtNum *>(result_out.data())); });
+  return result_out.release();
+}
+FINE_NIF(mj_rne, 0);
+
 // RNE with complete data: compute cacc, cfrc_ext, cfrc_int.
 fine::Atom mj_rnePostConstraint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
   exmujoco::call([&] { ::mj_rnePostConstraint(m->model, d->data); });
@@ -459,6 +467,14 @@ fine::Atom mj_referenceConstraint(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Mo
 }
 FINE_NIF(mj_referenceConstraint, 0);
 
+// Compute efc_state, efc_force, qfrc_constraint, and (optionally) cone Hessians. If cost is not NULL, set *cost = s(jar) where jar = Jac*qacc-aref. Nullable: cost
+ErlNifBinary mj_constraintUpdate(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary jar, int64_t flg_coneHessian) {
+  exmujoco::OutBuffer cost_out(static_cast<size_t>(1) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_constraintUpdate(m->model, d->data, reinterpret_cast<const mjtNum *>(jar.data), reinterpret_cast<mjtNum *>(cost_out.data()), static_cast<int>(flg_coneHessian)); });
+  return cost_out.release();
+}
+FINE_NIF(mj_constraintUpdate, 0);
+
 // Copy state from src to dst.
 fine::Atom mj_copyState(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> src, fine::ResourcePtr<exmujoco::Data> dst, int64_t sig) {
   exmujoco::call([&] { ::mj_copyState(m->model, src->data, dst->data, static_cast<int>(sig)); });
@@ -497,6 +513,101 @@ int64_t mj_isDual(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m) {
 }
 FINE_NIF(mj_isDual, 0);
 
+// Multiply dense or sparse constraint Jacobian by vector.
+ErlNifBinary mj_mulJacVec(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary vec) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((d->data->nefc)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_mulJacVec(m->model, d->data, reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(vec.data)); });
+  return res_out.release();
+}
+FINE_NIF(mj_mulJacVec, 0);
+
+// Multiply dense or sparse constraint Jacobian transpose by vector.
+ErlNifBinary mj_mulJacTVec(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary vec) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((m->model->nv)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_mulJacTVec(m->model, d->data, reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(vec.data)); });
+  return res_out.release();
+}
+FINE_NIF(mj_mulJacTVec, 0);
+
+// Compute 3/6-by-nv end-effector Jacobian of global point attached to given body. Nullable: jacp, jacr
+std::tuple<ErlNifBinary, ErlNifBinary> mj_jac(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary point, int64_t body) {
+  exmujoco::OutBuffer jacp_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::OutBuffer jacr_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_jac(m->model, d->data, reinterpret_cast<mjtNum *>(jacp_out.data()), reinterpret_cast<mjtNum *>(jacr_out.data()), reinterpret_cast<const mjtNum *>(point.data), static_cast<int>(body)); });
+  return std::make_tuple(jacp_out.release(), jacr_out.release());
+}
+FINE_NIF(mj_jac, 0);
+
+// Compute body frame end-effector Jacobian. Nullable: jacp, jacr
+std::tuple<ErlNifBinary, ErlNifBinary> mj_jacBody(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t body) {
+  exmujoco::OutBuffer jacp_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::OutBuffer jacr_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_jacBody(m->model, d->data, reinterpret_cast<mjtNum *>(jacp_out.data()), reinterpret_cast<mjtNum *>(jacr_out.data()), static_cast<int>(body)); });
+  return std::make_tuple(jacp_out.release(), jacr_out.release());
+}
+FINE_NIF(mj_jacBody, 0);
+
+// Compute body center-of-mass end-effector Jacobian. Nullable: jacp, jacr
+std::tuple<ErlNifBinary, ErlNifBinary> mj_jacBodyCom(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t body) {
+  exmujoco::OutBuffer jacp_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::OutBuffer jacr_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_jacBodyCom(m->model, d->data, reinterpret_cast<mjtNum *>(jacp_out.data()), reinterpret_cast<mjtNum *>(jacr_out.data()), static_cast<int>(body)); });
+  return std::make_tuple(jacp_out.release(), jacr_out.release());
+}
+FINE_NIF(mj_jacBodyCom, 0);
+
+// Compute subtree center-of-mass end-effector Jacobian.
+ErlNifBinary mj_jacSubtreeCom(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t body) {
+  exmujoco::OutBuffer jacp_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_jacSubtreeCom(m->model, d->data, reinterpret_cast<mjtNum *>(jacp_out.data()), static_cast<int>(body)); });
+  return jacp_out.release();
+}
+FINE_NIF(mj_jacSubtreeCom, 0);
+
+// Compute geom end-effector Jacobian. Nullable: jacp, jacr
+std::tuple<ErlNifBinary, ErlNifBinary> mj_jacGeom(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t geom) {
+  exmujoco::OutBuffer jacp_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::OutBuffer jacr_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_jacGeom(m->model, d->data, reinterpret_cast<mjtNum *>(jacp_out.data()), reinterpret_cast<mjtNum *>(jacr_out.data()), static_cast<int>(geom)); });
+  return std::make_tuple(jacp_out.release(), jacr_out.release());
+}
+FINE_NIF(mj_jacGeom, 0);
+
+// Compute site end-effector Jacobian. Nullable: jacp, jacr
+std::tuple<ErlNifBinary, ErlNifBinary> mj_jacSite(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t site) {
+  exmujoco::OutBuffer jacp_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::OutBuffer jacr_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_jacSite(m->model, d->data, reinterpret_cast<mjtNum *>(jacp_out.data()), reinterpret_cast<mjtNum *>(jacr_out.data()), static_cast<int>(site)); });
+  return std::make_tuple(jacp_out.release(), jacr_out.release());
+}
+FINE_NIF(mj_jacSite, 0);
+
+// Compute translation end-effector Jacobian of point, and rotation Jacobian of axis. Nullable: jacPoint, jacAxis
+std::tuple<ErlNifBinary, ErlNifBinary> mj_jacPointAxis(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary point, ErlNifBinary axis, int64_t body) {
+  exmujoco::OutBuffer jacPoint_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::OutBuffer jacAxis_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_jacPointAxis(m->model, d->data, reinterpret_cast<mjtNum *>(jacPoint_out.data()), reinterpret_cast<mjtNum *>(jacAxis_out.data()), reinterpret_cast<const mjtNum *>(point.data), reinterpret_cast<const mjtNum *>(axis.data), static_cast<int>(body)); });
+  return std::make_tuple(jacPoint_out.release(), jacAxis_out.release());
+}
+FINE_NIF(mj_jacPointAxis, 0);
+
+// Compute 3/6-by-nv Jacobian time derivative of global point attached to given body. Nullable: jacp, jacr
+std::tuple<ErlNifBinary, ErlNifBinary> mj_jacDot(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary point, int64_t body) {
+  exmujoco::OutBuffer jacp_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::OutBuffer jacr_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_jacDot(m->model, d->data, reinterpret_cast<mjtNum *>(jacp_out.data()), reinterpret_cast<mjtNum *>(jacr_out.data()), reinterpret_cast<const mjtNum *>(point.data), static_cast<int>(body)); });
+  return std::make_tuple(jacp_out.release(), jacr_out.release());
+}
+FINE_NIF(mj_jacDot, 0);
+
+// Compute subtree angular momentum matrix.
+ErlNifBinary mj_angmomMat(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t body) {
+  exmujoco::OutBuffer mat_out(static_cast<size_t>((m->model->nv * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_angmomMat(m->model, d->data, reinterpret_cast<mjtNum *>(mat_out.data()), static_cast<int>(body)); });
+  return mat_out.release();
+}
+FINE_NIF(mj_angmomMat, 0);
+
 // Get id of object with the specified mjtObj type and name; return -1 if id not found.
 int64_t mj_name2id(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t type, std::string name) {
   return exmujoco::call([&] { return ::mj_name2id(m->model, static_cast<int>(type), name.c_str()); });
@@ -518,6 +629,64 @@ std::optional<std::string> mj_actuatorInputName(ErlNifEnv *env, fine::ResourcePt
   return std::string(answer);
 }
 FINE_NIF(mj_actuatorInputName, 0);
+
+// Convert sparse inertia matrix into full (i.e. dense) matrix.
+ErlNifBinary mj_fullM(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
+  exmujoco::OutBuffer dst_out(static_cast<size_t>((m->model->nv * m->model->nv)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_fullM(m->model, d->data, reinterpret_cast<mjtNum *>(dst_out.data())); });
+  return dst_out.release();
+}
+FINE_NIF(mj_fullM, 0);
+
+// Multiply vector by inertia matrix.
+ErlNifBinary mj_mulM(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary vec) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((m->model->nv)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_mulM(m->model, d->data, reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(vec.data)); });
+  return res_out.release();
+}
+FINE_NIF(mj_mulM, 0);
+
+// Multiply vector by (inertia matrix)^(1/2).
+ErlNifBinary mj_mulM2(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary vec) {
+  exmujoco::OutBuffer res_out(static_cast<size_t>((m->model->nv)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_mulM2(m->model, d->data, reinterpret_cast<mjtNum *>(res_out.data()), reinterpret_cast<const mjtNum *>(vec.data)); });
+  return res_out.release();
+}
+FINE_NIF(mj_mulM2, 0);
+
+// Add inertia matrix to destination matrix (lower triangle only). Destination can be sparse or dense when all int* are NULL. Nullable: rownnz, rowadr, colind
+std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary> mj_addM(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary dst, ErlNifBinary rownnz, ErlNifBinary rowadr, ErlNifBinary colind) {
+  const std::size_t dst_bytes = static_cast<size_t>((m->model->nM)) * sizeof(mjtNum);
+  exmujoco::OutBuffer dst_out(dst_bytes);
+  std::memcpy(dst_out.data(), dst.data, dst_bytes);
+
+  const std::size_t rownnz_bytes = static_cast<size_t>((m->model->nv)) * sizeof(int);
+  exmujoco::OutBuffer rownnz_out(rownnz_bytes);
+  std::memcpy(rownnz_out.data(), rownnz.data, rownnz_bytes);
+
+  const std::size_t rowadr_bytes = static_cast<size_t>((m->model->nv)) * sizeof(int);
+  exmujoco::OutBuffer rowadr_out(rowadr_bytes);
+  std::memcpy(rowadr_out.data(), rowadr.data, rowadr_bytes);
+
+  const std::size_t colind_bytes = static_cast<size_t>((m->model->nM)) * sizeof(int);
+  exmujoco::OutBuffer colind_out(colind_bytes);
+  std::memcpy(colind_out.data(), colind.data, colind_bytes);
+
+  exmujoco::call([&] { ::mj_addM(m->model, d->data, reinterpret_cast<mjtNum *>(dst_out.data()), reinterpret_cast<int *>(rownnz_out.data()), reinterpret_cast<int *>(rowadr_out.data()), reinterpret_cast<int *>(colind_out.data())); });
+  return std::make_tuple(dst_out.release(), rownnz_out.release(), rowadr_out.release(), colind_out.release());
+}
+FINE_NIF(mj_addM, 0);
+
+// Apply Cartesian force and torque (outside xfrc_applied mechanism). Nullable: force, torque
+ErlNifBinary mj_applyFT(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary force, ErlNifBinary torque, ErlNifBinary point, int64_t body, ErlNifBinary qfrc_target) {
+  const std::size_t qfrc_target_bytes = static_cast<size_t>((m->model->nv)) * sizeof(mjtNum);
+  exmujoco::OutBuffer qfrc_target_out(qfrc_target_bytes);
+  std::memcpy(qfrc_target_out.data(), qfrc_target.data, qfrc_target_bytes);
+
+  exmujoco::call([&] { ::mj_applyFT(m->model, d->data, reinterpret_cast<const mjtNum *>(force.data), reinterpret_cast<const mjtNum *>(torque.data), reinterpret_cast<const mjtNum *>(point.data), static_cast<int>(body), reinterpret_cast<mjtNum *>(qfrc_target_out.data())); });
+  return qfrc_target_out.release();
+}
+FINE_NIF(mj_applyFT, 0);
 
 // Compute object 6D velocity (rot:lin) in object-centered frame, world/local orientation.
 ErlNifBinary mj_objectVelocity(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t objtype, int64_t objid, int64_t flg_local) {
@@ -548,6 +717,36 @@ int64_t mj_insideSite(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine
   return exmujoco::call([&] { return ::mj_insideSite(m->model, d->data, static_cast<int>(siteid), reinterpret_cast<const mjtNum *>(point.data)); });
 }
 FINE_NIF(mj_insideSite, 0);
+
+// Compute velocity by finite-differencing two positions.
+ErlNifBinary mj_differentiatePos(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, double dt, ErlNifBinary qpos1, ErlNifBinary qpos2) {
+  exmujoco::OutBuffer qvel_out(static_cast<size_t>((m->model->nv)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_differentiatePos(m->model, reinterpret_cast<mjtNum *>(qvel_out.data()), static_cast<mjtNum>(dt), reinterpret_cast<const mjtNum *>(qpos1.data), reinterpret_cast<const mjtNum *>(qpos2.data)); });
+  return qvel_out.release();
+}
+FINE_NIF(mj_differentiatePos, 0);
+
+// Integrate position with given velocity.
+ErlNifBinary mj_integratePos(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, ErlNifBinary qpos, ErlNifBinary qvel, double dt) {
+  const std::size_t qpos_bytes = static_cast<size_t>((m->model->nq)) * sizeof(mjtNum);
+  exmujoco::OutBuffer qpos_out(qpos_bytes);
+  std::memcpy(qpos_out.data(), qpos.data, qpos_bytes);
+
+  exmujoco::call([&] { ::mj_integratePos(m->model, reinterpret_cast<mjtNum *>(qpos_out.data()), reinterpret_cast<const mjtNum *>(qvel.data), static_cast<mjtNum>(dt)); });
+  return qpos_out.release();
+}
+FINE_NIF(mj_integratePos, 0);
+
+// Normalize all quaternions in qpos-type vector.
+ErlNifBinary mj_normalizeQuat(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, ErlNifBinary qpos) {
+  const std::size_t qpos_bytes = static_cast<size_t>((m->model->nq)) * sizeof(mjtNum);
+  exmujoco::OutBuffer qpos_out(qpos_bytes);
+  std::memcpy(qpos_out.data(), qpos.data, qpos_bytes);
+
+  exmujoco::call([&] { ::mj_normalizeQuat(m->model, reinterpret_cast<mjtNum *>(qpos_out.data())); });
+  return qpos_out.release();
+}
+FINE_NIF(mj_normalizeQuat, 0);
 
 // Map from body local to global Cartesian coordinates, sameframe takes values from mjtSameFrame.
 std::tuple<ErlNifBinary, ErlNifBinary> mj_local2Global(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary pos, ErlNifBinary quat, int64_t body, int64_t sameframe) {
@@ -1530,6 +1729,17 @@ double mju_sigmoid(ErlNifEnv *env, double x) {
   return exmujoco::call([&] { return ::mju_sigmoid(static_cast<mjtNum>(x)); });
 }
 FINE_NIF(mju_sigmoid, 0);
+
+// Finite differenced transition matrices (control theory notation) d(x_next) = A*dx + B*du d(sensor) = C*dx + D*du required output matrix dimensions: A: (2*nv+na x 2*nv+na) B: (2*nv+na x nu) D: (nsensordata x 2*nv+na) C: (nsensordata x nu) Nullable: A, B, C, D
+std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary> mjd_transitionFD(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, double eps, int64_t flg_centered) {
+  exmujoco::OutBuffer a_out(static_cast<size_t>(((m->model->nv * 2 + m->model->na) * (m->model->nv * 2 + m->model->na))) * sizeof(mjtNum));
+  exmujoco::OutBuffer b_out(static_cast<size_t>(((m->model->nv * 2 + m->model->na) * m->model->nu)) * sizeof(mjtNum));
+  exmujoco::OutBuffer c_out(static_cast<size_t>((m->model->nsensordata * (m->model->nv * 2 + m->model->na))) * sizeof(mjtNum));
+  exmujoco::OutBuffer d_out(static_cast<size_t>((m->model->nsensordata * m->model->nu)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mjd_transitionFD(m->model, d->data, static_cast<mjtNum>(eps), static_cast<mjtBool>(flg_centered), reinterpret_cast<mjtNum *>(a_out.data()), reinterpret_cast<mjtNum *>(b_out.data()), reinterpret_cast<mjtNum *>(c_out.data()), reinterpret_cast<mjtNum *>(d_out.data())); });
+  return std::make_tuple(a_out.release(), b_out.release(), c_out.release(), d_out.release());
+}
+FINE_NIF(mjd_transitionFD, 0);
 
 // Derivatives of mju_subQuat. Nullable: Da, Db
 std::tuple<ErlNifBinary, ErlNifBinary> mjd_subQuat(ErlNifEnv *env, ErlNifBinary qa, ErlNifBinary qb) {

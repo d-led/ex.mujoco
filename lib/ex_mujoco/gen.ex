@@ -91,7 +91,7 @@ defmodule ExMujoco.Gen do
     structs =
       Map.new(reading.structs, fn {name, members} -> {name, Enum.map(members, &member!/1)} end)
 
-    verify_overrides!(functions, overrides)
+    verify_overrides!(functions, overrides, structs)
 
     generated = %{
       "c_src/api.json" => metadata,
@@ -161,7 +161,7 @@ defmodule ExMujoco.Gen do
   # anyway says the wrong thing about why it is not bound; and a function both
   # translated by a hand-written NIF and held back is a contradiction. What
   # cannot be bound from a signature is said in `notes`.
-  defp verify_overrides!(functions, overrides) do
+  defp verify_overrides!(functions, overrides, structs) do
     known = Map.new(functions, &{&1.name, &1})
 
     unknown = Enum.reject(Map.keys(overrides.except), &Map.has_key?(known, &1))
@@ -230,20 +230,28 @@ defmodule ExMujoco.Gen do
       """
     end
 
-    verify_lengths!(known, overrides)
+    verify_lengths!(known, overrides, structs)
     verify_reads!(known, overrides)
   end
 
   # A length is an arithmetic expression over the function's own `int`
-  # parameters — `n`, `n*n`, `rownnz` — and a read is `function.parameter`. A
+  # parameters — `n`, `n*n`, `rownnz` — and over counts of a struct the
+  # function is handed: `m.nv` for its `mjModel`, `d.nefc` for its `mjData`. A
   # length naming a parameter the function does not take, or a parameter that is
   # not a buffer, is a typo the generator cannot talk its way out of: the wrapper
   # would check and allocate the wrong number of bytes.
-  defp verify_lengths!(known, overrides) do
+  defp verify_lengths!(known, overrides, structs) do
     bad =
       for {function_name, lengths} <- overrides.lengths,
           {parameter, expression} <- lengths,
-          message = length_problem(known[function_name], function_name, parameter, expression),
+          message =
+            length_problem(
+              known[function_name],
+              function_name,
+              parameter,
+              expression,
+              structs
+            ),
           message != nil do
         message
       end
@@ -255,29 +263,61 @@ defmodule ExMujoco.Gen do
       #{Enum.map_join(Enum.sort(bad), "\n", &("  " <> &1))}
 
       A length is a buffer parameter, and an expression over the `int`
-      parameters of the same function.
+      parameters of the same function, or over a count field of a model or
+      data it is given.
       """
     end
   end
 
-  defp length_problem(nil, function_name, _parameter, _expression),
+  defp length_problem(nil, function_name, _parameter, _expression, _structs),
     do: "#{function_name}: MuJoCo declares no such function"
 
-  defp length_problem(function, function_name, parameter, expression) do
+  defp length_problem(function, function_name, parameter, expression, structs) do
     buffers = function.parameters |> Enum.filter(&(&1.kind == :buffer)) |> Enum.map(& &1.name)
-    integers = function.parameters |> Enum.filter(&(&1.kind == :integer)) |> Enum.map(& &1.name)
-    identifiers = ~r/[A-Za-z_][A-Za-z0-9_]*/u |> Regex.scan(expression) |> List.flatten()
+
+    names =
+      ~r/[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?/u
+      |> Regex.scan(expression)
+      |> List.flatten()
 
     cond do
       parameter not in buffers ->
         "#{function_name}.#{parameter}: not a buffer parameter"
 
-      not Enum.all?(identifiers, &(&1 in integers)) ->
-        "#{function_name}.#{parameter}: #{inspect(expression)} names something that is not an `int` parameter"
+      not Enum.all?(names, &length_name?(&1, function, structs)) ->
+        "#{function_name}.#{parameter}: #{inspect(expression)} names something that is not an `int` parameter, nor a count of a model or data the function is given"
 
       true ->
         nil
     end
+  end
+
+  defp length_name?(name, function, structs) do
+    case String.split(name, ".") do
+      [parameter] ->
+        Enum.any?(function.parameters, &(&1.kind == :integer and &1.name == parameter))
+
+      [parameter, field] ->
+        count_field?(resource_struct(function, parameter), field, structs)
+
+      _ ->
+        false
+    end
+  end
+
+  defp resource_struct(function, parameter) do
+    case Enum.find(function.parameters, &(&1.name == parameter)) do
+      %{kind: :resource, type: %{name: struct}} when struct in ["mjModel", "mjData"] -> struct
+      _ -> nil
+    end
+  end
+
+  defp count_field?(nil, _field, _structs), do: false
+
+  defp count_field?(struct, field, structs) do
+    structs
+    |> Map.get(struct, [])
+    |> Enum.any?(&(&1.name == field and &1.kind == :integer and &1.dims == nil))
   end
 
   defp verify_reads!(known, overrides) do

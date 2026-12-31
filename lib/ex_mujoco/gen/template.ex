@@ -474,7 +474,9 @@ defmodule ExMujoco.Gen.Template do
   defp out_buffer(parameter, function, manifest) do
     {extent, _bytes} = buffer_length(parameter, function, manifest)
     name = cpp_name(parameter)
-    size = "static_cast<size_t>(#{cpp_extent(extent)}) * sizeof(#{parameter.type.name})"
+
+    size =
+      "static_cast<size_t>(#{cpp_extent(extent, function)}) * sizeof(#{parameter.type.name})"
 
     if MapSet.member?(manifest.reads, "#{function.name}.#{parameter.name}") do
       """
@@ -507,8 +509,44 @@ defmodule ExMujoco.Gen.Template do
     end
   end
 
-  defp cpp_extent(extent) do
+  # An extent is one text that reaches two languages: an arithmetic expression
+  # over the wrapper's arguments in Elixir, and over the NIF's in C++. A field
+  # of a struct the call is given — `m.nv`, `d.nefc`, MuJoCo's own count of its
+  # arrays — is read differently in each, so each side gets its own spelling.
+  defp cpp_extent(extent, function) do
+    extent = field_reads(extent, function, &cpp_field/3)
     if literal_extent?(extent), do: extent, else: "(#{extent})"
+  end
+
+  defp elixir_extent(extent, function), do: field_reads(extent, function, &elixir_field/3)
+
+  defp field_reads(extent, function, spell) do
+    Regex.replace(
+      ~r/\b([a-z][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\b/u,
+      extent,
+      fn _, parameter, field -> spell.(function, parameter, field) end
+    )
+  end
+
+  defp cpp_field(function, parameter, field) do
+    case resource_struct(function, parameter) do
+      "mjModel" -> "#{safe_name(parameter)}->model->#{field}"
+      "mjData" -> "#{safe_name(parameter)}->data->#{field}"
+    end
+  end
+
+  defp elixir_field(function, parameter, field) do
+    case resource_struct(function, parameter) do
+      "mjModel" -> "ExMujoco.Model.#{field}(#{safe_name(parameter)})"
+      "mjData" -> "ExMujoco.Data.#{field}(#{safe_name(parameter)})"
+    end
+  end
+
+  defp resource_struct(function, parameter) do
+    case Enum.find(function.parameters, &(&1.name == parameter)) do
+      %{kind: :resource, type: %{name: struct}} -> struct
+      _ -> nil
+    end
   end
 
   defp cpp_parameter_type(%{kind: :integer}), do: "int64_t"
@@ -675,14 +713,14 @@ defmodule ExMujoco.Gen.Template do
     |> Enum.map(fn {parameter, {extent, bytes}} ->
       what = "#{parameter.name}: #{parameter.type.name}[#{extent}]"
 
-      "  expect_buffer!(#{safe_name(parameter.name)}, #{inspect(what)}, #{bytes_expression(extent, bytes)})"
+      "  expect_buffer!(#{safe_name(parameter.name)}, #{inspect(what)}, #{bytes_expression(extent, bytes, function)})"
     end)
   end
 
-  defp bytes_expression(extent, bytes) do
+  defp bytes_expression(extent, bytes, function) do
     if literal_extent?(extent),
       do: Integer.to_string(String.to_integer(extent) * bytes),
-      else: "(#{extent}) * #{bytes}"
+      else: "(#{elixir_extent(extent, function)}) * #{bytes}"
   end
 
   # MuJoCo writes a line of prose above each declaration and a `// ---- Section

@@ -53,15 +53,18 @@ hand edit to it changes the bindings.
 A buffer is bindable when its length is known: an extent the declaration states
 (`const mjtNum vec[3]`) or one `c_src/overrides.json` gives in `lengths` as an
 arithmetic expression over the function's own `int` parameters — `mju_eye`'s
-`mat` is `n*n`. The wrapper checks a binary handed in against that expression,
+`mat` is `n*n` — or over a count of a struct the function is handed — `mj_rne`'s
+result is `m.nv`, `mj_constraintUpdate`'s jar is `d.nefc`. The wrapper checks a
+binary handed in against that expression,
 and the NIF allocates the buffers the C function writes and answers with them: a
 binary when the call returns `void` and there is one, a tuple of the return
 value (when there is one) and the buffers otherwise. A writable buffer the
 function also reads — `mju_addTo`'s `res = res + vec`, `mju_cholFactor`'s matrix
 — is named in `reads` and stays an argument: the caller's value is copied in,
 updated, and handed back. The generator raises when a length names something
-that is not a buffer or not an `int` parameter of that function, and when a read
-names something that is no buffer.
+that is not a buffer, not an `int` parameter of that function and not a count
+field of a model or data it is given, and when a read names something that is
+no buffer.
 
 A declaration inside a preprocessor branch this build does not take is in the header text and
 in no build — `mj__markStack`, under `mjUSEASAN`. The scan is what says so: it is skipped,

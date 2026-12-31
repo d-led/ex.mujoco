@@ -116,7 +116,34 @@
     },
     "mj_defaultSolRefImp": {"solref": "2", "solimp": "5"},
     "mj_saveLastXML": {"error": "error_sz"},
-    "mj_printSchema": {"buffer": "buffer_sz"}
+    "mj_printSchema": {"buffer": "buffer_sz"},
+    "mj_rne": {"result": "m.nv"},
+    "mj_jac": {"jacp": "m.nv * 3", "jacr": "m.nv * 3"},
+    "mj_jacDot": {"jacp": "m.nv * 3", "jacr": "m.nv * 3"},
+    "mj_jacBody": {"jacp": "m.nv * 3", "jacr": "m.nv * 3"},
+    "mj_jacBodyCom": {"jacp": "m.nv * 3", "jacr": "m.nv * 3"},
+    "mj_jacGeom": {"jacp": "m.nv * 3", "jacr": "m.nv * 3"},
+    "mj_jacSite": {"jacp": "m.nv * 3", "jacr": "m.nv * 3"},
+    "mj_jacSubtreeCom": {"jacp": "m.nv * 3"},
+    "mj_jacPointAxis": {"jacPoint": "m.nv * 3", "jacAxis": "m.nv * 3"},
+    "mj_angmomMat": {"mat": "m.nv * 3"},
+    "mj_fullM": {"dst": "m.nv * m.nv"},
+    "mj_mulM": {"res": "m.nv", "vec": "m.nv"},
+    "mj_mulM2": {"res": "m.nv", "vec": "m.nv"},
+    "mj_mulJacVec": {"res": "d.nefc", "vec": "m.nv"},
+    "mj_mulJacTVec": {"res": "m.nv", "vec": "d.nefc"},
+    "mj_applyFT": {"qfrc_target": "m.nv"},
+    "mj_addM": {"dst": "m.nM", "rownnz": "m.nv", "rowadr": "m.nv", "colind": "m.nM"},
+    "mj_differentiatePos": {"qvel": "m.nv", "qpos1": "m.nq", "qpos2": "m.nq"},
+    "mj_integratePos": {"qpos": "m.nq", "qvel": "m.nv"},
+    "mj_normalizeQuat": {"qpos": "m.nq"},
+    "mj_constraintUpdate": {"jar": "d.nefc"},
+    "mjd_transitionFD": {
+      "A": "(m.nv * 2 + m.na) * (m.nv * 2 + m.na)",
+      "B": "(m.nv * 2 + m.na) * m.nu",
+      "C": "m.nsensordata * (m.nv * 2 + m.na)",
+      "D": "m.nsensordata * m.nu"
+    }
   },
   "reads": [
     "mju_addTo.res",
@@ -136,6 +163,13 @@
     "mju_quatIntegrate.quat",
     "mju_mat2Rot.quat",
     "mju_cholFactorBand.mat",
-    "mju_boxQP.res"
+    "mju_boxQP.res",
+    "mj_applyFT.qfrc_target",
+    "mj_integratePos.qpos",
+    "mj_normalizeQuat.qpos",
+    "mj_addM.dst",
+    "mj_addM.rownnz",
+    "mj_addM.rowadr",
+    "mj_addM.colind"
   ]
 }

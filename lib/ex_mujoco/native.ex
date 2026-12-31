@@ -1776,6 +1776,8 @@ defmodule ExMujoco.Native do
 
   def mj_subtreeVel(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_rne(_m, _d, _flg_acc), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_rnePostConstraint(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_maxContact(_m, _g1, _g2, _has_margin), do: :erlang.nif_error(:nif_not_loaded)
@@ -1790,6 +1792,8 @@ defmodule ExMujoco.Native do
 
   def mj_referenceConstraint(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_constraintUpdate(_m, _d, _jar, _flg_coneHessian), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_copyState(_m, _src, _dst, _sig), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_readCtrl(_m, _d, _id, _time, _interp), do: :erlang.nif_error(:nif_not_loaded)
@@ -1802,11 +1806,44 @@ defmodule ExMujoco.Native do
 
   def mj_isDual(_m), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_mulJacVec(_m, _d, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_mulJacTVec(_m, _d, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_jac(_m, _d, _point, _body), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_jacBody(_m, _d, _body), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_jacBodyCom(_m, _d, _body), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_jacSubtreeCom(_m, _d, _body), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_jacGeom(_m, _d, _geom), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_jacSite(_m, _d, _site), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_jacPointAxis(_m, _d, _point, _axis, _body), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_jacDot(_m, _d, _point, _body), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_angmomMat(_m, _d, _body), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_name2id(_m, _type, _name), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_id2name(_m, _type, _id), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_actuatorInputName(_m, _id, _input), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_fullM(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_mulM(_m, _d, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_mulM2(_m, _d, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_addM(_m, _d, _dst, _rownnz, _rowadr, _colind), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_applyFT(_m, _d, _force, _torque, _point, _body, _qfrc_target),
+    do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_objectVelocity(_m, _d, _objtype, _objid, _flg_local),
     do: :erlang.nif_error(:nif_not_loaded)
@@ -1817,6 +1854,12 @@ defmodule ExMujoco.Native do
   def mj_geomDistance(_m, _d, _geom1, _geom2, _distmax), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_insideSite(_m, _d, _siteid, _point), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_differentiatePos(_m, _dt, _qpos1, _qpos2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_integratePos(_m, _qpos, _qvel, _dt), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_normalizeQuat(_m, _qpos), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_local2Global(_d, _pos, _quat, _body, _sameframe), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -2081,6 +2124,8 @@ defmodule ExMujoco.Native do
   def mju_Halton(_index, _base), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_sigmoid(_x), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjd_transitionFD(_m, _d, _eps, _flg_centered), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjd_subQuat(_qa, _qb), do: :erlang.nif_error(:nif_not_loaded)
 

@@ -559,6 +559,15 @@ defmodule ExMujoco.Api do
   def mj_subtreeVel(m, d), do: Native.mj_subtreeVel(m, d)
 
   @doc """
+  `mj_rne` — RNE: compute M(qpos)*qacc + C(qpos,qvel); flg_acc=0 removes inertial term.
+
+  `void mj_rne(mjModel* m, mjData* d, int flg_acc, mjtNum* result)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_rne(m, d, flg_acc), do: Native.mj_rne(m, d, flg_acc)
+
+  @doc """
   `mj_rnePostConstraint` — RNE with complete data: compute cacc, cfrc_ext, cfrc_int.
 
   `void mj_rnePostConstraint(mjModel* m, mjData* d)` in C.
@@ -622,6 +631,18 @@ defmodule ExMujoco.Api do
   def mj_referenceConstraint(m, d), do: Native.mj_referenceConstraint(m, d)
 
   @doc """
+  `mj_constraintUpdate` — Compute efc_state, efc_force, qfrc_constraint, and (optionally) cone Hessians. If cost is not NULL, set *cost = s(jar) where jar = Jac*qacc-aref. Nullable: cost
+
+  `void mj_constraintUpdate(mjModel* m, mjData* d, mjtNum* jar, mjtNum cost, int flg_coneHessian)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_constraintUpdate(m, d, jar, flg_coneHessian) do
+    expect_buffer!(jar, "jar: mjtNum[d.nefc]", ExMujoco.Data.nefc(d) * 8)
+    Native.mj_constraintUpdate(m, d, jar, flg_coneHessian)
+  end
+
+  @doc """
   `mj_copyState` — Copy state from src to dst.
 
   `void mj_copyState(mjModel* m, mjData* src, mjData* dst, int sig)` in C.
@@ -676,6 +697,121 @@ defmodule ExMujoco.Api do
   def mj_isDual(m), do: Native.mj_isDual(m)
 
   @doc """
+  `mj_mulJacVec` — Multiply dense or sparse constraint Jacobian by vector.
+
+  `void mj_mulJacVec(mjModel* m, mjData* d, mjtNum* res, mjtNum* vec)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_mulJacVec(m, d, vec) do
+    expect_buffer!(vec, "vec: mjtNum[m.nv]", ExMujoco.Model.nv(m) * 8)
+    Native.mj_mulJacVec(m, d, vec)
+  end
+
+  @doc """
+  `mj_mulJacTVec` — Multiply dense or sparse constraint Jacobian transpose by vector.
+
+  `void mj_mulJacTVec(mjModel* m, mjData* d, mjtNum* res, mjtNum* vec)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_mulJacTVec(m, d, vec) do
+    expect_buffer!(vec, "vec: mjtNum[d.nefc]", ExMujoco.Data.nefc(d) * 8)
+    Native.mj_mulJacTVec(m, d, vec)
+  end
+
+  @doc """
+  `mj_jac` — Compute 3/6-by-nv end-effector Jacobian of global point attached to given body. Nullable: jacp, jacr
+
+  `void mj_jac(mjModel* m, mjData* d, mjtNum* jacp, mjtNum* jacr, mjtNum point, int body)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_jac(m, d, point, body) do
+    expect_buffer!(point, "point: mjtNum[3]", 24)
+    Native.mj_jac(m, d, point, body)
+  end
+
+  @doc """
+  `mj_jacBody` — Compute body frame end-effector Jacobian. Nullable: jacp, jacr
+
+  `void mj_jacBody(mjModel* m, mjData* d, mjtNum* jacp, mjtNum* jacr, int body)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_jacBody(m, d, body), do: Native.mj_jacBody(m, d, body)
+
+  @doc """
+  `mj_jacBodyCom` — Compute body center-of-mass end-effector Jacobian. Nullable: jacp, jacr
+
+  `void mj_jacBodyCom(mjModel* m, mjData* d, mjtNum* jacp, mjtNum* jacr, int body)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_jacBodyCom(m, d, body), do: Native.mj_jacBodyCom(m, d, body)
+
+  @doc """
+  `mj_jacSubtreeCom` — Compute subtree center-of-mass end-effector Jacobian.
+
+  `void mj_jacSubtreeCom(mjModel* m, mjData* d, mjtNum* jacp, int body)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_jacSubtreeCom(m, d, body), do: Native.mj_jacSubtreeCom(m, d, body)
+
+  @doc """
+  `mj_jacGeom` — Compute geom end-effector Jacobian. Nullable: jacp, jacr
+
+  `void mj_jacGeom(mjModel* m, mjData* d, mjtNum* jacp, mjtNum* jacr, int geom)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_jacGeom(m, d, geom), do: Native.mj_jacGeom(m, d, geom)
+
+  @doc """
+  `mj_jacSite` — Compute site end-effector Jacobian. Nullable: jacp, jacr
+
+  `void mj_jacSite(mjModel* m, mjData* d, mjtNum* jacp, mjtNum* jacr, int site)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_jacSite(m, d, site), do: Native.mj_jacSite(m, d, site)
+
+  @doc """
+  `mj_jacPointAxis` — Compute translation end-effector Jacobian of point, and rotation Jacobian of axis. Nullable: jacPoint, jacAxis
+
+  `void mj_jacPointAxis(mjModel* m, mjData* d, mjtNum* jacPoint, mjtNum* jacAxis, mjtNum point, mjtNum axis, int body)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_jacPointAxis(m, d, point, axis, body) do
+    expect_buffer!(point, "point: mjtNum[3]", 24)
+    expect_buffer!(axis, "axis: mjtNum[3]", 24)
+    Native.mj_jacPointAxis(m, d, point, axis, body)
+  end
+
+  @doc """
+  `mj_jacDot` — Compute 3/6-by-nv Jacobian time derivative of global point attached to given body. Nullable: jacp, jacr
+
+  `void mj_jacDot(mjModel* m, mjData* d, mjtNum* jacp, mjtNum* jacr, mjtNum point, int body)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_jacDot(m, d, point, body) do
+    expect_buffer!(point, "point: mjtNum[3]", 24)
+    Native.mj_jacDot(m, d, point, body)
+  end
+
+  @doc """
+  `mj_angmomMat` — Compute subtree angular momentum matrix.
+
+  `void mj_angmomMat(mjModel* m, mjData* d, mjtNum* mat, int body)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_angmomMat(m, d, body), do: Native.mj_angmomMat(m, d, body)
+
+  @doc """
   `mj_name2id` — Get id of object with the specified mjtObj type and name; return -1 if id not found.
 
   `int mj_name2id(mjModel* m, int type, char* name)` in C.
@@ -701,6 +837,69 @@ defmodule ExMujoco.Api do
   @doc group: "Support"
 
   def mj_actuatorInputName(m, id, input), do: Native.mj_actuatorInputName(m, id, input)
+
+  @doc """
+  `mj_fullM` — Convert sparse inertia matrix into full (i.e. dense) matrix.
+
+  `void mj_fullM(mjModel* m, mjData* d, mjtNum* dst)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_fullM(m, d), do: Native.mj_fullM(m, d)
+
+  @doc """
+  `mj_mulM` — Multiply vector by inertia matrix.
+
+  `void mj_mulM(mjModel* m, mjData* d, mjtNum* res, mjtNum* vec)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_mulM(m, d, vec) do
+    expect_buffer!(vec, "vec: mjtNum[m.nv]", ExMujoco.Model.nv(m) * 8)
+    Native.mj_mulM(m, d, vec)
+  end
+
+  @doc """
+  `mj_mulM2` — Multiply vector by (inertia matrix)^(1/2).
+
+  `void mj_mulM2(mjModel* m, mjData* d, mjtNum* res, mjtNum* vec)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_mulM2(m, d, vec) do
+    expect_buffer!(vec, "vec: mjtNum[m.nv]", ExMujoco.Model.nv(m) * 8)
+    Native.mj_mulM2(m, d, vec)
+  end
+
+  @doc """
+  `mj_addM` — Add inertia matrix to destination matrix (lower triangle only). Destination can be sparse or dense when all int* are NULL. Nullable: rownnz, rowadr, colind
+
+  `void mj_addM(mjModel* m, mjData* d, mjtNum* dst, int* rownnz, int* rowadr, int* colind)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_addM(m, d, dst, rownnz, rowadr, colind) do
+    expect_buffer!(dst, "dst: mjtNum[m.nM]", ExMujoco.Model.nM(m) * 8)
+    expect_buffer!(rownnz, "rownnz: int[m.nv]", ExMujoco.Model.nv(m) * 4)
+    expect_buffer!(rowadr, "rowadr: int[m.nv]", ExMujoco.Model.nv(m) * 4)
+    expect_buffer!(colind, "colind: int[m.nM]", ExMujoco.Model.nM(m) * 4)
+    Native.mj_addM(m, d, dst, rownnz, rowadr, colind)
+  end
+
+  @doc """
+  `mj_applyFT` — Apply Cartesian force and torque (outside xfrc_applied mechanism). Nullable: force, torque
+
+  `void mj_applyFT(mjModel* m, mjData* d, mjtNum force, mjtNum torque, mjtNum point, int body, mjtNum* qfrc_target)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_applyFT(m, d, force, torque, point, body, qfrc_target) do
+    expect_buffer!(force, "force: mjtNum[3]", 24)
+    expect_buffer!(torque, "torque: mjtNum[3]", 24)
+    expect_buffer!(point, "point: mjtNum[3]", 24)
+    expect_buffer!(qfrc_target, "qfrc_target: mjtNum[m.nv]", ExMujoco.Model.nv(m) * 8)
+    Native.mj_applyFT(m, d, force, torque, point, body, qfrc_target)
+  end
 
   @doc """
   `mj_objectVelocity` — Compute object 6D velocity (rot:lin) in object-centered frame, world/local orientation.
@@ -742,6 +941,44 @@ defmodule ExMujoco.Api do
   def mj_insideSite(m, d, siteid, point) do
     expect_buffer!(point, "point: mjtNum[3]", 24)
     Native.mj_insideSite(m, d, siteid, point)
+  end
+
+  @doc """
+  `mj_differentiatePos` — Compute velocity by finite-differencing two positions.
+
+  `void mj_differentiatePos(mjModel* m, mjtNum* qvel, mjtNum dt, mjtNum* qpos1, mjtNum* qpos2)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_differentiatePos(m, dt, qpos1, qpos2) do
+    expect_buffer!(qpos1, "qpos1: mjtNum[m.nq]", ExMujoco.Model.nq(m) * 8)
+    expect_buffer!(qpos2, "qpos2: mjtNum[m.nq]", ExMujoco.Model.nq(m) * 8)
+    Native.mj_differentiatePos(m, dt, qpos1, qpos2)
+  end
+
+  @doc """
+  `mj_integratePos` — Integrate position with given velocity.
+
+  `void mj_integratePos(mjModel* m, mjtNum* qpos, mjtNum* qvel, mjtNum dt)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_integratePos(m, qpos, qvel, dt) do
+    expect_buffer!(qpos, "qpos: mjtNum[m.nq]", ExMujoco.Model.nq(m) * 8)
+    expect_buffer!(qvel, "qvel: mjtNum[m.nv]", ExMujoco.Model.nv(m) * 8)
+    Native.mj_integratePos(m, qpos, qvel, dt)
+  end
+
+  @doc """
+  `mj_normalizeQuat` — Normalize all quaternions in qpos-type vector.
+
+  `void mj_normalizeQuat(mjModel* m, mjtNum* qpos)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_normalizeQuat(m, qpos) do
+    expect_buffer!(qpos, "qpos: mjtNum[m.nq]", ExMujoco.Model.nq(m) * 8)
+    Native.mj_normalizeQuat(m, qpos)
   end
 
   @doc """
@@ -2190,6 +2427,16 @@ defmodule ExMujoco.Api do
   @doc group: "Miscellaneous"
 
   def mju_sigmoid(x), do: Native.mju_sigmoid(x)
+
+  @doc """
+  `mjd_transitionFD` — Finite differenced transition matrices (control theory notation) d(x_next) = A*dx + B*du d(sensor) = C*dx + D*du required output matrix dimensions: A: (2*nv+na x 2*nv+na) B: (2*nv+na x nu) D: (nsensordata x 2*nv+na) C: (nsensordata x nu) Nullable: A, B, C, D
+
+  `void mjd_transitionFD(mjModel* m, mjData* d, mjtNum eps, mjtBool flg_centered, mjtNum* A, mjtNum* B, mjtNum* C, mjtNum* D)` in C.
+  """
+  @doc group: "Derivatives"
+
+  def mjd_transitionFD(m, d, eps, flg_centered),
+    do: Native.mjd_transitionFD(m, d, eps, flg_centered)
 
   @doc """
   `mjd_subQuat` — Derivatives of mju_subQuat. Nullable: Da, Db
