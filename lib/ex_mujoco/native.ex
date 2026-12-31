@@ -1751,6 +1751,10 @@ defmodule ExMujoco.Native do
 
   def mj_factorM(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_solveM(_m, _d, _y, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_solveM2(_m, _d, _y, _sqrtInvD, _n), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_comVel(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_passive(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
@@ -1789,7 +1793,17 @@ defmodule ExMujoco.Native do
 
   def mj_actuatorInputName(_m, _id, _input), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_objectVelocity(_m, _d, _objtype, _objid, _flg_local),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_objectAcceleration(_m, _d, _objtype, _objid, _flg_local),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_geomDistance(_m, _d, _geom1, _geom2, _distmax), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_insideSite(_m, _d, _siteid, _point), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_local2Global(_d, _pos, _quat, _body, _sameframe), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_getTotalmass(_m), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1801,6 +1815,29 @@ defmodule ExMujoco.Native do
 
   def mj_versionString(), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_rayHfield(_m, _d, _geomid, _pnt, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_rayMesh(_m, _d, _geomid, _pnt, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_rayGeom(_pos, _mat, _size, _pnt, _vec, _geomtype),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_rayFlex(
+        _m,
+        _d,
+        _flex_layer,
+        _flg_vert,
+        _flg_edge,
+        _flg_face,
+        _flg_skin,
+        _flexid,
+        _pnt,
+        _vec
+      ),
+      do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_alignToCamera(_vec, _forward), do: :erlang.nif_error(:nif_not_loaded)
+
   def mjv_copyModel(_dest, _src), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjr_finish(), do: :erlang.nif_error(:nif_not_loaded)
@@ -1811,13 +1848,128 @@ defmodule ExMujoco.Native do
 
   def mju_writeLog(_type, _msg), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mju_zero3(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_copy3(_data), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_scl3(_vec, _scl), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_add3(_vec1, _vec2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_sub3(_vec1, _vec2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_addTo3(_res, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_subFrom3(_res, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_addToScl3(_res, _vec, _scl), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_addScl3(_vec1, _vec2, _scl), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_normalize3(_vec), do: :erlang.nif_error(:nif_not_loaded)
+
   def mju_norm3(_vec), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_dot3(_vec1, _vec2), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_dist3(_pos1, _pos2), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mju_mulMatVec3(_mat, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_mulMatTVec3(_mat, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_cross(_a, _b), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_zero4(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_unit4(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_copy4(_data), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_normalize4(_vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_zero(_n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_fill(_val, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_copy(_vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_sum(_vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_L1(_vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_scl(_vec, _scl, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_add(_vec1, _vec2, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_sub(_vec1, _vec2, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_addTo(_res, _vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_subFrom(_res, _vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_addToScl(_res, _vec, _scl, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_addScl(_vec1, _vec2, _scl, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_normalize(_res, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_norm(_res, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_dot(_vec1, _vec2, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_mulVecMatVec(_vec1, _mat, _vec2, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_symmetrize(_mat, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_eye(_n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_transformSpatial(_vec, _flg_force, _newpos, _oldpos, _rotnew2old),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_rotVecQuat(_vec, _quat), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_negQuat(_quat), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_mulQuat(_quat1, _quat2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_mulQuatAxis(_quat, _axis), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_axisAngle2Quat(_axis, _angle), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_quat2Vel(_quat, _dt), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_subQuat(_qa, _qb), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_quat2Mat(_quat), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_mat2Quat(_mat), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_derivQuat(_quat, _vel), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_quatIntegrate(_quat, _vel, _scale), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_quatZ2Vec(_vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_mat2Rot(_quat, _mat), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_euler2Quat(_euler, _seq), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_mulPose(_pos1, _quat1, _pos2, _quat2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_negPose(_pos, _quat), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_trnVecPose(_pos, _quat, _vec), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_cholFactor(_mat, _n, _mindiag), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_cholSolve(_mat, _vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_cholUpdate(_mat, _x, _n, _flg_plus), do: :erlang.nif_error(:nif_not_loaded)
+
   def mju_bandDiag(_i, _ntotal, _nband, _ndense), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_eig3(_mat), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_muscleGain(_len, _vel, _lengthrange, _acc0, _prm),
     do: :erlang.nif_error(:nif_not_loaded)
@@ -1848,9 +2000,27 @@ defmodule ExMujoco.Native do
 
   def mju_isBad(_x), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mju_isZero(_vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_f2n(_vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_n2f(_vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_d2n(_vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_n2d(_vec, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_insertionSort(_list, _n), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mju_insertionSortInt(_list, _n), do: :erlang.nif_error(:nif_not_loaded)
+
   def mju_Halton(_index, _base), do: :erlang.nif_error(:nif_not_loaded)
 
   def mju_sigmoid(_x), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjd_subQuat(_qa, _qb), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjd_quatIntegrate(_vel, _scale), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjp_pluginCount(), do: :erlang.nif_error(:nif_not_loaded)
 

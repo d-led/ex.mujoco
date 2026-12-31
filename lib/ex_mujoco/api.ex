@@ -440,6 +440,31 @@ defmodule ExMujoco.Api do
   def mj_factorM(m, d), do: Native.mj_factorM(m, d)
 
   @doc """
+  `mj_solveM` — Solve linear system M * x = y using factorization: x = inv(L'*D*L)*y
+
+  `void mj_solveM(mjModel* m, mjData* d, mjtNum* x, mjtNum* y, int n)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_solveM(m, d, y, n) do
+    expect_buffer!(y, "y: mjtNum[n]", n * 8)
+    Native.mj_solveM(m, d, y, n)
+  end
+
+  @doc """
+  `mj_solveM2` — Half of linear solve: x = sqrt(inv(D))*inv(L')*y
+
+  `void mj_solveM2(mjModel* m, mjData* d, mjtNum* x, mjtNum* y, mjtNum* sqrtInvD, int n)` in C.
+  """
+  @doc group: "Sub components"
+
+  def mj_solveM2(m, d, y, sqrtInvD, n) do
+    expect_buffer!(y, "y: mjtNum[n]", n * 8)
+    expect_buffer!(sqrtInvD, "sqrtInvD: mjtNum[n]", n * 8)
+    Native.mj_solveM2(m, d, y, sqrtInvD, n)
+  end
+
+  @doc """
   `mj_comVel` — Compute cvel, cdof_dot.
 
   `void mj_comVel(mjModel* m, mjData* d)` in C.
@@ -611,6 +636,36 @@ defmodule ExMujoco.Api do
   def mj_actuatorInputName(m, id, input), do: Native.mj_actuatorInputName(m, id, input)
 
   @doc """
+  `mj_objectVelocity` — Compute object 6D velocity (rot:lin) in object-centered frame, world/local orientation.
+
+  `void mj_objectVelocity(mjModel* m, mjData* d, int objtype, int objid, mjtNum res, int flg_local)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_objectVelocity(m, d, objtype, objid, flg_local),
+    do: Native.mj_objectVelocity(m, d, objtype, objid, flg_local)
+
+  @doc """
+  `mj_objectAcceleration` — Compute object 6D acceleration (rot:lin) in object-centered frame, world/local orientation.
+
+  `void mj_objectAcceleration(mjModel* m, mjData* d, int objtype, int objid, mjtNum res, int flg_local)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_objectAcceleration(m, d, objtype, objid, flg_local),
+    do: Native.mj_objectAcceleration(m, d, objtype, objid, flg_local)
+
+  @doc """
+  `mj_geomDistance` — Return smallest signed distance between two geoms and optionally segment from geom1 to geom2. Nullable: fromto
+
+  `mjtNum mj_geomDistance(mjModel* m, mjData* d, int geom1, int geom2, mjtNum distmax, mjtNum fromto)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_geomDistance(m, d, geom1, geom2, distmax),
+    do: Native.mj_geomDistance(m, d, geom1, geom2, distmax)
+
+  @doc """
   `mj_insideSite` — Return 1 if point is inside a site (convex hull for meshes), 0 otherwise.
 
   `int mj_insideSite(mjModel* m, mjData* d, int siteid, mjtNum point)` in C.
@@ -620,6 +675,19 @@ defmodule ExMujoco.Api do
   def mj_insideSite(m, d, siteid, point) do
     expect_buffer!(point, "point: mjtNum[3]", 24)
     Native.mj_insideSite(m, d, siteid, point)
+  end
+
+  @doc """
+  `mj_local2Global` — Map from body local to global Cartesian coordinates, sameframe takes values from mjtSameFrame.
+
+  `void mj_local2Global(mjData* d, mjtNum xpos, mjtNum xmat, mjtNum pos, mjtNum quat, int body, mjtByte sameframe)` in C.
+  """
+  @doc group: "Support"
+
+  def mj_local2Global(d, pos, quat, body, sameframe) do
+    expect_buffer!(pos, "pos: mjtNum[3]", 24)
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    Native.mj_local2Global(d, pos, quat, body, sameframe)
   end
 
   @doc """
@@ -669,6 +737,74 @@ defmodule ExMujoco.Api do
   def mj_versionString(), do: Native.mj_versionString()
 
   @doc """
+  `mj_rayHfield` — Intersect ray with hfield; return nearest distance or -1 if no intersection. Nullable: normal
+
+  `mjtNum mj_rayHfield(mjModel* m, mjData* d, int geomid, mjtNum pnt, mjtNum vec, mjtNum normal)` in C.
+  """
+  @doc group: "Ray casting"
+
+  def mj_rayHfield(m, d, geomid, pnt, vec) do
+    expect_buffer!(pnt, "pnt: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mj_rayHfield(m, d, geomid, pnt, vec)
+  end
+
+  @doc """
+  `mj_rayMesh` — Intersect ray with mesh; return nearest distance or -1 if no intersection. Nullable: normal
+
+  `mjtNum mj_rayMesh(mjModel* m, mjData* d, int geomid, mjtNum pnt, mjtNum vec, mjtNum normal)` in C.
+  """
+  @doc group: "Ray casting"
+
+  def mj_rayMesh(m, d, geomid, pnt, vec) do
+    expect_buffer!(pnt, "pnt: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mj_rayMesh(m, d, geomid, pnt, vec)
+  end
+
+  @doc """
+  `mju_rayGeom` — Intersect ray with pure geom; return nearest distance or -1 if no intersection. Nullable: normal
+
+  `mjtNum mju_rayGeom(mjtNum pos, mjtNum mat, mjtNum size, mjtNum pnt, mjtNum vec, int geomtype, mjtNum normal)` in C.
+  """
+  @doc group: "Ray casting"
+
+  def mju_rayGeom(pos, mat, size, pnt, vec, geomtype) do
+    expect_buffer!(pos, "pos: mjtNum[3]", 24)
+    expect_buffer!(mat, "mat: mjtNum[9]", 72)
+    expect_buffer!(size, "size: mjtNum[3]", 24)
+    expect_buffer!(pnt, "pnt: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_rayGeom(pos, mat, size, pnt, vec, geomtype)
+  end
+
+  @doc """
+  `mj_rayFlex` — Intersect ray with flex; return nearest distance or -1 if no intersection, and also output nearest vertex id and surface normal. Nullable: vertid, normal
+
+  `mjtNum mj_rayFlex(mjModel* m, mjData* d, int flex_layer, mjtBool flg_vert, mjtBool flg_edge, mjtBool flg_face, mjtBool flg_skin, int flexid, mjtNum pnt, mjtNum vec, int vertid, mjtNum normal)` in C.
+  """
+  @doc group: "Ray casting"
+
+  def mj_rayFlex(m, d, flex_layer, flg_vert, flg_edge, flg_face, flg_skin, flexid, pnt, vec) do
+    expect_buffer!(pnt, "pnt: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mj_rayFlex(m, d, flex_layer, flg_vert, flg_edge, flg_face, flg_skin, flexid, pnt, vec)
+  end
+
+  @doc """
+  `mjv_alignToCamera` — Rotate 3D vec in horizontal plane by angle between (0,1) and (forward_x,forward_y).
+
+  `void mjv_alignToCamera(mjtNum res, mjtNum vec, mjtNum forward)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_alignToCamera(vec, forward) do
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    expect_buffer!(forward, "forward: mjtNum[3]", 24)
+    Native.mjv_alignToCamera(vec, forward)
+  end
+
+  @doc """
   `mjv_copyModel` — Copy mjModel, skip large arrays not required for abstract visualization. Nullable: dest
 
   `void mjv_copyModel(mjModel* dest, mjModel* src)` in C.
@@ -714,6 +850,129 @@ defmodule ExMujoco.Api do
   def mju_writeLog(type, msg), do: Native.mju_writeLog(type, msg)
 
   @doc """
+  `mju_zero3` — Set res = 0.
+
+  `void mju_zero3(mjtNum res)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_zero3(), do: Native.mju_zero3()
+
+  @doc """
+  `mju_copy3` — Set res = vec.
+
+  `void mju_copy3(mjtNum res, mjtNum data)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_copy3(data) do
+    expect_buffer!(data, "data: mjtNum[3]", 24)
+    Native.mju_copy3(data)
+  end
+
+  @doc """
+  `mju_scl3` — Set res = vec*scl.
+
+  `void mju_scl3(mjtNum res, mjtNum vec, mjtNum scl)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_scl3(vec, scl) do
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_scl3(vec, scl)
+  end
+
+  @doc """
+  `mju_add3` — Set res = vec1 + vec2.
+
+  `void mju_add3(mjtNum res, mjtNum vec1, mjtNum vec2)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_add3(vec1, vec2) do
+    expect_buffer!(vec1, "vec1: mjtNum[3]", 24)
+    expect_buffer!(vec2, "vec2: mjtNum[3]", 24)
+    Native.mju_add3(vec1, vec2)
+  end
+
+  @doc """
+  `mju_sub3` — Set res = vec1 - vec2.
+
+  `void mju_sub3(mjtNum res, mjtNum vec1, mjtNum vec2)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_sub3(vec1, vec2) do
+    expect_buffer!(vec1, "vec1: mjtNum[3]", 24)
+    expect_buffer!(vec2, "vec2: mjtNum[3]", 24)
+    Native.mju_sub3(vec1, vec2)
+  end
+
+  @doc """
+  `mju_addTo3` — Set res = res + vec.
+
+  `void mju_addTo3(mjtNum res, mjtNum vec)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_addTo3(res, vec) do
+    expect_buffer!(res, "res: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_addTo3(res, vec)
+  end
+
+  @doc """
+  `mju_subFrom3` — Set res = res - vec.
+
+  `void mju_subFrom3(mjtNum res, mjtNum vec)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_subFrom3(res, vec) do
+    expect_buffer!(res, "res: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_subFrom3(res, vec)
+  end
+
+  @doc """
+  `mju_addToScl3` — Set res = res + vec*scl.
+
+  `void mju_addToScl3(mjtNum res, mjtNum vec, mjtNum scl)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_addToScl3(res, vec, scl) do
+    expect_buffer!(res, "res: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_addToScl3(res, vec, scl)
+  end
+
+  @doc """
+  `mju_addScl3` — Set res = vec1 + vec2*scl.
+
+  `void mju_addScl3(mjtNum res, mjtNum vec1, mjtNum vec2, mjtNum scl)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_addScl3(vec1, vec2, scl) do
+    expect_buffer!(vec1, "vec1: mjtNum[3]", 24)
+    expect_buffer!(vec2, "vec2: mjtNum[3]", 24)
+    Native.mju_addScl3(vec1, vec2, scl)
+  end
+
+  @doc """
+  `mju_normalize3` — Normalize vector; return length before normalization.
+
+  `mjtNum mju_normalize3(mjtNum vec)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_normalize3(vec) do
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_normalize3(vec)
+  end
+
+  @doc """
   `mju_norm3` — Return vector length (without normalizing the vector).
 
   `mjtNum mju_norm3(mjtNum vec)` in C.
@@ -752,6 +1011,573 @@ defmodule ExMujoco.Api do
   end
 
   @doc """
+  `mju_mulMatVec3` — Multiply 3-by-3 matrix by vector: res = mat * vec.
+
+  `void mju_mulMatVec3(mjtNum res, mjtNum mat, mjtNum vec)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_mulMatVec3(mat, vec) do
+    expect_buffer!(mat, "mat: mjtNum[9]", 72)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_mulMatVec3(mat, vec)
+  end
+
+  @doc """
+  `mju_mulMatTVec3` — Multiply transposed 3-by-3 matrix by vector: res = mat' * vec.
+
+  `void mju_mulMatTVec3(mjtNum res, mjtNum mat, mjtNum vec)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_mulMatTVec3(mat, vec) do
+    expect_buffer!(mat, "mat: mjtNum[9]", 72)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_mulMatTVec3(mat, vec)
+  end
+
+  @doc """
+  `mju_cross` — Compute cross-product: res = cross(a, b).
+
+  `void mju_cross(mjtNum res, mjtNum a, mjtNum b)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_cross(a, b) do
+    expect_buffer!(a, "a: mjtNum[3]", 24)
+    expect_buffer!(b, "b: mjtNum[3]", 24)
+    Native.mju_cross(a, b)
+  end
+
+  @doc """
+  `mju_zero4` — Set res = 0.
+
+  `void mju_zero4(mjtNum res)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_zero4(), do: Native.mju_zero4()
+
+  @doc """
+  `mju_unit4` — Set res = (1,0,0,0).
+
+  `void mju_unit4(mjtNum res)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_unit4(), do: Native.mju_unit4()
+
+  @doc """
+  `mju_copy4` — Set res = vec.
+
+  `void mju_copy4(mjtNum res, mjtNum data)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_copy4(data) do
+    expect_buffer!(data, "data: mjtNum[4]", 32)
+    Native.mju_copy4(data)
+  end
+
+  @doc """
+  `mju_normalize4` — Normalize vector; return length before normalization.
+
+  `mjtNum mju_normalize4(mjtNum vec)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_normalize4(vec) do
+    expect_buffer!(vec, "vec: mjtNum[4]", 32)
+    Native.mju_normalize4(vec)
+  end
+
+  @doc """
+  `mju_zero` — Set res = 0.
+
+  `void mju_zero(mjtNum* res, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_zero(n), do: Native.mju_zero(n)
+
+  @doc """
+  `mju_fill` — Set res = val.
+
+  `void mju_fill(mjtNum* res, mjtNum val, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_fill(val, n), do: Native.mju_fill(val, n)
+
+  @doc """
+  `mju_copy` — Set res = vec.
+
+  `void mju_copy(mjtNum* res, mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_copy(vec, n) do
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_copy(vec, n)
+  end
+
+  @doc """
+  `mju_sum` — Return sum(vec).
+
+  `mjtNum mju_sum(mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_sum(vec, n) do
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_sum(vec, n)
+  end
+
+  @doc """
+  `mju_L1` — Return L1 norm: sum(abs(vec)).
+
+  `mjtNum mju_L1(mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_L1(vec, n) do
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_L1(vec, n)
+  end
+
+  @doc """
+  `mju_scl` — Set res = vec*scl.
+
+  `void mju_scl(mjtNum* res, mjtNum* vec, mjtNum scl, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_scl(vec, scl, n) do
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_scl(vec, scl, n)
+  end
+
+  @doc """
+  `mju_add` — Set res = vec1 + vec2.
+
+  `void mju_add(mjtNum* res, mjtNum* vec1, mjtNum* vec2, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_add(vec1, vec2, n) do
+    expect_buffer!(vec1, "vec1: mjtNum[n]", n * 8)
+    expect_buffer!(vec2, "vec2: mjtNum[n]", n * 8)
+    Native.mju_add(vec1, vec2, n)
+  end
+
+  @doc """
+  `mju_sub` — Set res = vec1 - vec2.
+
+  `void mju_sub(mjtNum* res, mjtNum* vec1, mjtNum* vec2, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_sub(vec1, vec2, n) do
+    expect_buffer!(vec1, "vec1: mjtNum[n]", n * 8)
+    expect_buffer!(vec2, "vec2: mjtNum[n]", n * 8)
+    Native.mju_sub(vec1, vec2, n)
+  end
+
+  @doc """
+  `mju_addTo` — Set res = res + vec.
+
+  `void mju_addTo(mjtNum* res, mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_addTo(res, vec, n) do
+    expect_buffer!(res, "res: mjtNum[n]", n * 8)
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_addTo(res, vec, n)
+  end
+
+  @doc """
+  `mju_subFrom` — Set res = res - vec.
+
+  `void mju_subFrom(mjtNum* res, mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_subFrom(res, vec, n) do
+    expect_buffer!(res, "res: mjtNum[n]", n * 8)
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_subFrom(res, vec, n)
+  end
+
+  @doc """
+  `mju_addToScl` — Set res = res + vec*scl.
+
+  `void mju_addToScl(mjtNum* res, mjtNum* vec, mjtNum scl, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_addToScl(res, vec, scl, n) do
+    expect_buffer!(res, "res: mjtNum[n]", n * 8)
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_addToScl(res, vec, scl, n)
+  end
+
+  @doc """
+  `mju_addScl` — Set res = vec1 + vec2*scl.
+
+  `void mju_addScl(mjtNum* res, mjtNum* vec1, mjtNum* vec2, mjtNum scl, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_addScl(vec1, vec2, scl, n) do
+    expect_buffer!(vec1, "vec1: mjtNum[n]", n * 8)
+    expect_buffer!(vec2, "vec2: mjtNum[n]", n * 8)
+    Native.mju_addScl(vec1, vec2, scl, n)
+  end
+
+  @doc """
+  `mju_normalize` — Normalize vector; return length before normalization.
+
+  `mjtNum mju_normalize(mjtNum* res, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_normalize(res, n) do
+    expect_buffer!(res, "res: mjtNum[n]", n * 8)
+    Native.mju_normalize(res, n)
+  end
+
+  @doc """
+  `mju_norm` — Return vector length (without normalizing vector).
+
+  `mjtNum mju_norm(mjtNum* res, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_norm(res, n) do
+    expect_buffer!(res, "res: mjtNum[n]", n * 8)
+    Native.mju_norm(res, n)
+  end
+
+  @doc """
+  `mju_dot` — Return dot-product of vec1 and vec2.
+
+  `mjtNum mju_dot(mjtNum* vec1, mjtNum* vec2, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_dot(vec1, vec2, n) do
+    expect_buffer!(vec1, "vec1: mjtNum[n]", n * 8)
+    expect_buffer!(vec2, "vec2: mjtNum[n]", n * 8)
+    Native.mju_dot(vec1, vec2, n)
+  end
+
+  @doc """
+  `mju_mulVecMatVec` — Multiply square matrix with vectors on both sides: return vec1' * mat * vec2.
+
+  `mjtNum mju_mulVecMatVec(mjtNum* vec1, mjtNum* mat, mjtNum* vec2, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_mulVecMatVec(vec1, mat, vec2, n) do
+    expect_buffer!(vec1, "vec1: mjtNum[n]", n * 8)
+    expect_buffer!(mat, "mat: mjtNum[n*n]", n * n * 8)
+    expect_buffer!(vec2, "vec2: mjtNum[n]", n * 8)
+    Native.mju_mulVecMatVec(vec1, mat, vec2, n)
+  end
+
+  @doc """
+  `mju_symmetrize` — Symmetrize square matrix res = (mat + mat')/2.
+
+  `void mju_symmetrize(mjtNum* res, mjtNum* mat, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_symmetrize(mat, n) do
+    expect_buffer!(mat, "mat: mjtNum[n*n]", n * n * 8)
+    Native.mju_symmetrize(mat, n)
+  end
+
+  @doc """
+  `mju_eye` — Set mat to the identity matrix.
+
+  `void mju_eye(mjtNum* mat, int n)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_eye(n), do: Native.mju_eye(n)
+
+  @doc """
+  `mju_transformSpatial` — Coordinate transform of 6D motion or force vector in rotation:translation format. rotnew2old is 3-by-3, NULL means no rotation; flg_force specifies force or motion type. Nullable: rotnew2old
+
+  `void mju_transformSpatial(mjtNum res, mjtNum vec, int flg_force, mjtNum newpos, mjtNum oldpos, mjtNum rotnew2old)` in C.
+  """
+  @doc group: "Vector math"
+
+  def mju_transformSpatial(vec, flg_force, newpos, oldpos, rotnew2old) do
+    expect_buffer!(vec, "vec: mjtNum[6]", 48)
+    expect_buffer!(newpos, "newpos: mjtNum[3]", 24)
+    expect_buffer!(oldpos, "oldpos: mjtNum[3]", 24)
+    expect_buffer!(rotnew2old, "rotnew2old: mjtNum[9]", 72)
+    Native.mju_transformSpatial(vec, flg_force, newpos, oldpos, rotnew2old)
+  end
+
+  @doc """
+  `mju_rotVecQuat` — Rotate vector by quaternion.
+
+  `void mju_rotVecQuat(mjtNum res, mjtNum vec, mjtNum quat)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_rotVecQuat(vec, quat) do
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    Native.mju_rotVecQuat(vec, quat)
+  end
+
+  @doc """
+  `mju_negQuat` — Conjugate quaternion, corresponding to opposite rotation.
+
+  `void mju_negQuat(mjtNum res, mjtNum quat)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_negQuat(quat) do
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    Native.mju_negQuat(quat)
+  end
+
+  @doc """
+  `mju_mulQuat` — Multiply quaternions.
+
+  `void mju_mulQuat(mjtNum res, mjtNum quat1, mjtNum quat2)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_mulQuat(quat1, quat2) do
+    expect_buffer!(quat1, "quat1: mjtNum[4]", 32)
+    expect_buffer!(quat2, "quat2: mjtNum[4]", 32)
+    Native.mju_mulQuat(quat1, quat2)
+  end
+
+  @doc """
+  `mju_mulQuatAxis` — Multiply quaternion and axis.
+
+  `void mju_mulQuatAxis(mjtNum res, mjtNum quat, mjtNum axis)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_mulQuatAxis(quat, axis) do
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    expect_buffer!(axis, "axis: mjtNum[3]", 24)
+    Native.mju_mulQuatAxis(quat, axis)
+  end
+
+  @doc """
+  `mju_axisAngle2Quat` — Convert axisAngle to quaternion.
+
+  `void mju_axisAngle2Quat(mjtNum res, mjtNum axis, mjtNum angle)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_axisAngle2Quat(axis, angle) do
+    expect_buffer!(axis, "axis: mjtNum[3]", 24)
+    Native.mju_axisAngle2Quat(axis, angle)
+  end
+
+  @doc """
+  `mju_quat2Vel` — Convert quaternion (corresponding to orientation difference) to 3D velocity.
+
+  `void mju_quat2Vel(mjtNum res, mjtNum quat, mjtNum dt)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_quat2Vel(quat, dt) do
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    Native.mju_quat2Vel(quat, dt)
+  end
+
+  @doc """
+  `mju_subQuat` — Subtract quaternions, express as 3D velocity: qb*quat(res) = qa.
+
+  `void mju_subQuat(mjtNum res, mjtNum qa, mjtNum qb)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_subQuat(qa, qb) do
+    expect_buffer!(qa, "qa: mjtNum[4]", 32)
+    expect_buffer!(qb, "qb: mjtNum[4]", 32)
+    Native.mju_subQuat(qa, qb)
+  end
+
+  @doc """
+  `mju_quat2Mat` — Convert quaternion to 3D rotation matrix.
+
+  `void mju_quat2Mat(mjtNum res, mjtNum quat)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_quat2Mat(quat) do
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    Native.mju_quat2Mat(quat)
+  end
+
+  @doc """
+  `mju_mat2Quat` — Convert 3D rotation matrix to quaternion.
+
+  `void mju_mat2Quat(mjtNum quat, mjtNum mat)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_mat2Quat(mat) do
+    expect_buffer!(mat, "mat: mjtNum[9]", 72)
+    Native.mju_mat2Quat(mat)
+  end
+
+  @doc """
+  `mju_derivQuat` — Compute time-derivative of quaternion, given 3D rotational velocity.
+
+  `void mju_derivQuat(mjtNum res, mjtNum quat, mjtNum vel)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_derivQuat(quat, vel) do
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    expect_buffer!(vel, "vel: mjtNum[3]", 24)
+    Native.mju_derivQuat(quat, vel)
+  end
+
+  @doc """
+  `mju_quatIntegrate` — Integrate quaternion given 3D angular velocity.
+
+  `void mju_quatIntegrate(mjtNum quat, mjtNum vel, mjtNum scale)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_quatIntegrate(quat, vel, scale) do
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    expect_buffer!(vel, "vel: mjtNum[3]", 24)
+    Native.mju_quatIntegrate(quat, vel, scale)
+  end
+
+  @doc """
+  `mju_quatZ2Vec` — Construct quaternion performing rotation from z-axis to given vector.
+
+  `void mju_quatZ2Vec(mjtNum quat, mjtNum vec)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_quatZ2Vec(vec) do
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_quatZ2Vec(vec)
+  end
+
+  @doc """
+  `mju_mat2Rot` — Extract 3D rotation from an arbitrary 3x3 matrix by refining the input quaternion. Return the number of iterations required to converge.
+
+  `int mju_mat2Rot(mjtNum quat, mjtNum mat)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_mat2Rot(quat, mat) do
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    expect_buffer!(mat, "mat: mjtNum[9]", 72)
+    Native.mju_mat2Rot(quat, mat)
+  end
+
+  @doc """
+  `mju_euler2Quat` — Convert sequence of Euler angles (radians) to quaternion. seq[0,1,2] must be in 'xyzXYZ', lower/upper-case mean intrinsic/extrinsic rotations.
+
+  `void mju_euler2Quat(mjtNum quat, mjtNum euler, char* seq)` in C.
+  """
+  @doc group: "Quaternions"
+
+  def mju_euler2Quat(euler, seq) do
+    expect_buffer!(euler, "euler: mjtNum[3]", 24)
+    Native.mju_euler2Quat(euler, seq)
+  end
+
+  @doc """
+  `mju_mulPose` — Multiply two poses.
+
+  `void mju_mulPose(mjtNum posres, mjtNum quatres, mjtNum pos1, mjtNum quat1, mjtNum pos2, mjtNum quat2)` in C.
+  """
+  @doc group: "Poses"
+
+  def mju_mulPose(pos1, quat1, pos2, quat2) do
+    expect_buffer!(pos1, "pos1: mjtNum[3]", 24)
+    expect_buffer!(quat1, "quat1: mjtNum[4]", 32)
+    expect_buffer!(pos2, "pos2: mjtNum[3]", 24)
+    expect_buffer!(quat2, "quat2: mjtNum[4]", 32)
+    Native.mju_mulPose(pos1, quat1, pos2, quat2)
+  end
+
+  @doc """
+  `mju_negPose` — Conjugate pose, corresponding to the opposite spatial transformation.
+
+  `void mju_negPose(mjtNum posres, mjtNum quatres, mjtNum pos, mjtNum quat)` in C.
+  """
+  @doc group: "Poses"
+
+  def mju_negPose(pos, quat) do
+    expect_buffer!(pos, "pos: mjtNum[3]", 24)
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    Native.mju_negPose(pos, quat)
+  end
+
+  @doc """
+  `mju_trnVecPose` — Transform vector by pose.
+
+  `void mju_trnVecPose(mjtNum res, mjtNum pos, mjtNum quat, mjtNum vec)` in C.
+  """
+  @doc group: "Poses"
+
+  def mju_trnVecPose(pos, quat, vec) do
+    expect_buffer!(pos, "pos: mjtNum[3]", 24)
+    expect_buffer!(quat, "quat: mjtNum[4]", 32)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    Native.mju_trnVecPose(pos, quat, vec)
+  end
+
+  @doc """
+  `mju_cholFactor` — Cholesky decomposition: mat = L*L'; return rank, decomposition performed in-place into mat.
+
+  `int mju_cholFactor(mjtNum* mat, int n, mjtNum mindiag)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_cholFactor(mat, n, mindiag) do
+    expect_buffer!(mat, "mat: mjtNum[n*n]", n * n * 8)
+    Native.mju_cholFactor(mat, n, mindiag)
+  end
+
+  @doc """
+  `mju_cholSolve` — Solve (mat*mat') * res = vec, where mat is a Cholesky factor.
+
+  `void mju_cholSolve(mjtNum* res, mjtNum* mat, mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_cholSolve(mat, vec, n) do
+    expect_buffer!(mat, "mat: mjtNum[n*n]", n * n * 8)
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_cholSolve(mat, vec, n)
+  end
+
+  @doc """
+  `mju_cholUpdate` — Cholesky rank-one update: L*L' +/- x*x'; return rank.
+
+  `int mju_cholUpdate(mjtNum* mat, mjtNum* x, int n, int flg_plus)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_cholUpdate(mat, x, n, flg_plus) do
+    expect_buffer!(mat, "mat: mjtNum[n*n]", n * n * 8)
+    expect_buffer!(x, "x: mjtNum[n]", n * 8)
+    Native.mju_cholUpdate(mat, x, n, flg_plus)
+  end
+
+  @doc """
   `mju_bandDiag` — Address of diagonal element i in band-dense matrix representation.
 
   `int mju_bandDiag(int i, int ntotal, int nband, int ndense)` in C.
@@ -759,6 +1585,18 @@ defmodule ExMujoco.Api do
   @doc group: "Decompositions / Solvers"
 
   def mju_bandDiag(i, ntotal, nband, ndense), do: Native.mju_bandDiag(i, ntotal, nband, ndense)
+
+  @doc """
+  `mju_eig3` — Eigenvalue decomposition of symmetric 3x3 matrix, mat = eigvec * diag(eigval) * eigvec'.
+
+  `int mju_eig3(mjtNum eigval, mjtNum eigvec, mjtNum quat, mjtNum mat)` in C.
+  """
+  @doc group: "Decompositions / Solvers"
+
+  def mju_eig3(mat) do
+    expect_buffer!(mat, "mat: mjtNum[9]", 72)
+    Native.mju_eig3(mat)
+  end
 
   @doc """
   `mju_muscleGain` — Muscle active force, prm = (range[2], force, scale, lmin, lmax, vmax, fpmax, fvmax).
@@ -899,6 +1737,90 @@ defmodule ExMujoco.Api do
   def mju_isBad(x), do: Native.mju_isBad(x)
 
   @doc """
+  `mju_isZero` — Return 1 if all elements are 0.
+
+  `int mju_isZero(mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_isZero(vec, n) do
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_isZero(vec, n)
+  end
+
+  @doc """
+  `mju_f2n` — Convert from float to mjtNum.
+
+  `void mju_f2n(mjtNum* res, float* vec, int n)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_f2n(vec, n) do
+    expect_buffer!(vec, "vec: float[n]", n * 4)
+    Native.mju_f2n(vec, n)
+  end
+
+  @doc """
+  `mju_n2f` — Convert from mjtNum to float.
+
+  `void mju_n2f(float* res, mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_n2f(vec, n) do
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_n2f(vec, n)
+  end
+
+  @doc """
+  `mju_d2n` — Convert from double to mjtNum.
+
+  `void mju_d2n(mjtNum* res, double* vec, int n)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_d2n(vec, n) do
+    expect_buffer!(vec, "vec: double[n]", n * 8)
+    Native.mju_d2n(vec, n)
+  end
+
+  @doc """
+  `mju_n2d` — Convert from mjtNum to double.
+
+  `void mju_n2d(double* res, mjtNum* vec, int n)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_n2d(vec, n) do
+    expect_buffer!(vec, "vec: mjtNum[n]", n * 8)
+    Native.mju_n2d(vec, n)
+  end
+
+  @doc """
+  `mju_insertionSort` — Insertion sort, resulting list is in increasing order.
+
+  `void mju_insertionSort(mjtNum* list, int n)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_insertionSort(list, n) do
+    expect_buffer!(list, "list: mjtNum[n]", n * 8)
+    Native.mju_insertionSort(list, n)
+  end
+
+  @doc """
+  `mju_insertionSortInt` — Integer insertion sort, resulting list is in increasing order.
+
+  `void mju_insertionSortInt(int* list, int n)` in C.
+  """
+  @doc group: "Miscellaneous"
+
+  def mju_insertionSortInt(list, n) do
+    expect_buffer!(list, "list: int[n]", n * 4)
+    Native.mju_insertionSortInt(list, n)
+  end
+
+  @doc """
   `mju_Halton` — Generate Halton sequence.
 
   `mjtNum mju_Halton(int index, int base)` in C.
@@ -915,6 +1837,31 @@ defmodule ExMujoco.Api do
   @doc group: "Miscellaneous"
 
   def mju_sigmoid(x), do: Native.mju_sigmoid(x)
+
+  @doc """
+  `mjd_subQuat` — Derivatives of mju_subQuat. Nullable: Da, Db
+
+  `void mjd_subQuat(mjtNum qa, mjtNum qb, mjtNum Da, mjtNum Db)` in C.
+  """
+  @doc group: "Derivatives"
+
+  def mjd_subQuat(qa, qb) do
+    expect_buffer!(qa, "qa: mjtNum[4]", 32)
+    expect_buffer!(qb, "qb: mjtNum[4]", 32)
+    Native.mjd_subQuat(qa, qb)
+  end
+
+  @doc """
+  `mjd_quatIntegrate` — Derivatives of mju_quatIntegrate. Nullable: Dquat, Dvel, Dscale
+
+  `void mjd_quatIntegrate(mjtNum vel, mjtNum scale, mjtNum Dquat, mjtNum Dvel, mjtNum Dscale)` in C.
+  """
+  @doc group: "Derivatives"
+
+  def mjd_quatIntegrate(vel, scale) do
+    expect_buffer!(vel, "vel: mjtNum[3]", 24)
+    Native.mjd_quatIntegrate(vel, scale)
+  end
 
   @doc """
   `mjp_pluginCount` — Return the number of globally registered plugins.

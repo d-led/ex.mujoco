@@ -85,13 +85,13 @@ defmodule ExMujoco.CoverageClangTest do
   } do
     disagreeing = Map.new(cross_check.disagreements, &{&1.name, &1})
 
-    # `mju_dot(const mjtNum* vec1, const mjtNum* vec2, int n)` decays to two
-    # pointers in clang's type, so clang sees nothing to check; the generator
-    # leaves it out, because a binary's length cannot be checked against it.
-    # `mju_dot3`'s `const mjtNum vec[3]` states its extent in the declaration,
-    # and is not among the unbound at all.
-    assert disagreeing["mju_dot"].generator == false
-    assert disagreeing["mju_dot"].clang == :bindable
+    # `mju_printMat(const mjtNum* mat, int nrow, int ncol)` decays to one pointer
+    # in clang's type, so clang sees nothing to check; the generator leaves it
+    # out, because neither the declaration nor `c_src/overrides.json` says how
+    # long that buffer is. `mju_dot`, the same shape, is bound because the
+    # overrides give its length, and is not among the unbound at all.
+    assert disagreeing["mju_printMat"].generator == false
+    assert disagreeing["mju_printMat"].clang == :bindable
   end
 
   test "the metadata is what clang sees, function for function", %{cross_check: cross_check} do

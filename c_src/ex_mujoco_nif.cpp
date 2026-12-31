@@ -14,6 +14,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <erl_nif.h>
@@ -24,6 +25,7 @@
 #include "gl.hpp"
 #include "handles.hpp"
 #include "mj_call.hpp"
+#include "out_buffer.hpp"
 #include "renderer.hpp"
 
 namespace exmujoco {

@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 99 |
+| bound 1:1 by the generator | 176 |
 | bound by hand | 17 |
-| not bound | 423 |
+| not bound | 346 |
 | not bound, a signature a NIF can carry — held back by an override | 5 |
-| not bound, a signature a NIF cannot — a decision per function | 418 |
+| not bound, a signature a NIF cannot — a decision per function | 341 |
 
 
 ### Bound by hand
@@ -63,14 +63,19 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 
 ### Not bound
 
-A function is bound when a NIF can carry its signature from the declaration
-alone; who decides that is the rule, and nobody names a function to bind.
-What stays out is of two kinds. A signature a NIF cannot honestly carry asks
-for something the declaration does not give it — a callback, a `void*`, an
-output array whose length nothing states, a variadic argument list — and
-binding one means deciding that question, one function at a time. A
-signature a NIF *could* carry is bound unless `c_src/overrides.json` holds it
-back, and each of those says why.
+A function is bound when a NIF can carry its signature; who decides that is
+the rule, and nobody names a function to bind. What stays out is of two
+kinds. A signature a NIF cannot honestly carry asks for something the
+declaration does not give it — a callback, a `void*`, a buffer whose
+length nothing states, a variadic argument list — and binding one means
+deciding that question, one function at a time. Where the length *is*
+stated, the call is bound: an extent the declaration writes
+(`const mjtNum vec[3]`), or one `c_src/overrides.json` gives as an
+expression over the function's own `int` parameters (`n`, `n*n`). A buffer
+the C function writes is allocated by the NIF and answered with, unless the
+overrides say the function reads it too. A signature a NIF *could* carry is
+bound unless `c_src/overrides.json` holds it back, and each of those says
+why.
 
 
 #### Held back on purpose
@@ -86,39 +91,37 @@ back, and each of those says why.
 
 | MuJoCo's heading | functions |
 | --- | --- |
-| Vector math | 43 |
-| Support | 29 |
 | Element initialization | 25 |
+| Support | 25 |
 | Element casting | 24 |
 | OpenGL rendering | 24 |
 | Find and get utilities | 22 |
 | Initialization | 18 |
-| Interaction | 18 |
 | Non-tree elements | 18 |
+| Interaction | 17 |
 | Error and memory | 14 |
 | Plugins | 14 |
-| Quaternions | 14 |
 | Visualization | 14 |
 | Attribute setters | 12 |
-| Decompositions / Solvers | 11 |
-| Miscellaneous | 11 |
 | Set actuator parameters | 11 |
 | Spec utilities | 9 |
 | Tree elements | 9 |
 | Virtual file system | 9 |
 | UI framework | 8 |
+| Decompositions / Solvers | 7 |
 | Parse and compile | 7 |
-| Ray casting | 7 |
 | Resources | 7 |
+| Vector math | 7 |
 | Assets | 6 |
 | Attribute getters | 6 |
 | Asset cache | 5 |
 | Printing | 5 |
-| Derivatives | 4 |
-| Sub components | 4 |
-| Poses | 3 |
+| Miscellaneous | 4 |
+| Ray casting | 3 |
 | Signed Distance Functions | 3 |
 | Sparse math | 3 |
+| Derivatives | 2 |
+| Sub components | 2 |
 | Attachment | 1 |
 
 

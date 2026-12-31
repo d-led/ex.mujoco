@@ -47,6 +47,19 @@ extent (so the wrapper can check the binary's length before the NIF reads it). W
 metadata out and reading it back is on purpose: what is bound is a function of the JSON, and a
 hand edit to it changes the bindings.
 
+A buffer is bindable when its length is known: an extent the declaration states
+(`const mjtNum vec[3]`) or one `c_src/overrides.json` gives in `lengths` as an
+arithmetic expression over the function's own `int` parameters — `mju_eye`'s
+`mat` is `n*n`. The wrapper checks a binary handed in against that expression,
+and the NIF allocates the buffers the C function writes and answers with them: a
+binary when the call returns `void` and there is one, a tuple of the return
+value (when there is one) and the buffers otherwise. A writable buffer the
+function also reads — `mju_addTo`'s `res = res + vec`, `mju_cholFactor`'s matrix
+— is named in `reads` and stays an argument: the caller's value is copied in,
+updated, and handed back. The generator raises when a length names something
+that is not a buffer or not an `int` parameter of that function, and when a read
+names something that is no buffer.
+
 A declaration inside a preprocessor branch this build does not take is in the header text and
 in no build — `mj__markStack`, under `mjUSEASAN`. The scan is what says so: it is skipped,
 named on the console, and absent from the metadata.

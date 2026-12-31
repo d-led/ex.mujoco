@@ -113,13 +113,21 @@ defmodule ExMujoco.Gen do
 
   # Generated code is read and reviewed like any other, so it is formatted like
   # any other — and formatting it here is what lets `--check` compare text rather
-  # than syntax: `mix format` must not be able to change a generated file.
+  # than syntax: `mix format` must not be able to change a generated file. One
+  # pass is not always enough — the formatter breaks a long `def …, do:` a second
+  # time — so it runs until the text stops changing.
   defp formatted(path, content) do
     if String.ends_with?(path, ".ex") do
-      content |> Code.format_string!() |> IO.iodata_to_binary() |> Kernel.<>("\n")
+      content |> settle(0) |> Kernel.<>("\n")
     else
       content
     end
+  end
+
+  defp settle(content, passes) do
+    next = content |> Code.format_string!() |> IO.iodata_to_binary()
+
+    if next == content or passes == 4, do: next, else: settle(next, passes + 1)
   end
 
   @doc "The files this generator owns."
@@ -173,8 +181,8 @@ defmodule ExMujoco.Gen do
       for {name, _why} <- overrides.except,
           function = known[name],
           function != nil,
-          not Template.expressible?(function) do
-        "#{name} — #{Template.unexpressible_reason(function)}"
+          not Template.expressible?(function, overrides) do
+        "#{name} — #{Template.unexpressible_reason(function, overrides)}"
       end
 
     if not_held_by_rule != [] do
@@ -221,6 +229,79 @@ defmodule ExMujoco.Gen do
       #{Enum.map_join(Enum.sort(both), "\n", &("  " <> &1))}
       """
     end
+
+    verify_lengths!(known, overrides)
+    verify_reads!(known, overrides)
+  end
+
+  # A length is an arithmetic expression over the function's own `int`
+  # parameters — `n`, `n*n`, `rownnz` — and a read is `function.parameter`. A
+  # length naming a parameter the function does not take, or a parameter that is
+  # not a buffer, is a typo the generator cannot talk its way out of: the wrapper
+  # would check and allocate the wrong number of bytes.
+  defp verify_lengths!(known, overrides) do
+    bad =
+      for {function_name, lengths} <- overrides.lengths,
+          {parameter, expression} <- lengths,
+          message = length_problem(known[function_name], function_name, parameter, expression),
+          message != nil do
+        message
+      end
+
+    if bad != [] do
+      raise """
+      c_src/overrides.json gives a length that does not fit the signature:
+
+      #{Enum.map_join(Enum.sort(bad), "\n", &("  " <> &1))}
+
+      A length is a buffer parameter, and an expression over the `int`
+      parameters of the same function.
+      """
+    end
+  end
+
+  defp length_problem(nil, function_name, _parameter, _expression),
+    do: "#{function_name}: MuJoCo declares no such function"
+
+  defp length_problem(function, function_name, parameter, expression) do
+    buffers = function.parameters |> Enum.filter(&(&1.kind == :buffer)) |> Enum.map(& &1.name)
+    integers = function.parameters |> Enum.filter(&(&1.kind == :integer)) |> Enum.map(& &1.name)
+    identifiers = ~r/[A-Za-z_][A-Za-z0-9_]*/u |> Regex.scan(expression) |> List.flatten()
+
+    cond do
+      parameter not in buffers ->
+        "#{function_name}.#{parameter}: not a buffer parameter"
+
+      not Enum.all?(identifiers, &(&1 in integers)) ->
+        "#{function_name}.#{parameter}: #{inspect(expression)} names something that is not an `int` parameter"
+
+      true ->
+        nil
+    end
+  end
+
+  defp verify_reads!(known, overrides) do
+    bad = Enum.reject(overrides.reads, &read_known?(known, &1))
+
+    if bad != [] do
+      raise """
+      c_src/overrides.json lists buffers to read that are no buffer of a
+      function MuJoCo declares:
+
+      #{Enum.map_join(Enum.sort(bad), "\n", &("  " <> &1))}
+
+      A read is written `function.parameter`, and the parameter is a buffer.
+      """
+    end
+  end
+
+  defp read_known?(known, entry) do
+    with [function_name, parameter] <- String.split(entry, ".", parts: 2),
+         function when not is_nil(function) <- known[function_name] do
+      Enum.any?(function.parameters, &(&1.kind == :buffer and &1.name == parameter))
+    else
+      _ -> false
+    end
   end
 
   defp overrides!(project_dir) do
@@ -230,15 +311,28 @@ defmodule ExMujoco.Gen do
       raise "c_src/overrides.json is missing, and it is what says what the rule is overridden on"
     end
 
-    %{"hand_written" => hand_written, "except" => except, "notes" => notes} =
-      path |> File.read!() |> JSON.decode!()
+    decoded = path |> File.read!() |> JSON.decode!()
+
+    %{
+      "hand_written" => hand_written,
+      "except" => except,
+      "notes" => notes,
+      "lengths" => lengths,
+      "reads" => reads
+    } = decoded
 
     hand_written =
       Enum.map(hand_written, fn %{"name" => name, "c" => c, "arity" => arity, "why" => why} ->
         %{name: name, c: c, arity: arity, why: why}
       end)
 
-    %{hand_written: hand_written, except: except, notes: notes}
+    %{
+      hand_written: hand_written,
+      except: except,
+      notes: notes,
+      lengths: lengths || %{},
+      reads: MapSet.new(reads || [])
+    }
   end
 
   # A member arrives with its dimensions as `{d1, d2}` strings that still say
