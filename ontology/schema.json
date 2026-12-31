@@ -1,7 +1,204 @@
 {
   "name": "ex.mujoco",
-  "classes": {},
-  "properties": {},
-  "rules": [],
-  "actions": {}
+  "description": "The shared model of the ex.mujoco package: which files are generated and by what, how a MuJoCo C function is bound, which build path supplies MuJoCo, and what a release needs.",
+  "classes": {
+    "BuildPath": {
+      "description": "One of the four ways the build obtains a MuJoCo directory, tried in the order docs/building.md gives."
+    },
+    "CFunction": {
+      "description": "A C function MuJoCo declares in its headers, recorded with whether and how this package binds it."
+    },
+    "File": {"description": "A file committed in this repository."},
+    "GeneratedFile": {
+      "description": "A committed file a generator writes. Edit the generator (or c_src/overrides.json), never the file; `mix ex_mujoco.gen --check` fails on a hand edit.",
+      "is_a": "File",
+      "disjoint_with": "HandWrittenFile",
+      "source_of_truth": "the generator that writes it"
+    },
+    "Generator": {
+      "description": "A mix task that (re)writes committed files from MuJoCo's headers or from c_src/api.json."
+    },
+    "HandWrittenFile": {
+      "description": "A file a person edits directly.",
+      "is_a": "File",
+      "disjoint_with": "GeneratedFile"
+    },
+    "MuJoCoRelease": {
+      "description": "A MuJoCo release this package builds against; mujoco.version names the one it pins."
+    },
+    "PackageVersion": {"description": "A version of the ex_mujoco Hex package."},
+    "Workflow": {"description": "A GitHub Actions workflow in .github/workflows."}
+  },
+  "properties": {
+    "binding": {
+      "description": "How the function is bound, or why it is not.",
+      "domain": "CFunction",
+      "range": {
+        "enum": [
+          "bound 1:1 by the generator",
+          "bound by hand",
+          "held back by an override",
+          "not bound: a signature a NIF cannot carry"
+        ]
+      },
+      "max": 1,
+      "required": true
+    },
+    "bound_as": {
+      "description": "The Elixir function the C function becomes.",
+      "domain": "CFunction",
+      "range": "string",
+      "max": 1
+    },
+    "checks": {
+      "description": "A generator whose --check the workflow runs.",
+      "domain": "Workflow",
+      "range": "Generator"
+    },
+    "decided_in": {
+      "description": "The script that decides between the build paths.",
+      "domain": "BuildPath",
+      "range": "HandWrittenFile",
+      "max": 1
+    },
+    "generated_by": {
+      "description": "The generator that writes this file.",
+      "domain": "GeneratedFile",
+      "range": "Generator",
+      "required": true
+    },
+    "moves_with": {
+      "description": "The MuJoCo release this generated file follows: moving the pin means regenerating it.",
+      "domain": "GeneratedFile",
+      "range": "MuJoCoRelease"
+    },
+    "needs": {
+      "description": "A tool the generator needs on the machine that runs it.",
+      "domain": "Generator",
+      "range": "string",
+      "max": 1
+    },
+    "override_in": {
+      "description": "Where the hand decision about this function is written.",
+      "domain": "CFunction",
+      "range": "HandWrittenFile",
+      "max": 1
+    },
+    "pinned_by": {
+      "description": "The file that pins the release.",
+      "domain": "MuJoCoRelease",
+      "range": "File",
+      "inverse_of": "pins"
+    },
+    "pins": {
+      "description": "The MuJoCo release the file pins.",
+      "domain": "File",
+      "range": "MuJoCoRelease",
+      "max": 1
+    },
+    "publishes": {
+      "description": "Where the workflow publishes.",
+      "domain": "Workflow",
+      "range": "string",
+      "max": 1
+    },
+    "reads": {
+      "description": "What the generator reads: a file in the repository, or the headers of a MuJoCo release.",
+      "domain": "Generator",
+      "range": ["File", "MuJoCoRelease"]
+    },
+    "refused_by": {
+      "description": "A workflow that refuses to build from this build path.",
+      "domain": "BuildPath",
+      "range": "Workflow",
+      "inverse_of": "refuses"
+    },
+    "refuses": {
+      "description": "A build path the workflow refuses to build from.",
+      "domain": "Workflow",
+      "range": "BuildPath"
+    },
+    "runs": {
+      "description": "A command the workflow runs as a gate.",
+      "domain": "Workflow",
+      "range": "string"
+    },
+    "stated_by": {
+      "description": "A file that states the version.",
+      "domain": "PackageVersion",
+      "range": "File",
+      "inverse_of": "states_version"
+    },
+    "states_version": {
+      "description": "The package version the file states.",
+      "domain": "File",
+      "range": "PackageVersion",
+      "max": 1
+    },
+    "tried": {
+      "description": "The position in the order the build tries the build paths.",
+      "domain": "BuildPath",
+      "range": "integer",
+      "max": 1,
+      "required": true
+    },
+    "trigger": {
+      "description": "What starts the workflow.",
+      "domain": "Workflow",
+      "range": "string",
+      "max": 1
+    },
+    "why": {
+      "description": "The reason the function is held back or not bound.",
+      "domain": "CFunction",
+      "range": "string",
+      "max": 1
+    },
+    "writes": {
+      "description": "A file the generator writes.",
+      "domain": "Generator",
+      "range": "GeneratedFile",
+      "inverse_of": "generated_by"
+    }
+  },
+  "rules": [
+    {
+      "id": "generated-bindings-move-with-the-pin",
+      "description": "A generated file whose generator reads a MuJoCo release moves with that release.",
+      "if": [
+        ["?f", "generated_by", "?g"],
+        ["?g", "reads", "?r"],
+        ["?r", "is_a", "MuJoCoRelease"]
+      ],
+      "then": [["?f", "moves_with", "?r"]]
+    },
+    {
+      "id": "hand-bound-is-recorded",
+      "description": "A function bound by hand has its decision recorded in c_src/overrides.json.",
+      "if": [["?f", "binding", "bound by hand"], ["not", "?f", "override_in", "_"]],
+      "violation": "?f is bound by hand but no override entry records why",
+      "severity": "error"
+    }
+  ],
+  "actions": {
+    "edit_file": {
+      "description": "Change a file in this repository by hand.",
+      "on": ["GeneratedFile", "HandWrittenFile"],
+      "forbidden": [
+        {
+          "if": [["?target", "is_a", "GeneratedFile"]],
+          "because": "?target is generated — change the generator or c_src/overrides.json and run it; `mix ex_mujoco.gen --check` fails on a hand edit"
+        }
+      ],
+      "how": "Edit ?target directly; it is hand-written."
+    },
+    "publish_release": {
+      "approval": [
+        {
+          "if": [["?target", "is_a", "PackageVersion"]],
+          "from": "the maintainer who pushes the v*.*.* tag for ?target"
+        }
+      ]
+    }
+  }
 }

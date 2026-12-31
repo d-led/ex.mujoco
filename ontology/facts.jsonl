@@ -1,0 +1,433 @@
+{"s": "c_src/overrides.json", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "docs/development.md:18"}
+{"s": "mujoco-3.13.0", "p": "is_a", "o": "MuJoCoRelease", "at": "2026-12-31", "source": "mujoco.version:1"}
+{"s": "mujoco.version", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "mujoco.version:1"}
+{"s": "mujoco.version", "p": "pins", "o": "mujoco-3.13.0", "at": "2026-12-31", "source": "mujoco.version:1"}
+{"s": "ex_mujoco.scan", "p": "is_a", "o": "Generator", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "ex_mujoco.gen", "p": "is_a", "o": "Generator", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "scripts/scan_headers.py", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "c_src/api.json", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "ex_mujoco.scan", "p": "reads", "o": "scripts/scan_headers.py", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "ex_mujoco.scan", "p": "reads", "o": "mujoco-3.13.0", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "ex_mujoco.scan", "p": "needs", "o": "uv and clang with builtin headers", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "ex_mujoco.gen", "p": "reads", "o": "c_src/api.json", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "ex_mujoco.gen", "p": "reads", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "ex_mujoco.gen", "p": "reads", "o": "mujoco-3.13.0", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "c_src/api.json", "p": "generated_by", "o": "ex_mujoco.scan", "at": "2026-12-31", "source": "docs/development.md:17-35"}
+{"s": "c_src/api.json", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/native.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/native.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/api.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/api.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/model.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/model.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/data.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/data.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "c_src/generated/fields.inc", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "c_src/generated/fields.inc", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "c_src/generated/functions.inc", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "c_src/generated/functions.inc", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "docs/coverage.md", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "docs/coverage.md", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen.ex:35-43"}
+{"s": "lib/ex_mujoco/types/actuator.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/actuator.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/align_free.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/align_free.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/bias.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/bias.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/builtin.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/builtin.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/button.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/button.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/c_timer.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/c_timer.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/cam_light.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/cam_light.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/cam_out_bit.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/cam_out_bit.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/camera_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/camera_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/cat_bit_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/cat_bit_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/color_space.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/color_space.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/con_data_field.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/con_data_field.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/cone.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/cone.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/conflict.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/conflict.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/constraint.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/constraint.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/constraint_state.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/constraint_state.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/ctrl_chart.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/ctrl_chart.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/ctrl_input.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/ctrl_input.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/data_type.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/data_type.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/depth_map_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/depth_map_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/disable_bit.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/disable_bit.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/dyn.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/dyn.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/embed.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/embed.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/enable_bit.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/enable_bit.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/eq.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/eq.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/event.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/event.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/flex_section.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/flex_section.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/flex_self.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/flex_self.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/font_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/font_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/font_scale_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/font_scale_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/frame_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/frame_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/framebuffer_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/framebuffer_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/gain.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/gain.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/geom.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/geom.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/geom_inertia.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/geom_inertia.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/grid_pos_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/grid_pos_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/inertia_from_geom.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/inertia_from_geom.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/integrator.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/integrator.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/item.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/item.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/jacobian.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/jacobian.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/joint.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/joint.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/label_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/label_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/light_type.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/light_type.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/limited.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/limited.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/log_level.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/log_level.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/log_topic.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/log_topic.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/lr_mode.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/lr_mode.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mark.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mark.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mesh_builtin.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mesh_builtin.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mesh_inertia.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mesh_inertia.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_index_type_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_index_type_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_mesh_primitive_type_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_mesh_primitive_type_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_pixel_format_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_pixel_format_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_vertex_attribute_type_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_vertex_attribute_type_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_vertex_attribute_usage_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mjr_vertex_attribute_usage_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mouse_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/mouse_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/obj.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/obj.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/orientation.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/orientation.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/passthrough.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/passthrough.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/pert_bit_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/pert_bit_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/plugin_capability_bit_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/plugin_capability_bit_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/projection.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/projection.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/ray_data_field.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/ray_data_field.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/rnd_flag_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/rnd_flag_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/same_frame.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/same_frame.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/scaling.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/scaling.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/sdf_type.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/sdf_type.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/section.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/section.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/sensor.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/sensor.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/sleep_policy.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/sleep_policy.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/sleep_state.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/sleep_state.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/solver.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/solver.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/stage.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/stage.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/state.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/state.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/stereo_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/stereo_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/tendon.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/tendon.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/texture.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/texture.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/texture_role.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/texture_role.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/timer.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/timer.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/trn.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/trn.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/vis_flag_.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/vis_flag_.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/warning.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/warning.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/wrap.ex", "p": "is_a", "o": "GeneratedFile", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": "lib/ex_mujoco/types/wrap.ex", "p": "generated_by", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": "lib/ex_mujoco/gen/template.ex:825 (one enum module per file); each file line 1"}
+{"s": ".credo.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": ".formatter.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": ".gitattributes", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": ".github/workflows/ci.yml", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": ".github/workflows/mujoco-main.yml", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": ".github/workflows/release.yml", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": ".gitignore", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "CHANGELOG.md", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "LICENSE", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "Makefile", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "Makefile.win", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "NOTICE", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "README.md", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "VERSION", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/ex_mujoco_nif.cpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/exceptions.hpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/gl.cpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/gl.hpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/handles.hpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/mj_call.hpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/out_buffer.hpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/preload.cpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/renderer.cpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/renderer.hpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "c_src/spec.cpp", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "docs/building.md", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "docs/development.md", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "docs/plan.md", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/application.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/coverage.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/coverage/clang.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/error.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/gen.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/gen/api.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/gen/header.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/gen/scan.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/gen/template.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/loader.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/preload.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/renderer.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/spec.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/tensor.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/ex_mujoco/vfs.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/mix/tasks/ex_mujoco.coverage.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/mix/tasks/ex_mujoco.gen.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "lib/mix/tasks/ex_mujoco.scan.ex", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "mix.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "mix.lock", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "scripts/prepare_mujoco.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "scripts/probe_render_passes.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "scripts/release-boot.sh", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "scripts/release.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "scripts/tag_and_push_version.sh", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/api_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/application_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/coverage_clang_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/coverage_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/doc_headings_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/fields_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/gen_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/package_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/prepare_mujoco_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/renderer_availability_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/renderer_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/spec_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/types_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco/vfs_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/ex_mujoco_test.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/fixtures/pendulum.xml", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "test/test_helper.exs", "p": "is_a", "o": "HandWrittenFile", "at": "2026-12-31", "source": "git ls-files minus the generated set (file line 1 has no `Generated by` header; docs/development.md:10-22)"}
+{"s": "ex_mujoco-0.3.2", "p": "is_a", "o": "PackageVersion", "at": "2026-12-31", "source": "scripts/release.exs:18-24 (VERSION is the source; mix.exs @version is checked against it)"}
+{"s": "VERSION", "p": "states_version", "o": "ex_mujoco-0.3.2", "at": "2026-12-31", "source": "scripts/release.exs:18-24 (VERSION is the source; mix.exs @version is checked against it)"}
+{"s": "mix.exs", "p": "states_version", "o": "ex_mujoco-0.3.2", "at": "2026-12-31", "source": "scripts/release.exs:18-24 (VERSION is the source; mix.exs @version is checked against it)"}
+{"s": "README.md", "p": "states_version", "o": "ex_mujoco-0.3.2", "at": "2026-12-31", "source": "README.md:33"}
+{"s": "MUJOCO_DIR", "p": "is_a", "o": "BuildPath", "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "MUJOCO_DIR", "p": "tried", "o": 1, "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "MUJOCO_DIR", "p": "decided_in", "o": "scripts/prepare_mujoco.exs", "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "EX_MUJOCO_SOURCE_DIR", "p": "is_a", "o": "BuildPath", "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "EX_MUJOCO_SOURCE_DIR", "p": "tried", "o": 2, "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "EX_MUJOCO_SOURCE_DIR", "p": "decided_in", "o": "scripts/prepare_mujoco.exs", "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "EX_MUJOCO_SOURCE_REF", "p": "is_a", "o": "BuildPath", "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "EX_MUJOCO_SOURCE_REF", "p": "tried", "o": 3, "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "EX_MUJOCO_SOURCE_REF", "p": "decided_in", "o": "scripts/prepare_mujoco.exs", "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "pinned-release", "p": "is_a", "o": "BuildPath", "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "pinned-release", "p": "tried", "o": 4, "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "pinned-release", "p": "decided_in", "o": "scripts/prepare_mujoco.exs", "at": "2026-12-31", "source": "docs/building.md:20-70 (the four ways, tried in this order; scripts/prepare_mujoco.exs fills the directory)"}
+{"s": "ci", "p": "is_a", "o": "Workflow", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "trigger", "o": "push to any branch and pull_request (paths-ignore *.md, LICENSE, NOTICE), workflow_dispatch", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "runs", "o": "mix compile --warnings-as-errors", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "runs", "o": "mix format --check-formatted", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "runs", "o": "mix credo --strict", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "runs", "o": "elixir scripts/release.exs check", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "runs", "o": "mix test", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "runs", "o": "scripts/release-boot.sh", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "runs", "o": "mix hex.build, then Mix.install from the unpacked tarball", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "runs", "o": "mix dialyzer", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "checks", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "ci", "p": "publishes", "o": "nothing: it proves a commit", "at": "2026-12-31", "source": ".github/workflows/ci.yml:1-22, 60-274 (comment header lists the gates; jobs lint, test, package, gen, types)"}
+{"s": "release", "p": "is_a", "o": "Workflow", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "trigger", "o": "push of a v*.*.* tag", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "runs", "o": "elixir scripts/release.exs check; VERSION must equal the tag", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "runs", "o": "mix compile", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "runs", "o": "mix ex_mujoco.gen --check", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "runs", "o": "mix hex.build", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "runs", "o": "mix hex.publish --yes (HEX_API_KEY secret)", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "runs", "o": "gh release create <tag> --generate-notes ex_mujoco-*.tar", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "checks", "o": "ex_mujoco.gen", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "publishes", "o": "Hex (mix hex.publish) and the source on a GitHub release", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "refuses", "o": "MUJOCO_DIR", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "refuses", "o": "EX_MUJOCO_SOURCE_DIR", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "release", "p": "refuses", "o": "EX_MUJOCO_SOURCE_REF", "at": "2026-12-31", "source": ".github/workflows/release.yml:1-105"}
+{"s": "mujoco-main", "p": "is_a", "o": "Workflow", "at": "2026-12-31", "source": ".github/workflows/mujoco-main.yml:1-17, 48-100"}
+{"s": "mujoco-main", "p": "trigger", "o": "weekly cron (Mon 05:17 UTC) and workflow_dispatch", "at": "2026-12-31", "source": ".github/workflows/mujoco-main.yml:1-17, 48-100"}
+{"s": "mujoco-main", "p": "runs", "o": "EX_MUJOCO_SOURCE_REF=main elixir scripts/prepare_mujoco.exs --ensure", "at": "2026-12-31", "source": ".github/workflows/mujoco-main.yml:1-17, 48-100"}
+{"s": "mujoco-main", "p": "runs", "o": "mix ex_mujoco.gen (regenerate from main's headers)", "at": "2026-12-31", "source": ".github/workflows/mujoco-main.yml:1-17, 48-100"}
+{"s": "mujoco-main", "p": "description", "o": "Information, not a gate: the answers go to the run summary and warnings; it fails only when the question could not be asked", "at": "2026-12-31", "source": ".github/workflows/mujoco-main.yml:1-17, 48-100"}
+{"s": "mujoco-main", "p": "publishes", "o": "nothing", "at": "2026-12-31", "source": ".github/workflows/mujoco-main.yml:1-17, 48-100"}
+{"s": "mj_step", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_step", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_step", "p": "bound_as", "o": "ExMujoco.step/1", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_step", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_forward", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_forward", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_forward", "p": "bound_as", "o": "ExMujoco.forward/1", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_forward", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_resetData", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_resetData", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_resetData", "p": "bound_as", "o": "ExMujoco.reset/1", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_resetData", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_makeData", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_makeData", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_makeData", "p": "bound_as", "o": "ExMujoco.data/1", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_makeData", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_loadXML", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_loadXML", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_loadXML", "p": "bound_as", "o": "ExMujoco.load_xml/1", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_loadXML", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_parseXMLString", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_parseXMLString", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_parseXMLString", "p": "bound_as", "o": "ExMujoco.load_string/1 and ExMujoco.Spec.parse_string/1", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_parseXMLString", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_stateSize", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_stateSize", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_stateSize", "p": "bound_as", "o": "ExMujoco.state_size/2", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_stateSize", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_getState", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_getState", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_getState", "p": "bound_as", "o": "ExMujoco.state/2", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_getState", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_setState", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_setState", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_setState", "p": "bound_as", "o": "ExMujoco.put_state/3", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_setState", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_contactForce", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_contactForce", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_contactForce", "p": "bound_as", "o": "ExMujoco.contact_force/2", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_contactForce", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_version", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_version", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_version", "p": "bound_as", "o": "ExMujoco.version/0", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_version", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mjr_makeContext", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mjr_makeContext", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mjr_makeContext", "p": "bound_as", "o": "ExMujoco.Renderer.new/3", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mjr_makeContext", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mjr_render", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mjr_render", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mjr_render", "p": "bound_as", "o": "ExMujoco.Renderer.read/4", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mjr_render", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_makeSpec", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_makeSpec", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_makeSpec", "p": "bound_as", "o": "ExMujoco.Spec.new/0", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_makeSpec", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_parseXML", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_parseXML", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_parseXML", "p": "bound_as", "o": "ExMujoco.Spec.parse_xml/1", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_parseXML", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_compile", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_compile", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_compile", "p": "bound_as", "o": "ExMujoco.Spec.compile/1", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_compile", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_recompile", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_recompile", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_recompile", "p": "bound_as", "o": "ExMujoco.Spec.recompile/3", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_recompile", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_defaultVFS", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_defaultVFS", "p": "binding", "o": "bound by hand", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_defaultVFS", "p": "bound_as", "o": "ExMujoco.Vfs.new/0", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_defaultVFS", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:2-36 (hand_written); docs/coverage.md:20-63 (Bound by hand)"}
+{"s": "mj_deleteModel", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteModel", "p": "binding", "o": "held back by an override", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteModel", "p": "why", "o": "the model is owned by its resource: freeing it here leaves the handle pointing at freed memory", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteModel", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteData", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteData", "p": "binding", "o": "held back by an override", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteData", "p": "why", "o": "the data block is owned by its resource: freeing it here leaves the handle pointing at freed memory", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteData", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteSpec", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteSpec", "p": "binding", "o": "held back by an override", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteSpec", "p": "why", "o": "the spec is owned by its resource: freeing it here leaves the handle pointing at freed memory", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteSpec", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteVFS", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteVFS", "p": "binding", "o": "held back by an override", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteVFS", "p": "why", "o": "the VFS is owned by its resource: freeing it here leaves the handle pointing at freed memory", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_deleteVFS", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mjs_defaultSpec", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mjs_defaultSpec", "p": "binding", "o": "held back by an override", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mjs_defaultSpec", "p": "why", "o": "it memsets the whole mjSpec, dropping every element list a spec owns; a spec here starts from mj_makeSpec, so there is nothing to default", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mjs_defaultSpec", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_markStack", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_markStack", "p": "binding", "o": "held back by an override", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_markStack", "p": "why", "o": "it pushes a frame on the mjData stack that only MuJoCo's own calls allocate from", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_markStack", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_freeStack", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_freeStack", "p": "binding", "o": "held back by an override", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_freeStack", "p": "why", "o": "it pops a frame of the mjData stack that only MuJoCo's own calls allocate from", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_freeStack", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mju_clearHandlers", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mju_clearHandlers", "p": "binding", "o": "held back by an override", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mju_clearHandlers", "p": "why", "o": "it restores MuJoCo's default log handler, replacing the one the NIF installs to catch errors - a MuJoCo error would abort the VM again", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mju_clearHandlers", "p": "override_in", "o": "c_src/overrides.json", "at": "2026-12-31", "source": "c_src/overrides.json:37-46 (except); docs/coverage.md:82-90 (Held back on purpose)"}
+{"s": "mj_name2id", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mj_name2id", "p": "binding", "o": "bound 1:1 by the generator", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mj_name2id", "p": "bound_as", "o": "ExMujoco.Api.mj_name2id/3", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mju_eye", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mju_eye", "p": "binding", "o": "bound 1:1 by the generator", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mju_eye", "p": "bound_as", "o": "ExMujoco.Api.mju_eye/1", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mj_kinematics", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mj_kinematics", "p": "binding", "o": "bound 1:1 by the generator", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mj_kinematics", "p": "bound_as", "o": "ExMujoco.Api.mj_kinematics/2", "at": "2026-12-31", "source": "lib/ex_mujoco/api.ex:499,885,1793 (generated); docs/coverage.md:13"}
+{"s": "mj_mountVFS", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
+{"s": "mj_mountVFS", "p": "binding", "o": "not bound: a signature a NIF cannot carry", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
+{"s": "mj_mountVFS", "p": "why", "o": "takes an opaque pointer to a resource provider (const struct mjpResourceProvider *), which a NIF cannot carry", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
+{"s": "mju_setLogHandler", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
+{"s": "mju_setLogHandler", "p": "binding", "o": "not bound: a signature a NIF cannot carry", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
+{"s": "mju_setLogHandler", "p": "why", "o": "takes a callback (void (*)(const struct mjLogMessage_ *)), which a NIF cannot carry", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
