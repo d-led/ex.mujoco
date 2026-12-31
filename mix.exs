@@ -129,7 +129,14 @@ defmodule ExMujoco.MixProject do
       # modules are one group, and the generator's modules are not loose among
       # the API a caller came for.
       groups_for_modules: [
-        Physics: [ExMujoco, ExMujoco.Model, ExMujoco.Data, ExMujoco.Tensor, ExMujoco.Spec],
+        Physics: [
+          ExMujoco,
+          ExMujoco.Model,
+          ExMujoco.Data,
+          ExMujoco.Tensor,
+          ExMujoco.Spec,
+          ExMujoco.Vfs
+        ],
         Pictures: [ExMujoco.Renderer],
         "The C API": [ExMujoco.Api],
         Types: ~r/^ExMujoco\.Types(\.|$)/,

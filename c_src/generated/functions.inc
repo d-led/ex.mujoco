@@ -3,6 +3,36 @@
 // One NIF per bound function, and every body is one call. `exmujoco::call`
 // turns MuJoCo's fatal error — which would otherwise abort the VM — into an
 // Elixir exception.
+// Unmount a previously mounted ResourceProvider; return 0: success, -1: not found in VFS.
+int64_t mj_unmountVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs, std::string filename) {
+  return exmujoco::call([&] { return ::mj_unmountVFS(vfs->vfs, filename.c_str()); });
+}
+FINE_NIF(mj_unmountVFS, 0);
+
+// Add file to VFS; return 0: success, 2: repeated name, -1: failed to load.
+int64_t mj_addFileVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs, std::string directory, std::string filename) {
+  return exmujoco::call([&] { return ::mj_addFileVFS(vfs->vfs, directory.c_str(), filename.c_str()); });
+}
+FINE_NIF(mj_addFileVFS, 0);
+
+// Delete file from VFS; return 0: success, -1: not found in VFS.
+int64_t mj_deleteFileVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs, std::string filename) {
+  return exmujoco::call([&] { return ::mj_deleteFileVFS(vfs->vfs, filename.c_str()); });
+}
+FINE_NIF(mj_deleteFileVFS, 0);
+
+// Check if buffer exists in VFS; return 1: exists, 0: not found.
+int64_t mj_containsBufferVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs, std::string name) {
+  return exmujoco::call([&] { return ::mj_containsBufferVFS(vfs->vfs, name.c_str()); });
+}
+FINE_NIF(mj_containsBufferVFS, 0);
+
+// Check if file exists in VFS; return 1: exists, 0: not found.
+int64_t mj_containsFileVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs, std::string directory, std::string filename) {
+  return exmujoco::call([&] { return ::mj_containsFileVFS(vfs->vfs, directory.c_str(), filename.c_str()); });
+}
+FINE_NIF(mj_containsFileVFS, 0);
+
 // Copy real-valued arrays from model to spec; return 1 on success.
 int64_t mj_copyBack(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::ResourcePtr<exmujoco::Model> m) {
   return exmujoco::call([&] { return ::mj_copyBack(s->spec, m->model); });

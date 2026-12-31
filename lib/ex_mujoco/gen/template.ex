@@ -14,6 +14,8 @@ defmodule ExMujoco.Gen.Template do
 
   @reserved ~w(do end fn in not and or when after else catch rescue true false nil)
 
+  alias ExMujoco.Gen.Api
+
   # What one element of a buffer parameter is, in bytes. A buffer a NIF can take
   # states its length in the declaration (`const mjtNum vec[3]`), and the wrapper
   # checks the binary against extent × size before the NIF reads it.
@@ -558,14 +560,8 @@ defmodule ExMujoco.Gen.Template do
   defp cpp_parameter_type(%{kind: :string}), do: "std::string"
   defp cpp_parameter_type(%{kind: :buffer}), do: "ErlNifBinary"
 
-  defp cpp_parameter_type(%{kind: :resource, type: %{name: "mjModel"}}),
-    do: "fine::ResourcePtr<exmujoco::Model>"
-
-  defp cpp_parameter_type(%{kind: :resource, type: %{name: "mjData"}}),
-    do: "fine::ResourcePtr<exmujoco::Data>"
-
-  defp cpp_parameter_type(%{kind: :resource, type: %{name: "mjSpec"}}),
-    do: "fine::ResourcePtr<exmujoco::Spec>"
+  defp cpp_parameter_type(%{kind: :resource, type: %{name: name}}),
+    do: "fine::ResourcePtr<exmujoco::#{Api.resource(name).resource}>"
 
   defp cpp_name(parameter), do: parameter.name |> safe_name()
 
@@ -576,26 +572,8 @@ defmodule ExMujoco.Gen.Template do
   defp cpp_argument(%{kind: :string, name: name}, _function, _manifest),
     do: "#{safe_name(name)}.c_str()"
 
-  defp cpp_argument(
-         %{kind: :resource, type: %{name: "mjModel"}, name: name},
-         _function,
-         _manifest
-       ),
-       do: "#{safe_name(name)}->model"
-
-  defp cpp_argument(
-         %{kind: :resource, type: %{name: "mjData"}, name: name},
-         _function,
-         _manifest
-       ),
-       do: "#{safe_name(name)}->data"
-
-  defp cpp_argument(
-         %{kind: :resource, type: %{name: "mjSpec"}, name: name},
-         _function,
-         _manifest
-       ),
-       do: "#{safe_name(name)}->spec"
+  defp cpp_argument(%{kind: :resource, type: %{name: type}, name: name}, _function, _manifest),
+    do: "#{safe_name(name)}->#{Api.resource(type).member}"
 
   defp cpp_argument(%{kind: :buffer, type: %{const: true, name: type}, name: name}, _, _),
     do: "reinterpret_cast<const #{type} *>(#{safe_name(name)}.data)"

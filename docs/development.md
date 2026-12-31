@@ -44,9 +44,10 @@ from it every time the file is read rather than taken from the line: what a poin
 rule's decision, so changing the rule reaches the metadata at the next generation. The rule
 over the metadata is what binds: a function is bound 1:1 when a NIF can carry its signature,
 which is to say it is not variadic, returns nothing or a number or a string, and every parameter
-is a number, a string, a resource handle (`mjModel`, `mjData`, `mjSpec` — the three structs this
-package owns a resource for), or a `const` buffer whose declaration states its extent (so the
-wrapper can check the binary's length before the NIF reads it). Writing the
+is a number, a string, a resource handle (`mjModel`, `mjData`, `mjSpec` and `mjVFS` — the structs
+in `ExMujoco.Gen.Api`'s resource table, each a reference the runtime owns), or a `const` buffer
+whose declaration states its extent (so the wrapper can check the binary's length before the NIF
+reads it). Writing the
 metadata out and reading it back is on purpose: what is bound is a function of the JSON, and a
 hand edit to it changes the bindings.
 

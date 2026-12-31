@@ -1658,6 +1658,16 @@ defmodule ExMujoco.Native do
 
   def data_ifrc_constraint(_data), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_unmountVFS(_vfs, _filename), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_addFileVFS(_vfs, _directory, _filename), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_deleteFileVFS(_vfs, _filename), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_containsBufferVFS(_vfs, _name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_containsFileVFS(_vfs, _directory, _filename), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_copyBack(_s, _m), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_saveLastXML(_filename, _m, _error_sz), do: :erlang.nif_error(:nif_not_loaded)
@@ -2221,4 +2231,6 @@ defmodule ExMujoco.Native do
     do: :erlang.nif_error(:nif_not_loaded)
 
   def spec_delete(_argument1, _argument2, _argument3), do: :erlang.nif_error(:nif_not_loaded)
+
+  def vfs_new(), do: :erlang.nif_error(:nif_not_loaded)
 end

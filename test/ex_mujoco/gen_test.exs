@@ -67,6 +67,25 @@ defmodule ExMujoco.GenTest do
       refute Template.expressible?(function)
       assert Template.unexpressible_reason(function) =~ "mjrRect"
     end
+
+    test "a struct held as a reference is a resource, not a pointer to make up" do
+      # `mj_containsBufferVFS` takes an `mjVFS*`: a reference the runtime owns
+      # (`ExMujoco.Vfs`), which the binding reaches the pointer inside of.
+      function = Enum.find(all_functions(), &(&1.name == "mj_containsBufferVFS"))
+
+      assert Enum.map(function.parameters, & &1.kind) == [:resource, :string]
+      assert Template.expressible?(function)
+    end
+
+    test "a struct no resource holds stays a pointer a NIF cannot make up" do
+      function = Enum.find(all_functions(), &(&1.name == "mjv_defaultCamera"))
+
+      assert Api.resource("mjvCamera") == nil
+      assert Enum.map(function.parameters, & &1.kind) == [:opaque]
+
+      refute Template.expressible?(function)
+      assert Template.unexpressible_reason(function) =~ "mjvCamera"
+    end
   end
 
   describe "the metadata the scan writes" do

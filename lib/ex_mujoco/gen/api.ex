@@ -36,6 +36,26 @@ defmodule ExMujoco.Gen.Api do
 
   @floats ~w(double float)
 
+  # The structs this package hands across the boundary as a NIF resource — a term
+  # the runtime owns, freed when its last reference goes. `resource` is the C++
+  # type that owns or borrows the memory, `member` the field the pointer lives
+  # in: a binding reads `m->model`, `vfs->vfs`.
+  @resources %{
+    "mjModel" => %{resource: "Model", member: "model"},
+    "mjData" => %{resource: "Data", member: "data"},
+    "mjSpec" => %{resource: "Spec", member: "spec"},
+    "mjVFS" => %{resource: "Vfs", member: "vfs"}
+  }
+
+  @doc """
+  The C++ resource a struct crosses as, or nil when it does not cross at all.
+
+  A struct named here is passed to a binding as a `fine::ResourcePtr` and never
+  as a pointer: the pointer is inside the resource, and only the resource's own
+  destructor frees what it holds.
+  """
+  def resource(name), do: Map.get(@resources, name)
+
   # What a whole number is once clang has resolved the typedefs: `mjtNum` is a
   # `double`, `mjtSize` an `unsigned long`, `mjtBool` a `_Bool`.
   @integers [
@@ -224,7 +244,7 @@ defmodule ExMujoco.Gen.Api do
 
   defp pointer_kind(type, canonical) do
     cond do
-      type.name in ["mjModel", "mjData", "mjSpec"] -> :resource
+      Map.has_key?(@resources, type.name) -> :resource
       type.const and type.name == "char" and type.pointers == 1 -> :string
       type.pointers == 1 and element?(base_of(canonical)) -> :buffer
       true -> :opaque

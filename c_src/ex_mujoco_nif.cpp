@@ -41,6 +41,7 @@ namespace exmujoco {
 FINE_RESOURCE(exmujoco::Model);
 FINE_RESOURCE(exmujoco::Data);
 FINE_RESOURCE(exmujoco::Renderer);
+FINE_RESOURCE(exmujoco::Vfs);
 
 namespace exmujoco {
 
@@ -143,6 +144,16 @@ fine::ResourcePtr<Model> load_xml_string(ErlNifEnv *, std::string xml) {
   return fine::make_resource<Model>(exmujoco::model_from_string(xml));
 }
 FINE_NIF(load_xml_string, 0);
+
+// ---------------------------------------------------------------------- vfs
+
+// An empty `mjVFS`. `mj_defaultVFS` is the resource's constructor — it fills a
+// struct the caller owns — so creating one is this call and re-initialising a
+// live one is not offered: that would drop the files it carries.
+fine::ResourcePtr<exmujoco::Vfs> vfs_new(ErlNifEnv *) {
+  return fine::make_resource<exmujoco::Vfs>();
+}
+FINE_NIF(vfs_new, 0);
 
 // ---------------------------------------------------------------------- data
 

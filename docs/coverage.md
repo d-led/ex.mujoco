@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 232 |
-| bound by hand | 17 |
-| not bound | 290 |
-| not bound, a signature a NIF can carry — held back by an override | 7 |
-| not bound, a signature a NIF cannot — a decision per function | 283 |
+| bound 1:1 by the generator | 237 |
+| bound by hand | 18 |
+| not bound | 284 |
+| not bound, a signature a NIF can carry — held back by an override | 8 |
+| not bound, a signature a NIF cannot — a decision per function | 276 |
 
 
 ### Bound by hand
@@ -59,6 +59,7 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `spec_option_get/2` — reads an mjOption field
 * `spec_add/4` — one dispatch over the mjs_add* calls: the kind picks the call, and the name it is given is how it is addressed afterwards
 * `spec_delete/3` — mjs_delete by kind and name
+* `vfs_new/0` — the VFS is initialised by mj_defaultVFS and freed by mj_deleteVFS: the two are the resource's constructor and destructor
 
 
 ### Not bound
@@ -83,6 +84,7 @@ why.
 * `mj_deleteData` — the data block is owned by its resource: freeing it here leaves the handle pointing at freed memory
 * `mj_deleteModel` — the model is owned by its resource: freeing it here leaves the handle pointing at freed memory
 * `mj_deleteSpec` — the spec is owned by its resource: freeing it here leaves the handle pointing at freed memory
+* `mj_deleteVFS` — the VFS is owned by its resource: freeing it here leaves the handle pointing at freed memory
 * `mj_freeStack` — it pops a frame of the mjData stack that only MuJoCo's own calls allocate from
 * `mj_markStack` — it pushes a frame on the mjData stack that only MuJoCo's own calls allocate from
 * `mjs_defaultSpec` — it memsets the whole `mjSpec`, dropping every element list a spec owns; a spec here starts from `mj_makeSpec`, so there is nothing to default
@@ -107,7 +109,6 @@ why.
 | Error and memory | 10 |
 | Spec utilities | 9 |
 | Tree elements | 9 |
-| Virtual file system | 9 |
 | UI framework | 8 |
 | Resources | 7 |
 | Assets | 6 |
@@ -118,6 +119,7 @@ why.
 | Printing | 3 |
 | Signed Distance Functions | 3 |
 | Sparse math | 2 |
+| Virtual file system | 2 |
 | Attachment | 1 |
 | Decompositions / Solvers | 1 |
 | Miscellaneous | 1 |

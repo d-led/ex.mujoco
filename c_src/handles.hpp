@@ -78,4 +78,25 @@ struct Data {
   }
 };
 
+// An mjVFS, owned: MuJoCo's virtual file system — the files an MJCF can name
+// without them being on disk. `mj_defaultVFS` initialises the struct and
+// `mj_deleteVFS` frees what was added to it, so those two are this resource's
+// constructor and destructor, and neither is offered as a call of its own: a
+// second `mj_defaultVFS` over a live one would drop the files it carries.
+struct Vfs {
+  mjVFS *vfs;
+
+  Vfs() : vfs(new mjVFS()) { mj_defaultVFS(vfs); }
+
+  Vfs(const Vfs &) = delete;
+  Vfs &operator=(const Vfs &) = delete;
+
+  ~Vfs() {
+    if (vfs != nullptr) {
+      mj_deleteVFS(vfs);
+      delete vfs;
+    }
+  }
+};
+
 }  // namespace exmujoco

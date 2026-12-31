@@ -22,6 +22,52 @@ defmodule ExMujoco.Api do
   alias ExMujoco.Native
 
   @doc """
+  `mj_unmountVFS` — Unmount a previously mounted ResourceProvider; return 0: success, -1: not found in VFS.
+
+  `int mj_unmountVFS(mjVFS* vfs, char* filename)` in C.
+  """
+  @doc group: "Virtual file system"
+
+  def mj_unmountVFS(vfs, filename), do: Native.mj_unmountVFS(vfs, filename)
+
+  @doc """
+  `mj_addFileVFS` — Add file to VFS; return 0: success, 2: repeated name, -1: failed to load.
+
+  `int mj_addFileVFS(mjVFS* vfs, char* directory, char* filename)` in C.
+  """
+  @doc group: "Virtual file system"
+
+  def mj_addFileVFS(vfs, directory, filename), do: Native.mj_addFileVFS(vfs, directory, filename)
+
+  @doc """
+  `mj_deleteFileVFS` — Delete file from VFS; return 0: success, -1: not found in VFS.
+
+  `int mj_deleteFileVFS(mjVFS* vfs, char* filename)` in C.
+  """
+  @doc group: "Virtual file system"
+
+  def mj_deleteFileVFS(vfs, filename), do: Native.mj_deleteFileVFS(vfs, filename)
+
+  @doc """
+  `mj_containsBufferVFS` — Check if buffer exists in VFS; return 1: exists, 0: not found.
+
+  `int mj_containsBufferVFS(mjVFS* vfs, char* name)` in C.
+  """
+  @doc group: "Virtual file system"
+
+  def mj_containsBufferVFS(vfs, name), do: Native.mj_containsBufferVFS(vfs, name)
+
+  @doc """
+  `mj_containsFileVFS` — Check if file exists in VFS; return 1: exists, 0: not found.
+
+  `int mj_containsFileVFS(mjVFS* vfs, char* directory, char* filename)` in C.
+  """
+  @doc group: "Virtual file system"
+
+  def mj_containsFileVFS(vfs, directory, filename),
+    do: Native.mj_containsFileVFS(vfs, directory, filename)
+
+  @doc """
   `mj_copyBack` — Copy real-valued arrays from model to spec; return 1 on success.
 
   `int mj_copyBack(mjSpec* s, mjModel* m)` in C.

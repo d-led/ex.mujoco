@@ -1,0 +1,75 @@
+defmodule ExMujoco.VfsTest do
+  use ExUnit.Case, async: true
+
+  alias ExMujoco.Api
+
+  setup do
+    dir = Path.join(System.tmp_dir!(), "ex_mujoco_vfs_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    File.write!(Path.join(dir, "mesh.stl"), "solid\n")
+    on_exit(fn -> File.rm_rf!(dir) end)
+    %{dir: dir}
+  end
+
+  describe "a VFS is a resource of its own" do
+    test "a file added from a directory is found, and gone once deleted", %{dir: dir} do
+      vfs = ExMujoco.Vfs.new()
+
+      assert Api.mj_containsFileVFS(vfs, dir, "mesh.stl") == 0
+      assert Api.mj_addFileVFS(vfs, dir, "mesh.stl") == 0
+
+      # It is held under the file's own name, whichever directory it came from.
+      assert Api.mj_containsFileVFS(vfs, dir, "mesh.stl") == 1
+      assert Api.mj_containsBufferVFS(vfs, "mesh.stl") == 1
+
+      assert Api.mj_deleteFileVFS(vfs, "mesh.stl") == 0
+      assert Api.mj_containsFileVFS(vfs, dir, "mesh.stl") == 0
+      assert Api.mj_containsBufferVFS(vfs, "mesh.stl") == 0
+    end
+
+    test "a name nobody added is not found" do
+      assert Api.mj_containsBufferVFS(ExMujoco.Vfs.new(), "nothing.bin") == 0
+    end
+
+    test "the reference lives as long as a process holds it, not the one that made it", %{
+      dir: dir
+    } do
+      parent = self()
+
+      {pid, ref} =
+        spawn_monitor(fn ->
+          send(parent, {:vfs, ExMujoco.Vfs.new()})
+
+          receive do
+            :stop -> :ok
+          end
+        end)
+
+      assert_receive {:vfs, vfs}
+      send(pid, :stop)
+      assert_receive {:DOWN, ^ref, :process, ^pid, :normal}
+      :erlang.garbage_collect()
+
+      # The process that initialised the `mjVFS` is gone; the reference is not.
+      assert Api.mj_addFileVFS(vfs, dir, "mesh.stl") == 0
+      assert Api.mj_containsBufferVFS(vfs, "mesh.stl") == 1
+    end
+
+    test "many of them are collected with their files, without a word", %{dir: dir} do
+      for _ <- 1..200 do
+        vfs = ExMujoco.Vfs.new()
+        0 = Api.mj_addFileVFS(vfs, dir, "mesh.stl")
+        assert Api.mj_containsBufferVFS(vfs, "mesh.stl") == 1
+      end
+
+      :erlang.garbage_collect()
+    end
+
+    test "the two calls that would wipe or free a VFS are held back" do
+      # `mj_defaultVFS` would drop the files the reference carries; `mj_deleteVFS`
+      # would free the memory the reference still releases.
+      refute function_exported?(Api, :mj_defaultVFS, 1)
+      refute function_exported?(Api, :mj_deleteVFS, 1)
+    end
+  end
+end
