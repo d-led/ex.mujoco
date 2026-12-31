@@ -226,6 +226,63 @@ defmodule ExMujoco.RendererTest do
     end
   end
 
+  describe "the scene, the options and the context a renderer owns" do
+    # Three structs of MuJoCo's that the `mjv_*`/`mjr_*` calls take and the
+    # renderer owns: `Renderer.scene/1`, `option/1` and `context/1` hand out the
+    # reference a caller can pass where one is wanted.
+
+    test "the scene handle is the renderer's own: the frame it drew is in it", %{
+      renderer: renderer,
+      data: data
+    } do
+      Renderer.read(renderer, data, "cam", [:rgb])
+
+      assert Api.mjv_frustumHeight(Renderer.scene(renderer)) > 0.0
+    end
+
+    test "the handle keeps the renderer alive after the caller drops it", %{
+      model: model,
+      data: data
+    } do
+      scene =
+        Renderer.new(model, 64, 64)
+        |> tap(&Renderer.read(&1, data, "cam", [:rgb]))
+        |> Renderer.scene()
+
+      :erlang.garbage_collect()
+
+      assert Api.mjv_frustumHeight(scene) > 0.0
+    end
+
+    test "a camera the caller owns is what a scene is framed through", %{
+      model: model,
+      data: data,
+      renderer: renderer
+    } do
+      camera = ExMujoco.Camera.new()
+      scene = Renderer.scene(renderer)
+
+      :ok = Api.mjv_updateCamera(model, data, camera, scene)
+      {looking_at, _forward, _up} = Api.mjv_cameraInModel(scene)
+
+      # A tenth of the window width is eighteen degrees of azimuth.
+      :ok = Api.mjv_moveCamera(model, Types.Mouse.rotate_h(), 0.1, 0.0, camera)
+      :ok = Api.mjv_updateCamera(model, data, camera, scene)
+      {moved, _forward, _up} = Api.mjv_cameraInModel(scene)
+
+      refute moved == looking_at
+    end
+
+    test "the options and the context are handles the mjr_/mjv_ calls take", %{
+      renderer: renderer
+    } do
+      assert Api.mjv_defaultOption(Renderer.option(renderer)) == :ok
+
+      assert Api.mjr_setBuffer(Types.Framebuffer.offscreen(), Renderer.context(renderer)) ==
+               :ok
+    end
+  end
+
   describe "the flags a pass draws with" do
     test "a colour pass is the same picture however many passes came before it", %{
       renderer: renderer,

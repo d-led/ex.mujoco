@@ -39,13 +39,20 @@ defmodule ExMujoco.Gen.Api do
   # The structs this package hands across the boundary as a NIF resource — a term
   # the runtime owns, freed when its last reference goes. `resource` is the C++
   # type that owns or borrows the memory, `member` the field the pointer lives
-  # in: a binding reads `m->model`, `vfs->vfs`.
+  # in: a binding reads `m->model`, `vfs->vfs`. `gl` marks a struct whose calls
+  # draw through an OpenGL context, which this package makes current only inside
+  # a call: the binding holds one for the length of the call.
   @resources %{
     "mjModel" => %{resource: "Model", member: "model"},
     "mjData" => %{resource: "Data", member: "data"},
     "mjSpec" => %{resource: "Spec", member: "spec"},
     "mjVFS" => %{resource: "Vfs", member: "vfs"},
-    "mjCache" => %{resource: "Cache", member: "cache"}
+    "mjCache" => %{resource: "Cache", member: "cache"},
+    "mjvScene" => %{resource: "Scene", member: "scene"},
+    "mjvOption" => %{resource: "Option", member: "option"},
+    "mjrContext" => %{resource: "Context", member: "context", gl: true},
+    "mjvCamera" => %{resource: "Camera", member: "camera"},
+    "mjvPerturb" => %{resource: "Perturb", member: "perturb"}
   }
 
   @doc """

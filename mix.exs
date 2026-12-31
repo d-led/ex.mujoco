@@ -137,7 +137,7 @@ defmodule ExMujoco.MixProject do
           ExMujoco.Spec,
           ExMujoco.Vfs
         ],
-        Pictures: [ExMujoco.Renderer],
+        Pictures: [ExMujoco.Renderer, ExMujoco.Camera, ExMujoco.Perturb],
         "The C API": [ExMujoco.Api],
         Types: ~r/^ExMujoco\.Types(\.|$)/,
         Errors: [ExMujoco.Error, ExMujoco.Loader],

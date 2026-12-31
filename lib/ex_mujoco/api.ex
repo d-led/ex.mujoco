@@ -399,6 +399,25 @@ defmodule ExMujoco.Api do
     do: Native.mj_printSchema(filename, buffer_sz, flg_html, flg_pad)
 
   @doc """
+  `mj_printScene` — Print scene to text file.
+
+  `void mj_printScene(mjvScene* s, char* filename)` in C.
+  """
+  @doc group: "Printing"
+
+  def mj_printScene(s, filename), do: Native.mj_printScene(s, filename)
+
+  @doc """
+  `mj_printFormattedScene` — Print scene to text file, specifying format. float_format must be a valid printf-style format string for a single float value.
+
+  `void mj_printFormattedScene(mjvScene* s, char* filename, char* float_format)` in C.
+  """
+  @doc group: "Printing"
+
+  def mj_printFormattedScene(s, filename, float_format),
+    do: Native.mj_printFormattedScene(s, filename, float_format)
+
+  @doc """
   `mj_fwdKinematics` — Run all kinematics-like computations (kinematics, comPos, camlight, flex, tendon).
 
   `void mj_fwdKinematics(mjModel* m, mjData* d)` in C.
@@ -1301,6 +1320,86 @@ defmodule ExMujoco.Api do
   end
 
   @doc """
+  `mjv_defaultCamera` — Set default camera.
+
+  `void mjv_defaultCamera(mjvCamera* cam)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_defaultCamera(cam), do: Native.mjv_defaultCamera(cam)
+
+  @doc """
+  `mjv_defaultFreeCamera` — Set default free camera.
+
+  `void mjv_defaultFreeCamera(mjModel* m, mjvCamera* cam)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_defaultFreeCamera(m, cam), do: Native.mjv_defaultFreeCamera(m, cam)
+
+  @doc """
+  `mjv_defaultPerturb` — Set default perturbation.
+
+  `void mjv_defaultPerturb(mjvPerturb* pert)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_defaultPerturb(pert), do: Native.mjv_defaultPerturb(pert)
+
+  @doc """
+  `mjv_room2model` — Transform pose from room to model space.
+
+  `void mjv_room2model(mjtNum modelpos, mjtNum modelquat, mjtNum roompos, mjtNum roomquat, mjvScene* scn)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_room2model(roompos, roomquat, scn) do
+    expect_buffer!(roompos, "roompos: mjtNum[3]", 24)
+    expect_buffer!(roomquat, "roomquat: mjtNum[4]", 32)
+    Native.mjv_room2model(roompos, roomquat, scn)
+  end
+
+  @doc """
+  `mjv_model2room` — Transform pose from model to room space.
+
+  `void mjv_model2room(mjtNum roompos, mjtNum roomquat, mjtNum modelpos, mjtNum modelquat, mjvScene* scn)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_model2room(modelpos, modelquat, scn) do
+    expect_buffer!(modelpos, "modelpos: mjtNum[3]", 24)
+    expect_buffer!(modelquat, "modelquat: mjtNum[4]", 32)
+    Native.mjv_model2room(modelpos, modelquat, scn)
+  end
+
+  @doc """
+  `mjv_cameraInModel` — Get camera info in model space; average left and right OpenGL cameras.
+
+  `void mjv_cameraInModel(mjtNum headpos, mjtNum forward, mjtNum up, mjvScene* scn)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_cameraInModel(scn), do: Native.mjv_cameraInModel(scn)
+
+  @doc """
+  `mjv_cameraInRoom` — Get camera info in room space; average left and right OpenGL cameras.
+
+  `void mjv_cameraInRoom(mjtNum headpos, mjtNum forward, mjtNum up, mjvScene* scn)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_cameraInRoom(scn), do: Native.mjv_cameraInRoom(scn)
+
+  @doc """
+  `mjv_frustumHeight` — Get frustum height at unit distance from camera; average left and right OpenGL cameras.
+
+  `mjtNum mjv_frustumHeight(mjvScene* scn)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_frustumHeight(scn), do: Native.mjv_frustumHeight(scn)
+
+  @doc """
   `mjv_alignToCamera` — Rotate 3D vec in horizontal plane by angle between (0,1) and (forward_x,forward_y).
 
   `void mjv_alignToCamera(mjtNum res, mjtNum vec, mjtNum forward)` in C.
@@ -1314,6 +1413,95 @@ defmodule ExMujoco.Api do
   end
 
   @doc """
+  `mjv_moveCamera` — Move camera with mouse; action is mjtMouse.
+
+  `void mjv_moveCamera(mjModel* m, int action, mjtNum reldx, mjtNum reldy, mjvCamera* cam)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_moveCamera(m, action, reldx, reldy, cam),
+    do: Native.mjv_moveCamera(m, action, reldx, reldy, cam)
+
+  @doc """
+  `mjv_movePerturb` — Move perturb object with mouse; action is mjtMouse.
+
+  `void mjv_movePerturb(mjModel* m, mjData* d, int action, mjtNum reldx, mjtNum reldy, mjvScene* scn, mjvPerturb* pert)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_movePerturb(m, d, action, reldx, reldy, scn, pert),
+    do: Native.mjv_movePerturb(m, d, action, reldx, reldy, scn, pert)
+
+  @doc """
+  `mjv_moveModel` — Move model with mouse; action is mjtMouse.
+
+  `void mjv_moveModel(mjModel* m, int action, mjtNum reldx, mjtNum reldy, mjtNum roomup, mjvScene* scn)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_moveModel(m, action, reldx, reldy, roomup, scn) do
+    expect_buffer!(roomup, "roomup: mjtNum[3]", 24)
+    Native.mjv_moveModel(m, action, reldx, reldy, roomup, scn)
+  end
+
+  @doc """
+  `mjv_initPerturb` — Copy perturb pos,quat from selected body; set scale for perturbation.
+
+  `void mjv_initPerturb(mjModel* m, mjData* d, mjvScene* scn, mjvPerturb* pert)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_initPerturb(m, d, scn, pert), do: Native.mjv_initPerturb(m, d, scn, pert)
+
+  @doc """
+  `mjv_applyPerturbPose` — Set perturb pos,quat in d->mocap when selected body is mocap, and in d->qpos otherwise. Write d->qpos only if flg_paused and subtree root for selected body has free joint.
+
+  `void mjv_applyPerturbPose(mjModel* m, mjData* d, mjvPerturb* pert, int flg_paused)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_applyPerturbPose(m, d, pert, flg_paused),
+    do: Native.mjv_applyPerturbPose(m, d, pert, flg_paused)
+
+  @doc """
+  `mjv_applyPerturbForce` — Set perturb force,torque in d->xfrc_applied, if selected body is dynamic.
+
+  `void mjv_applyPerturbForce(mjModel* m, mjData* d, mjvPerturb* pert)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_applyPerturbForce(m, d, pert), do: Native.mjv_applyPerturbForce(m, d, pert)
+
+  @doc """
+  `mjv_select` — Select geom, flex or skin with mouse; return bodyid; -1: none selected. Nullable: geomid, flexid, skinid
+
+  `int mjv_select(mjModel* m, mjData* d, mjvOption* vopt, mjtNum aspectratio, mjtNum relx, mjtNum rely, mjvScene* scn, mjtNum selpnt, int geomid, int flexid, int skinid)` in C.
+  """
+  @doc group: "Interaction"
+
+  def mjv_select(m, d, vopt, aspectratio, relx, rely, scn),
+    do: Native.mjv_select(m, d, vopt, aspectratio, relx, rely, scn)
+
+  @doc """
+  `mjv_defaultOption` — Set default visualization options.
+
+  `void mjv_defaultOption(mjvOption* opt)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_defaultOption(opt), do: Native.mjv_defaultOption(opt)
+
+  @doc """
+  `mjv_updateScene` — Update entire scene given model state.
+
+  `void mjv_updateScene(mjModel* m, mjData* d, mjvOption* opt, mjvPerturb* pert, mjvCamera* cam, int catmask, mjvScene* scn)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_updateScene(m, d, opt, pert, cam, catmask, scn),
+    do: Native.mjv_updateScene(m, d, opt, pert, cam, catmask, scn)
+
+  @doc """
   `mjv_copyModel` — Copy mjModel, skip large arrays not required for abstract visualization. Nullable: dest
 
   `void mjv_copyModel(mjModel* dest, mjModel* src)` in C.
@@ -1321,6 +1509,143 @@ defmodule ExMujoco.Api do
   @doc group: "Visualization"
 
   def mjv_copyModel(dest, src), do: Native.mjv_copyModel(dest, src)
+
+  @doc """
+  `mjv_addGeoms` — Add geoms from selected categories.
+
+  `void mjv_addGeoms(mjModel* m, mjData* d, mjvOption* opt, mjvPerturb* pert, int catmask, mjvScene* scn)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_addGeoms(m, d, opt, pert, catmask, scn),
+    do: Native.mjv_addGeoms(m, d, opt, pert, catmask, scn)
+
+  @doc """
+  `mjv_makeLights` — Make list of lights.
+
+  `void mjv_makeLights(mjModel* m, mjData* d, mjvScene* scn)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_makeLights(m, d, scn), do: Native.mjv_makeLights(m, d, scn)
+
+  @doc """
+  `mjv_updateCamera` — Update camera.
+
+  `void mjv_updateCamera(mjModel* m, mjData* d, mjvCamera* cam, mjvScene* scn)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_updateCamera(m, d, cam, scn), do: Native.mjv_updateCamera(m, d, cam, scn)
+
+  @doc """
+  `mjv_updateSkin` — Update skins.
+
+  `void mjv_updateSkin(mjModel* m, mjData* d, mjvScene* scn)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_updateSkin(m, d, scn), do: Native.mjv_updateSkin(m, d, scn)
+
+  @doc """
+  `mjv_cameraFrame` — Compute camera position and forward, up, and right vectors. Nullable: headpos, forward, up, right
+
+  `void mjv_cameraFrame(mjtNum headpos, mjtNum forward, mjtNum up, mjtNum right, mjData* d, mjvCamera* cam)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_cameraFrame(d, cam), do: Native.mjv_cameraFrame(d, cam)
+
+  @doc """
+  `mjv_cameraFrustum` — Compute camera frustum: vertical, horizontal, and clip planes. Nullable: zver, zhor, zclip
+
+  `void mjv_cameraFrustum(float zver, float zhor, float zclip, mjModel* m, mjvCamera* cam)` in C.
+  """
+  @doc group: "Visualization"
+
+  def mjv_cameraFrustum(m, cam), do: Native.mjv_cameraFrustum(m, cam)
+
+  @doc """
+  `mjr_changeFont` — Change font of existing context.
+
+  `void mjr_changeFont(int fontscale, mjrContext* con)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_changeFont(fontscale, con), do: Native.mjr_changeFont(fontscale, con)
+
+  @doc """
+  `mjr_addAux` — Add Aux buffer with given index to context; free previous Aux buffer.
+
+  `void mjr_addAux(int index, int width, int height, int samples, mjrContext* con)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_addAux(index, width, height, samples, con),
+    do: Native.mjr_addAux(index, width, height, samples, con)
+
+  @doc """
+  `mjr_uploadTexture` — Upload texture to GPU, overwriting previous upload if any.
+
+  `void mjr_uploadTexture(mjModel* m, mjrContext* con, int texid)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_uploadTexture(m, con, texid), do: Native.mjr_uploadTexture(m, con, texid)
+
+  @doc """
+  `mjr_uploadMesh` — Upload mesh to GPU, overwriting previous upload if any.
+
+  `void mjr_uploadMesh(mjModel* m, mjrContext* con, int meshid)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_uploadMesh(m, con, meshid), do: Native.mjr_uploadMesh(m, con, meshid)
+
+  @doc """
+  `mjr_uploadHField` — Upload height field to GPU, overwriting previous upload if any.
+
+  `void mjr_uploadHField(mjModel* m, mjrContext* con, int hfieldid)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_uploadHField(m, con, hfieldid), do: Native.mjr_uploadHField(m, con, hfieldid)
+
+  @doc """
+  `mjr_restoreBuffer` — Make con->currentBuffer current again.
+
+  `void mjr_restoreBuffer(mjrContext* con)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_restoreBuffer(con), do: Native.mjr_restoreBuffer(con)
+
+  @doc """
+  `mjr_setBuffer` — Set OpenGL framebuffer for rendering: mjFB_WINDOW or mjFB_OFFSCREEN. If only one buffer is available, set that buffer and ignore framebuffer argument.
+
+  `void mjr_setBuffer(int framebuffer, mjrContext* con)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_setBuffer(framebuffer, con), do: Native.mjr_setBuffer(framebuffer, con)
+
+  @doc """
+  `mjr_setAux` — Set Aux buffer for custom OpenGL rendering (call restoreBuffer when done).
+
+  `void mjr_setAux(int index, mjrContext* con)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_setAux(index, con), do: Native.mjr_setAux(index, con)
+
+  @doc """
+  `mjr_text` — Draw text at (x,y) in relative coordinates; font is mjtFont.
+
+  `void mjr_text(int font, char* txt, mjrContext* con, float x, float y, float r, float g, float b)` in C.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_text(font, txt, con, x, y, r, g, b), do: Native.mjr_text(font, txt, con, x, y, r, g, b)
 
   @doc """
   `mjr_finish` — Call glFinish.

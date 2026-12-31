@@ -44,11 +44,15 @@ from it every time the file is read rather than taken from the line: what a poin
 rule's decision, so changing the rule reaches the metadata at the next generation. The rule
 over the metadata is what binds: a function is bound 1:1 when a NIF can carry its signature,
 which is to say it is not variadic, returns nothing or a number or a string, and every parameter
-is a number, a string, a resource handle (`mjModel`, `mjData`, `mjSpec`, `mjVFS` and `mjCache` —
-the structs in `ExMujoco.Gen.Api`'s resource table, each a reference the runtime owns or, for the
-asset cache, borrows from MuJoCo), or a `const` buffer
+is a number, a string, a resource handle, or a `const` buffer
 whose declaration states its extent (so the wrapper can check the binary's length before the NIF
-reads it). Writing the
+reads it). The resource table in `ExMujoco.Gen.Api` is what a struct is: `mjModel`, `mjData`,
+`mjSpec`, `mjVFS` and a camera or a perturbation the caller owns; and `mjCache`, an `mjvScene`,
+an `mjvOption` and an `mjrContext` borrowed from MuJoCo or from a renderer — `Renderer.scene/1`,
+`option/1` and `context/1` hand one out, the handle keeps the renderer alive and frees nothing.
+A struct whose row says `gl: true` draws through an OpenGL context, so its binding holds a
+`gl::Session` for the length of the call: no thread has a current context outside one. Writing
+the
 metadata out and reading it back is on purpose: what is bound is a function of the JSON, and a
 hand edit to it changes the bindings.
 

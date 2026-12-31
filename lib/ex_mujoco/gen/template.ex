@@ -389,12 +389,26 @@ defmodule ExMujoco.Gen.Template do
       end)
 
     signature = "#{function.name}(#{join_head(params)})"
-    call = "::#{function.name}(#{arguments(function, manifest)})"
+    call = "#{gl_session(function)}::#{function.name}(#{arguments(function, manifest)})"
 
     case outs do
       [] -> plain_nif(function, signature, call, manifest)
       outs -> buffer_nif(function, signature, call, manifest, outs)
     end
+  end
+
+  # A call that takes a render context draws through the calling thread's OpenGL
+  # context, and this package makes one current only for the length of a call
+  # (see `gl::Session`). The session goes inside `exmujoco::call`'s lambda so a
+  # machine without one answers a MuJoCo error rather than an unwinding
+  # exception, and it is the mutex in `gl::Session` that serialises two calls.
+  defp gl_session(function) do
+    draws = Enum.any?(function.parameters, &(&1.kind == :resource and gl_resource?(&1)))
+    if draws, do: "exmujoco::gl::Session session; ", else: ""
+  end
+
+  defp gl_resource?(parameter) do
+    Map.get(Api.resource(parameter.type.name) || %{}, :gl, false) == true
   end
 
   defp arguments(function, manifest) do

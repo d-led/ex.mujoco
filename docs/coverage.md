@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 249 |
+| bound 1:1 by the generator | 283 |
 | bound by hand | 18 |
-| not bound | 272 |
-| not bound, a signature a NIF can carry — held back by an override | 8 |
-| not bound, a signature a NIF cannot — a decision per function | 264 |
+| not bound | 238 |
+| not bound, a signature a NIF can carry — held back by an override | 14 |
+| not bound, a signature a NIF cannot — a decision per function | 224 |
 
 
 ### Bound by hand
@@ -60,6 +60,11 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `spec_add/4` — one dispatch over the mjs_add* calls: the kind picks the call, and the name it is given is how it is addressed afterwards
 * `spec_delete/3` — mjs_delete by kind and name
 * `vfs_new/0` — the VFS is initialised by mj_defaultVFS and freed by mj_deleteVFS: the two are the resource's constructor and destructor
+* `renderer_scene/1` — the scene a renderer owns, borrowed: the handle keeps the renderer alive and frees nothing
+* `renderer_option/1` — the visualisation options a renderer owns, borrowed the same way
+* `renderer_context/1` — the render context a renderer owns, borrowed the same way
+* `camera_new/0` — a camera of the caller's own, made with mjv_defaultCamera and freed with the reference
+* `perturb_new/0` — a perturbation of the caller's own, made with mjv_defaultPerturb and freed with the reference
 
 
 ### Not bound
@@ -87,8 +92,14 @@ why.
 * `mj_deleteVFS` — the VFS is owned by its resource: freeing it here leaves the handle pointing at freed memory
 * `mj_freeStack` — it pops a frame of the mjData stack that only MuJoCo's own calls allocate from
 * `mj_markStack` — it pushes a frame on the mjData stack that only MuJoCo's own calls allocate from
+* `mjr_defaultContext` — the render context belongs to the renderer, which made it and frees it: zeroing it here would drop the GL objects it holds
+* `mjr_freeContext` — the render context belongs to the renderer, which frees it: freeing it here leaves that handle pointing at freed memory
+* `mjr_resizeOffscreen` — `renderer_render/4` reads a rect of the size the renderer was made at out of the offscreen buffer: resizing it smaller would read past it
 * `mjs_defaultSpec` — it memsets the whole `mjSpec`, dropping every element list a spec owns; a spec here starts from `mj_makeSpec`, so there is nothing to default
 * `mju_clearHandlers` — it restores MuJoCo's default log handler, replacing the one the NIF installs to catch errors — a MuJoCo error would abort the VM again
+* `mjv_defaultScene` — the renderer made its scene at its own `maxgeom` and reads it back; a scene reset here would free the arrays it draws into
+* `mjv_freeScene` — the scene belongs to the renderer, which frees it when its last reference goes: freeing it here leaves that handle pointing at freed memory
+* `mjv_makeScene` — the renderer made its scene at its own `maxgeom` and `renderer_render/4` updates it at that size: re-making it at another size would write past it
 
 
 #### What the wall is, by area
@@ -97,14 +108,12 @@ why.
 | --- | --- |
 | Element casting | 24 |
 | Element initialization | 24 |
-| OpenGL rendering | 24 |
 | Find and get utilities | 22 |
 | Non-tree elements | 18 |
-| Interaction | 17 |
 | Plugins | 14 |
-| Visualization | 14 |
 | Attribute setters | 12 |
 | Initialization | 12 |
+| OpenGL rendering | 12 |
 | Set actuator parameters | 11 |
 | Error and memory | 10 |
 | Spec utilities | 9 |
@@ -115,7 +124,8 @@ why.
 | Attribute getters | 6 |
 | Support | 6 |
 | Signed Distance Functions | 3 |
-| Printing | 2 |
+| Visualization | 3 |
+| Interaction | 2 |
 | Virtual file system | 2 |
 | Attachment | 1 |
 | Decompositions / Solvers | 1 |
@@ -127,7 +137,7 @@ Decisions worth naming:
 
 * `mj_copyData` — it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`
 * `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from
-* `mjr_readPixels, mjv_updateScene, mjv_makeScene, mjr_setBuffer, mjv_defaultScene` — the renderer's own plumbing: `renderer_render/4` calls them in MuJoCo's own order, and binding them one by one would offer a caller a way to break that order
+* `mjr_readPixels, mjr_drawPixels` — the two read and draw a `mjrRect` by value, which a NIF cannot carry yet
 * `mjs_*` — adding, editing and finding elements is the curated `ExMujoco.Spec` surface: `spec_add`, `spec_set_*` and `spec_option_*` dispatch to the mjs calls by element kind rather than binding each one by name, because what they take or answer is an element struct the spec owns
 * `mju_printMatSparse, mju_sparse2dense, mju_sym2dense` — a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored
 

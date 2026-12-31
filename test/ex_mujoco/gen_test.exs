@@ -78,13 +78,25 @@ defmodule ExMujoco.GenTest do
     end
 
     test "a struct no resource holds stays a pointer a NIF cannot make up" do
-      function = Enum.find(all_functions(), &(&1.name == "mjv_defaultCamera"))
+      # An `mjOption` lives inside a model, and nothing here hands one out: the
+      # options are read and set through `ExMujoco.Spec` by field name.
+      function = Enum.find(all_functions(), &(&1.name == "mj_defaultOption"))
 
-      assert Api.resource("mjvCamera") == nil
+      assert Api.resource("mjOption") == nil
       assert Enum.map(function.parameters, & &1.kind) == [:opaque]
 
       refute Template.expressible?(function)
-      assert Template.unexpressible_reason(function) =~ "mjvCamera"
+      assert Template.unexpressible_reason(function) =~ "mjOption"
+    end
+
+    test "a struct handed out as a reference is a resource, whatever owns it" do
+      # `mjv_cameraInModel` reads three vectors out of an `mjvScene`: a scene is
+      # a reference a renderer owns and this package borrows, not a pointer a
+      # caller has to have made.
+      function = Enum.find(all_functions(), &(&1.name == "mjv_cameraInModel"))
+
+      assert Enum.map(function.parameters, & &1.kind) == [:buffer, :buffer, :buffer, :resource]
+      assert Template.expressible?(function)
     end
 
     test "a returned struct pointer is a reference only where the overrides say what it is" do

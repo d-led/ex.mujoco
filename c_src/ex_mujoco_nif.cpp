@@ -41,6 +41,11 @@ namespace exmujoco {
 FINE_RESOURCE(exmujoco::Model);
 FINE_RESOURCE(exmujoco::Data);
 FINE_RESOURCE(exmujoco::Renderer);
+FINE_RESOURCE(exmujoco::Scene);
+FINE_RESOURCE(exmujoco::Option);
+FINE_RESOURCE(exmujoco::Context);
+FINE_RESOURCE(exmujoco::Camera);
+FINE_RESOURCE(exmujoco::Perturb);
 FINE_RESOURCE(exmujoco::Vfs);
 FINE_RESOURCE(exmujoco::Cache);
 
@@ -298,6 +303,39 @@ std::string renderer_unavailable_reason(ErlNifEnv *) {
   return reason;
 }
 FINE_NIF(renderer_unavailable_reason, 0);
+
+// The scene, the options and the render context a renderer owns, borrowed: the
+// handle keeps the renderer alive and frees nothing. What one of them is asked
+// to make, free or resize is held back in `c_src/overrides.json`.
+fine::ResourcePtr<exmujoco::Scene> renderer_scene(ErlNifEnv *,
+                                                  fine::ResourcePtr<exmujoco::Renderer> renderer) {
+  return fine::make_resource<exmujoco::Scene>(renderer);
+}
+FINE_NIF(renderer_scene, 0);
+
+fine::ResourcePtr<exmujoco::Option> renderer_option(ErlNifEnv *,
+                                                    fine::ResourcePtr<exmujoco::Renderer> renderer) {
+  return fine::make_resource<exmujoco::Option>(renderer);
+}
+FINE_NIF(renderer_option, 0);
+
+fine::ResourcePtr<exmujoco::Context> renderer_context(ErlNifEnv *,
+                                                      fine::ResourcePtr<exmujoco::Renderer> renderer) {
+  return fine::make_resource<exmujoco::Context>(renderer);
+}
+FINE_NIF(renderer_context, 0);
+
+// A camera and a perturbation of the caller's own, each made with the default
+// MuJoCo fills in and freed with the reference.
+fine::ResourcePtr<exmujoco::Camera> camera_new(ErlNifEnv *) {
+  return fine::make_resource<exmujoco::Camera>();
+}
+FINE_NIF(camera_new, 0);
+
+fine::ResourcePtr<exmujoco::Perturb> perturb_new(ErlNifEnv *) {
+  return fine::make_resource<exmujoco::Perturb>();
+}
+FINE_NIF(perturb_new, 0);
 
 fine::ResourcePtr<exmujoco::Renderer> renderer_new(ErlNifEnv *env,
                                                    fine::ResourcePtr<Model> model,

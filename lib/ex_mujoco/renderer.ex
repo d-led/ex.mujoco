@@ -119,6 +119,38 @@ defmodule ExMujoco.Renderer do
   @spec size(t()) :: {pos_integer(), pos_integer()}
   def size(%__MODULE__{width: width, height: height}), do: {width, height}
 
+  @doc """
+  The scene the renderer draws into: a borrowed `mjvScene` handle.
+
+  The handle keeps the renderer alive and frees nothing — one renderer has one
+  scene, so two handles on it are the same struct. MuJoCo's `mjv_*` calls take a
+  scene (`ExMujoco.Api.mjv_updateScene/7`, `mjv_frustumHeight/1`,
+  `mjv_cameraInModel/1`); the calls that would make, free or reset it are held
+  back, because `read/4` draws into it at the size the renderer was made at.
+  """
+  @spec scene(t()) :: reference()
+  def scene(%__MODULE__{resource: resource}) do
+    guarded(fn -> Native.renderer_scene(resource) end)
+  end
+
+  @doc """
+  The visualisation options the renderer draws with: a borrowed `mjvOption`
+  handle, held alive by the renderer the same way `scene/1` is.
+  """
+  @spec option(t()) :: reference()
+  def option(%__MODULE__{resource: resource}) do
+    guarded(fn -> Native.renderer_option(resource) end)
+  end
+
+  @doc """
+  The render context the renderer draws with: a borrowed `mjrContext` handle,
+  held alive by the renderer the same way `scene/1` is.
+  """
+  @spec context(t()) :: reference()
+  def context(%__MODULE__{resource: resource}) do
+    guarded(fn -> Native.renderer_context(resource) end)
+  end
+
   defp guarded(fun) do
     fun.()
   rescue

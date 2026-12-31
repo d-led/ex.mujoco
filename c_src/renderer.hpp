@@ -58,6 +58,14 @@ struct Renderer {
   int width() const { return width_; }
   int height() const { return height_; }
 
+  // The three structs MuJoCo's `mjv_*`/`mjr_*` calls take and the renderer
+  // owns. Handed out as the borrowed handles below; the calls that would make,
+  // free or resize one of them are held back in `c_src/overrides.json`, because
+  // the renderer reads a rect of its own size out of what it made.
+  mjvScene *scene() { return &scene_; }
+  mjvOption *option() { return &option_; }
+  mjrContext *context() { return &context_; }
+
  private:
   // One `mjr_render`, and then a read per pass that frame answers. `flagged` says
   // whether segmentation is on, which is what the depth buffer's own precision
@@ -76,6 +84,67 @@ struct Renderer {
   mjvOption option_;
   mjvCamera camera_;
   mjrContext context_;
+};
+
+// The scene, the visualisation options and the render context a `Renderer`
+// owns, borrowed: the handle keeps the renderer alive and frees nothing, since
+// the renderer is what made them and what frees them when its last reference
+// goes. One renderer has one of each, so two handles on one renderer are the
+// same struct.
+struct Scene {
+  fine::ResourcePtr<Renderer> renderer;
+  mjvScene *scene;
+
+  explicit Scene(fine::ResourcePtr<Renderer> r) : renderer(std::move(r)), scene(renderer->scene()) {}
+
+  Scene(const Scene &) = delete;
+  Scene &operator=(const Scene &) = delete;
+};
+
+struct Option {
+  fine::ResourcePtr<Renderer> renderer;
+  mjvOption *option;
+
+  explicit Option(fine::ResourcePtr<Renderer> r) : renderer(std::move(r)), option(renderer->option()) {}
+
+  Option(const Option &) = delete;
+  Option &operator=(const Option &) = delete;
+};
+
+struct Context {
+  fine::ResourcePtr<Renderer> renderer;
+  mjrContext *context;
+
+  explicit Context(fine::ResourcePtr<Renderer> r) : renderer(std::move(r)), context(renderer->context()) {}
+
+  Context(const Context &) = delete;
+  Context &operator=(const Context &) = delete;
+};
+
+// A camera and a perturbation the caller owns: plain MuJoCo structs, made with
+// the default MuJoCo fills in and freed with the handle. The renderer draws
+// through a camera of its own, so these are for the `mjv_*` calls that take one
+// — `mjv_moveCamera`, `mjv_defaultCamera`, `mjv_applyPerturbPose`.
+struct Camera {
+  mjvCamera *camera;
+
+  Camera() : camera(new mjvCamera()) { mjv_defaultCamera(camera); }
+
+  Camera(const Camera &) = delete;
+  Camera &operator=(const Camera &) = delete;
+
+  ~Camera() { delete camera; }
+};
+
+struct Perturb {
+  mjvPerturb *perturb;
+
+  Perturb() : perturb(new mjvPerturb()) { mjv_defaultPerturb(perturb); }
+
+  Perturb(const Perturb &) = delete;
+  Perturb &operator=(const Perturb &) = delete;
+
+  ~Perturb() { delete perturb; }
 };
 
 // Whether MuJoCo will make a renderer on this machine, memoised, with the reason

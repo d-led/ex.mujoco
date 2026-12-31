@@ -1742,6 +1742,10 @@ defmodule ExMujoco.Native do
   def mj_printSchema(_filename, _buffer_sz, _flg_html, _flg_pad),
     do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_printScene(_s, _filename), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_printFormattedScene(_s, _filename, _float_format), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_fwdKinematics(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_fwdPosition(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
@@ -1939,9 +1943,77 @@ defmodule ExMujoco.Native do
   def mju_raySkin(_nface, _nvert, _face, _vert, _pnt, _vec),
     do: :erlang.nif_error(:nif_not_loaded)
 
+  def mjv_defaultCamera(_cam), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_defaultFreeCamera(_m, _cam), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_defaultPerturb(_pert), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_room2model(_roompos, _roomquat, _scn), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_model2room(_modelpos, _modelquat, _scn), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_cameraInModel(_scn), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_cameraInRoom(_scn), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_frustumHeight(_scn), do: :erlang.nif_error(:nif_not_loaded)
+
   def mjv_alignToCamera(_vec, _forward), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mjv_moveCamera(_m, _action, _reldx, _reldy, _cam), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_movePerturb(_m, _d, _action, _reldx, _reldy, _scn, _pert),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_moveModel(_m, _action, _reldx, _reldy, _roomup, _scn),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_initPerturb(_m, _d, _scn, _pert), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_applyPerturbPose(_m, _d, _pert, _flg_paused), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_applyPerturbForce(_m, _d, _pert), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_select(_m, _d, _vopt, _aspectratio, _relx, _rely, _scn),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_defaultOption(_opt), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_updateScene(_m, _d, _opt, _pert, _cam, _catmask, _scn),
+    do: :erlang.nif_error(:nif_not_loaded)
+
   def mjv_copyModel(_dest, _src), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_addGeoms(_m, _d, _opt, _pert, _catmask, _scn), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_makeLights(_m, _d, _scn), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_updateCamera(_m, _d, _cam, _scn), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_updateSkin(_m, _d, _scn), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_cameraFrame(_d, _cam), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjv_cameraFrustum(_m, _cam), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_changeFont(_fontscale, _con), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_addAux(_index, _width, _height, _samples, _con), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_uploadTexture(_m, _con, _texid), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_uploadMesh(_m, _con, _meshid), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_uploadHField(_m, _con, _hfieldid), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_restoreBuffer(_con), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_setBuffer(_framebuffer, _con), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_setAux(_index, _con), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_text(_font, _txt, _con, _x, _y, _r, _g, _b), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjr_finish(), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -2260,4 +2332,14 @@ defmodule ExMujoco.Native do
   def spec_delete(_argument1, _argument2, _argument3), do: :erlang.nif_error(:nif_not_loaded)
 
   def vfs_new(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def renderer_scene(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def renderer_option(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def renderer_context(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def camera_new(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def perturb_new(), do: :erlang.nif_error(:nif_not_loaded)
 end

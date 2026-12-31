@@ -277,6 +277,20 @@ std::tuple<int64_t, ErlNifBinary> mj_printSchema(ErlNifEnv *env, std::string fil
 }
 FINE_NIF(mj_printSchema, 0);
 
+// Print scene to text file.
+fine::Atom mj_printScene(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Scene> s, std::string filename) {
+  exmujoco::call([&] { ::mj_printScene(s->scene, filename.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_printScene, 0);
+
+// Print scene to text file, specifying format. float_format must be a valid printf-style format string for a single float value.
+fine::Atom mj_printFormattedScene(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Scene> s, std::string filename, std::string float_format) {
+  exmujoco::call([&] { ::mj_printFormattedScene(s->scene, filename.c_str(), float_format.c_str()); });
+  return exmujoco::ok();
+}
+FINE_NIF(mj_printFormattedScene, 0);
+
 // Run all kinematics-like computations (kinematics, comPos, camlight, flex, tendon).
 fine::Atom mj_fwdKinematics(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
   exmujoco::call([&] { ::mj_fwdKinematics(m->model, d->data); });
@@ -966,6 +980,71 @@ std::tuple<double, ErlNifBinary> mju_raySkin(ErlNifEnv *env, int64_t nface, int6
 }
 FINE_NIF(mju_raySkin, 0);
 
+// Set default camera.
+fine::Atom mjv_defaultCamera(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Camera> cam) {
+  exmujoco::call([&] { ::mjv_defaultCamera(cam->camera); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_defaultCamera, 0);
+
+// Set default free camera.
+fine::Atom mjv_defaultFreeCamera(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Camera> cam) {
+  exmujoco::call([&] { ::mjv_defaultFreeCamera(m->model, cam->camera); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_defaultFreeCamera, 0);
+
+// Set default perturbation.
+fine::Atom mjv_defaultPerturb(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Perturb> pert) {
+  exmujoco::call([&] { ::mjv_defaultPerturb(pert->perturb); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_defaultPerturb, 0);
+
+// Transform pose from room to model space.
+std::tuple<ErlNifBinary, ErlNifBinary> mjv_room2model(ErlNifEnv *env, ErlNifBinary roompos, ErlNifBinary roomquat, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::OutBuffer modelpos_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer modelquat_out(static_cast<size_t>(4) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mjv_room2model(reinterpret_cast<mjtNum *>(modelpos_out.data()), reinterpret_cast<mjtNum *>(modelquat_out.data()), reinterpret_cast<const mjtNum *>(roompos.data), reinterpret_cast<const mjtNum *>(roomquat.data), scn->scene); });
+  return std::make_tuple(modelpos_out.release(), modelquat_out.release());
+}
+FINE_NIF(mjv_room2model, 0);
+
+// Transform pose from model to room space.
+std::tuple<ErlNifBinary, ErlNifBinary> mjv_model2room(ErlNifEnv *env, ErlNifBinary modelpos, ErlNifBinary modelquat, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::OutBuffer roompos_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer roomquat_out(static_cast<size_t>(4) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mjv_model2room(reinterpret_cast<mjtNum *>(roompos_out.data()), reinterpret_cast<mjtNum *>(roomquat_out.data()), reinterpret_cast<const mjtNum *>(modelpos.data), reinterpret_cast<const mjtNum *>(modelquat.data), scn->scene); });
+  return std::make_tuple(roompos_out.release(), roomquat_out.release());
+}
+FINE_NIF(mjv_model2room, 0);
+
+// Get camera info in model space; average left and right OpenGL cameras.
+std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary> mjv_cameraInModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::OutBuffer headpos_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer forward_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer up_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mjv_cameraInModel(reinterpret_cast<mjtNum *>(headpos_out.data()), reinterpret_cast<mjtNum *>(forward_out.data()), reinterpret_cast<mjtNum *>(up_out.data()), scn->scene); });
+  return std::make_tuple(headpos_out.release(), forward_out.release(), up_out.release());
+}
+FINE_NIF(mjv_cameraInModel, 0);
+
+// Get camera info in room space; average left and right OpenGL cameras.
+std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary> mjv_cameraInRoom(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::OutBuffer headpos_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer forward_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer up_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mjv_cameraInRoom(reinterpret_cast<mjtNum *>(headpos_out.data()), reinterpret_cast<mjtNum *>(forward_out.data()), reinterpret_cast<mjtNum *>(up_out.data()), scn->scene); });
+  return std::make_tuple(headpos_out.release(), forward_out.release(), up_out.release());
+}
+FINE_NIF(mjv_cameraInRoom, 0);
+
+// Get frustum height at unit distance from camera; average left and right OpenGL cameras.
+double mjv_frustumHeight(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Scene> scn) {
+  return exmujoco::call([&] { return ::mjv_frustumHeight(scn->scene); });
+}
+FINE_NIF(mjv_frustumHeight, 0);
+
 // Rotate 3D vec in horizontal plane by angle between (0,1) and (forward_x,forward_y).
 ErlNifBinary mjv_alignToCamera(ErlNifEnv *env, ErlNifBinary vec, ErlNifBinary forward) {
   exmujoco::OutBuffer res_out(static_cast<size_t>(3) * sizeof(mjtNum));
@@ -974,12 +1053,191 @@ ErlNifBinary mjv_alignToCamera(ErlNifEnv *env, ErlNifBinary vec, ErlNifBinary fo
 }
 FINE_NIF(mjv_alignToCamera, 0);
 
+// Move camera with mouse; action is mjtMouse.
+fine::Atom mjv_moveCamera(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t action, double reldx, double reldy, fine::ResourcePtr<exmujoco::Camera> cam) {
+  exmujoco::call([&] { ::mjv_moveCamera(m->model, static_cast<int>(action), static_cast<mjtNum>(reldx), static_cast<mjtNum>(reldy), cam->camera); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_moveCamera, 0);
+
+// Move perturb object with mouse; action is mjtMouse.
+fine::Atom mjv_movePerturb(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t action, double reldx, double reldy, fine::ResourcePtr<exmujoco::Scene> scn, fine::ResourcePtr<exmujoco::Perturb> pert) {
+  exmujoco::call([&] { ::mjv_movePerturb(m->model, d->data, static_cast<int>(action), static_cast<mjtNum>(reldx), static_cast<mjtNum>(reldy), scn->scene, pert->perturb); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_movePerturb, 0);
+
+// Move model with mouse; action is mjtMouse.
+fine::Atom mjv_moveModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, int64_t action, double reldx, double reldy, ErlNifBinary roomup, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::call([&] { ::mjv_moveModel(m->model, static_cast<int>(action), static_cast<mjtNum>(reldx), static_cast<mjtNum>(reldy), reinterpret_cast<const mjtNum *>(roomup.data), scn->scene); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_moveModel, 0);
+
+// Copy perturb pos,quat from selected body; set scale for perturbation.
+fine::Atom mjv_initPerturb(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Scene> scn, fine::ResourcePtr<exmujoco::Perturb> pert) {
+  exmujoco::call([&] { ::mjv_initPerturb(m->model, d->data, scn->scene, pert->perturb); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_initPerturb, 0);
+
+// Set perturb pos,quat in d->mocap when selected body is mocap, and in d->qpos otherwise. Write d->qpos only if flg_paused and subtree root for selected body has free joint.
+fine::Atom mjv_applyPerturbPose(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Perturb> pert, int64_t flg_paused) {
+  exmujoco::call([&] { ::mjv_applyPerturbPose(m->model, d->data, pert->perturb, static_cast<int>(flg_paused)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_applyPerturbPose, 0);
+
+// Set perturb force,torque in d->xfrc_applied, if selected body is dynamic.
+fine::Atom mjv_applyPerturbForce(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Perturb> pert) {
+  exmujoco::call([&] { ::mjv_applyPerturbForce(m->model, d->data, pert->perturb); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_applyPerturbForce, 0);
+
+// Select geom, flex or skin with mouse; return bodyid; -1: none selected. Nullable: geomid, flexid, skinid
+std::tuple<int64_t, ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary> mjv_select(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Option> vopt, double aspectratio, double relx, double rely, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::OutBuffer selpnt_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer geomid_out(static_cast<size_t>(1) * sizeof(int));
+  exmujoco::OutBuffer flexid_out(static_cast<size_t>(1) * sizeof(int));
+  exmujoco::OutBuffer skinid_out(static_cast<size_t>(1) * sizeof(int));
+  int64_t answer = exmujoco::call([&] { return ::mjv_select(m->model, d->data, vopt->option, static_cast<mjtNum>(aspectratio), static_cast<mjtNum>(relx), static_cast<mjtNum>(rely), scn->scene, reinterpret_cast<mjtNum *>(selpnt_out.data()), reinterpret_cast<int *>(geomid_out.data()), reinterpret_cast<int *>(flexid_out.data()), reinterpret_cast<int *>(skinid_out.data())); });
+  return std::make_tuple(answer, selpnt_out.release(), geomid_out.release(), flexid_out.release(), skinid_out.release());
+}
+FINE_NIF(mjv_select, 0);
+
+// Set default visualization options.
+fine::Atom mjv_defaultOption(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Option> opt) {
+  exmujoco::call([&] { ::mjv_defaultOption(opt->option); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_defaultOption, 0);
+
+// Update entire scene given model state.
+fine::Atom mjv_updateScene(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Option> opt, fine::ResourcePtr<exmujoco::Perturb> pert, fine::ResourcePtr<exmujoco::Camera> cam, int64_t catmask, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::call([&] { ::mjv_updateScene(m->model, d->data, opt->option, pert->perturb, cam->camera, static_cast<int>(catmask), scn->scene); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_updateScene, 0);
+
 // Copy mjModel, skip large arrays not required for abstract visualization. Nullable: dest
 fine::Atom mjv_copyModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> dest, fine::ResourcePtr<exmujoco::Model> src) {
   exmujoco::call([&] { ::mjv_copyModel(dest->model, src->model); });
   return exmujoco::ok();
 }
 FINE_NIF(mjv_copyModel, 0);
+
+// Add geoms from selected categories.
+fine::Atom mjv_addGeoms(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Option> opt, fine::ResourcePtr<exmujoco::Perturb> pert, int64_t catmask, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::call([&] { ::mjv_addGeoms(m->model, d->data, opt->option, pert->perturb, static_cast<int>(catmask), scn->scene); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_addGeoms, 0);
+
+// Make list of lights.
+fine::Atom mjv_makeLights(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::call([&] { ::mjv_makeLights(m->model, d->data, scn->scene); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_makeLights, 0);
+
+// Update camera.
+fine::Atom mjv_updateCamera(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Camera> cam, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::call([&] { ::mjv_updateCamera(m->model, d->data, cam->camera, scn->scene); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_updateCamera, 0);
+
+// Update skins.
+fine::Atom mjv_updateSkin(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Scene> scn) {
+  exmujoco::call([&] { ::mjv_updateSkin(m->model, d->data, scn->scene); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjv_updateSkin, 0);
+
+// Compute camera position and forward, up, and right vectors. Nullable: headpos, forward, up, right
+std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary> mjv_cameraFrame(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> d, fine::ResourcePtr<exmujoco::Camera> cam) {
+  exmujoco::OutBuffer headpos_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer forward_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer up_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::OutBuffer right_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mjv_cameraFrame(reinterpret_cast<mjtNum *>(headpos_out.data()), reinterpret_cast<mjtNum *>(forward_out.data()), reinterpret_cast<mjtNum *>(up_out.data()), reinterpret_cast<mjtNum *>(right_out.data()), d->data, cam->camera); });
+  return std::make_tuple(headpos_out.release(), forward_out.release(), up_out.release(), right_out.release());
+}
+FINE_NIF(mjv_cameraFrame, 0);
+
+// Compute camera frustum: vertical, horizontal, and clip planes. Nullable: zver, zhor, zclip
+std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary> mjv_cameraFrustum(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Camera> cam) {
+  exmujoco::OutBuffer zver_out(static_cast<size_t>(2) * sizeof(float));
+  exmujoco::OutBuffer zhor_out(static_cast<size_t>(2) * sizeof(float));
+  exmujoco::OutBuffer zclip_out(static_cast<size_t>(2) * sizeof(float));
+  exmujoco::call([&] { ::mjv_cameraFrustum(reinterpret_cast<float *>(zver_out.data()), reinterpret_cast<float *>(zhor_out.data()), reinterpret_cast<float *>(zclip_out.data()), m->model, cam->camera); });
+  return std::make_tuple(zver_out.release(), zhor_out.release(), zclip_out.release());
+}
+FINE_NIF(mjv_cameraFrustum, 0);
+
+// Change font of existing context.
+fine::Atom mjr_changeFont(ErlNifEnv *env, int64_t fontscale, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_changeFont(static_cast<int>(fontscale), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_changeFont, 0);
+
+// Add Aux buffer with given index to context; free previous Aux buffer.
+fine::Atom mjr_addAux(ErlNifEnv *env, int64_t index, int64_t width, int64_t height, int64_t samples, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_addAux(static_cast<int>(index), static_cast<int>(width), static_cast<int>(height), static_cast<int>(samples), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_addAux, 0);
+
+// Upload texture to GPU, overwriting previous upload if any.
+fine::Atom mjr_uploadTexture(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Context> con, int64_t texid) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_uploadTexture(m->model, con->context, static_cast<int>(texid)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_uploadTexture, 0);
+
+// Upload mesh to GPU, overwriting previous upload if any.
+fine::Atom mjr_uploadMesh(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Context> con, int64_t meshid) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_uploadMesh(m->model, con->context, static_cast<int>(meshid)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_uploadMesh, 0);
+
+// Upload height field to GPU, overwriting previous upload if any.
+fine::Atom mjr_uploadHField(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Context> con, int64_t hfieldid) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_uploadHField(m->model, con->context, static_cast<int>(hfieldid)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_uploadHField, 0);
+
+// Make con->currentBuffer current again.
+fine::Atom mjr_restoreBuffer(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_restoreBuffer(con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_restoreBuffer, 0);
+
+// Set OpenGL framebuffer for rendering: mjFB_WINDOW or mjFB_OFFSCREEN. If only one buffer is available, set that buffer and ignore framebuffer argument.
+fine::Atom mjr_setBuffer(ErlNifEnv *env, int64_t framebuffer, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_setBuffer(static_cast<int>(framebuffer), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_setBuffer, 0);
+
+// Set Aux buffer for custom OpenGL rendering (call restoreBuffer when done).
+fine::Atom mjr_setAux(ErlNifEnv *env, int64_t index, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_setAux(static_cast<int>(index), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_setAux, 0);
+
+// Draw text at (x,y) in relative coordinates; font is mjtFont.
+fine::Atom mjr_text(ErlNifEnv *env, int64_t font, std::string txt, fine::ResourcePtr<exmujoco::Context> con, double x, double y, double r, double g, double b) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_text(static_cast<int>(font), txt.c_str(), con->context, static_cast<float>(x), static_cast<float>(y), static_cast<float>(r), static_cast<float>(g), static_cast<float>(b)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_text, 0);
 
 // Call glFinish.
 fine::Atom mjr_finish(ErlNifEnv *env) {
