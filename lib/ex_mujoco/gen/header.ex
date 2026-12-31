@@ -360,7 +360,16 @@ defmodule ExMujoco.Gen.Header do
       array != nil and type.pointers == 0 -> :buffer
       # `void*` is anything at all.
       type.name == "void" -> :opaque
+      # MuJoCo spells every function-pointer typedef `mjf…`: a callback, which
+      # no signature can hand a NIF.
+      String.starts_with?(type.name, "mjf") -> :callback
       type.pointers > 0 -> classify_pointer(type)
+      true -> classify_scalar(type)
+    end
+  end
+
+  defp classify_scalar(type) do
+    cond do
       type.name in @numeric -> :float
       type.name in @integers or String.starts_with?(type.name, "mjt") -> :integer
       true -> :opaque

@@ -27,19 +27,6 @@ defmodule ExMujoco.Gen.Template do
     "char" => 1
   }
 
-  # What one element of a buffer parameter is, in bytes. A buffer a NIF can take
-  # states its length in the declaration (`const mjtNum vec[3]`), and the wrapper
-  # checks the binary against extent × size before the NIF reads it.
-  @element_bytes %{
-    "mjtNum" => 8,
-    "double" => 8,
-    "float" => 4,
-    "int" => 4,
-    "mjtBool" => 1,
-    "mjtByte" => 1,
-    "char" => 1
-  }
-
   # ------------------------------------------------------------------ Elixir
 
   @doc "The `Native` module this emits — one stub per generated NIF, and the load hook."
@@ -952,6 +939,9 @@ defmodule ExMujoco.Gen.Template do
 
   defp parameter_reason(%{kind: :opaque, type: type}),
     do: "it takes a `#{type.name}` pointer that a NIF cannot honestly make up"
+
+  defp parameter_reason(%{kind: :callback, type: type}),
+    do: "it takes a `#{type.name}` callback, and a NIF has no function to hand it"
 
   defp parameter_reason(%{kind: :buffer, type: %{const: false}}),
     do: "it writes into a buffer whose length nothing states"
