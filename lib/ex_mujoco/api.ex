@@ -1630,6 +1630,54 @@ defmodule ExMujoco.Api do
   def mjr_setBuffer(framebuffer, con), do: Native.mjr_setBuffer(framebuffer, con)
 
   @doc """
+  `mjr_readPixels` — Read pixels from current OpenGL framebuffer to client buffer. Viewport is in OpenGL framebuffer; client buffer starts at (0,0).
+
+  `void mjr_readPixels(unsigned char* rgb, float* depth, mjrRect viewport, mjrContext* con)` in C.
+
+  `mjrRect` crosses as `{left, bottom, width, height}`, its fields in the order the C struct declares them.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_readPixels(viewport, con), do: Native.mjr_readPixels(viewport, con)
+
+  @doc """
+  `mjr_drawPixels` — Draw pixels from client buffer to current OpenGL framebuffer. Viewport is in OpenGL framebuffer; client buffer starts at (0,0).
+
+  `void mjr_drawPixels(unsigned char* rgb, float* depth, mjrRect viewport, mjrContext* con)` in C.
+
+  `mjrRect` crosses as `{left, bottom, width, height}`, its fields in the order the C struct declares them.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_drawPixels(rgb, depth, viewport, con) do
+    expect_buffer!(
+      rgb,
+      "rgb: unsigned char[viewport.width * viewport.height * 3]",
+      elem(viewport, 2) * elem(viewport, 3) * 3 * 1
+    )
+
+    expect_buffer!(
+      depth,
+      "depth: float[viewport.width * viewport.height]",
+      elem(viewport, 2) * elem(viewport, 3) * 4
+    )
+
+    Native.mjr_drawPixels(rgb, depth, viewport, con)
+  end
+
+  @doc """
+  `mjr_blitBuffer` — Blit from src viewpoint in current framebuffer to dst viewport in other framebuffer. If src, dst have different size and flg_depth==0, color is interpolated with GL_LINEAR.
+
+  `void mjr_blitBuffer(mjrRect src, mjrRect dst, int flg_color, int flg_depth, mjrContext* con)` in C.
+
+  `mjrRect` crosses as `{left, bottom, width, height}`, its fields in the order the C struct declares them.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_blitBuffer(src, dst, flg_color, flg_depth, con),
+    do: Native.mjr_blitBuffer(src, dst, flg_color, flg_depth, con)
+
+  @doc """
   `mjr_setAux` — Set Aux buffer for custom OpenGL rendering (call restoreBuffer when done).
 
   `void mjr_setAux(int index, mjrContext* con)` in C.
@@ -1639,6 +1687,18 @@ defmodule ExMujoco.Api do
   def mjr_setAux(index, con), do: Native.mjr_setAux(index, con)
 
   @doc """
+  `mjr_blitAux` — Blit from Aux buffer to con->currentBuffer.
+
+  `void mjr_blitAux(int index, mjrRect src, int left, int bottom, mjrContext* con)` in C.
+
+  `mjrRect` crosses as `{left, bottom, width, height}`, its fields in the order the C struct declares them.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_blitAux(index, src, left, bottom, con),
+    do: Native.mjr_blitAux(index, src, left, bottom, con)
+
+  @doc """
   `mjr_text` — Draw text at (x,y) in relative coordinates; font is mjtFont.
 
   `void mjr_text(int font, char* txt, mjrContext* con, float x, float y, float r, float g, float b)` in C.
@@ -1646,6 +1706,52 @@ defmodule ExMujoco.Api do
   @doc group: "OpenGL rendering"
 
   def mjr_text(font, txt, con, x, y, r, g, b), do: Native.mjr_text(font, txt, con, x, y, r, g, b)
+
+  @doc """
+  `mjr_overlay` — Draw text overlay; font is mjtFont; gridpos is mjtGridPos.
+
+  `void mjr_overlay(int font, int gridpos, mjrRect viewport, char* overlay, char* overlay2, mjrContext* con)` in C.
+
+  `mjrRect` crosses as `{left, bottom, width, height}`, its fields in the order the C struct declares them.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_overlay(font, gridpos, viewport, overlay, overlay2, con),
+    do: Native.mjr_overlay(font, gridpos, viewport, overlay, overlay2, con)
+
+  @doc """
+  `mjr_maxViewport` — Get maximum viewport for active buffer.
+
+  `mjrRect mjr_maxViewport(mjrContext* con)` in C.
+
+  `mjrRect` crosses as `{left, bottom, width, height}`, its fields in the order the C struct declares them.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_maxViewport(con), do: Native.mjr_maxViewport(con)
+
+  @doc """
+  `mjr_rectangle` — Draw rectangle.
+
+  `void mjr_rectangle(mjrRect viewport, float r, float g, float b, float a)` in C.
+
+  `mjrRect` crosses as `{left, bottom, width, height}`, its fields in the order the C struct declares them.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_rectangle(viewport, r, g, b, a), do: Native.mjr_rectangle(viewport, r, g, b, a)
+
+  @doc """
+  `mjr_label` — Draw rectangle with centered text.
+
+  `void mjr_label(mjrRect viewport, int font, char* txt, float r, float g, float b, float a, float rt, float gt, float bt, mjrContext* con)` in C.
+
+  `mjrRect` crosses as `{left, bottom, width, height}`, its fields in the order the C struct declares them.
+  """
+  @doc group: "OpenGL rendering"
+
+  def mjr_label(viewport, font, txt, r, g, b, a, rt, gt, bt, con),
+    do: Native.mjr_label(viewport, font, txt, r, g, b, a, rt, gt, bt, con)
 
   @doc """
   `mjr_finish` — Call glFinish.

@@ -68,6 +68,16 @@ parent in `mjs_attach` — also accepts `nil`, which passes the null pointer. `m
 the element a handle points at and does not clear the handle; MuJoCo's own Python bindings hand
 out the same borrowed pointer.
 
+A struct MuJoCo takes or answers by value crosses as the tuple of its fields, in the order the C
+struct declares them — `mjrRect` is `{left, bottom, width, height}`, and the generated doc of a
+function that takes or answers one says so. A struct is in that table (`@by_value` in
+`ExMujoco.Gen.Api`) only with the C++ helpers that cross between the tuple and the struct
+(`exmujoco::rect_of`, `exmujoco::rect_tuple`), and a length in `lengths` may name a field of one:
+`mjr_readPixels` sizes its two buffers `viewport.width * viewport.height * 3` and
+`viewport.width * viewport.height`. `mjr_rectangle` draws through the current OpenGL context
+without being handed one, so it is named in `Api.draws_without_context?/1` and takes its
+`gl::Session` from there.
+
 A buffer is bindable when its length is known: an extent the declaration states
 (`const mjtNum vec[3]`) or one `c_src/overrides.json` gives in `lengths` as an
 arithmetic expression over the function's own `int` parameters — `mju_eye`'s

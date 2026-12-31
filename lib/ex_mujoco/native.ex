@@ -2011,9 +2011,28 @@ defmodule ExMujoco.Native do
 
   def mjr_setBuffer(_framebuffer, _con), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mjr_readPixels(_viewport, _con), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_drawPixels(_rgb, _depth, _viewport, _con), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_blitBuffer(_src, _dst, _flg_color, _flg_depth, _con),
+    do: :erlang.nif_error(:nif_not_loaded)
+
   def mjr_setAux(_index, _con), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mjr_blitAux(_index, _src, _left, _bottom, _con), do: :erlang.nif_error(:nif_not_loaded)
+
   def mjr_text(_font, _txt, _con, _x, _y, _r, _g, _b), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_overlay(_font, _gridpos, _viewport, _overlay, _overlay2, _con),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_maxViewport(_con), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_rectangle(_viewport, _r, _g, _b, _a), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjr_label(_viewport, _font, _txt, _r, _g, _b, _a, _rt, _gt, _bt, _con),
+    do: :erlang.nif_error(:nif_not_loaded)
 
   def mjr_finish(), do: :erlang.nif_error(:nif_not_loaded)
 

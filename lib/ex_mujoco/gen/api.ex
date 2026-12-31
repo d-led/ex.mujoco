@@ -30,6 +30,7 @@ defmodule ExMujoco.Gen.Api do
     string: "string",
     buffer: "buffer",
     resource: "resource",
+    struct: "struct",
     opaque: "opaque",
     callback: "callback"
   }
@@ -80,6 +81,32 @@ defmodule ExMujoco.Gen.Api do
 
   @doc "Whether a struct is one of the spec's element family."
   def element_struct?(name), do: Map.get(@resources, name, %{}) |> Map.get(:element, false)
+
+  # A struct MuJoCo takes or answers by value: a value with no identity, so a
+  # tuple of its fields is the whole of it. `fields` is the order the C struct
+  # declares them (`mjrRect` is `{left, bottom, width, height}`), `tuple` the
+  # C++ type the NIF carries those fields in, and `to_c` / `from_c` the helpers
+  # in `c_src/ex_mujoco_nif.cpp` that cross between the tuple and the struct.
+  @by_value %{
+    "mjrRect" => %{
+      fields: ~w(left bottom width height),
+      tuple: "std::tuple<int64_t, int64_t, int64_t, int64_t>",
+      to_c: "exmujoco::rect_of",
+      from_c: "exmujoco::rect_tuple"
+    }
+  }
+
+  @doc """
+  A struct MuJoCo passes by value, as the fields a tuple carries, or nil.
+  """
+  def by_value(name), do: Map.get(@by_value, name)
+
+  @doc """
+  Functions that draw through the current OpenGL context without being handed
+  one: `mjr_rectangle` sets the viewport and draws quads itself, so the binding
+  takes a `gl::Session` although no parameter names an `mjrContext`.
+  """
+  def draws_without_context?(name), do: name == "mjr_rectangle"
 
   # What a whole number is once clang has resolved the typedefs: `mjtNum` is a
   # `double`, `mjtSize` an `unsigned long`, `mjtBool` a `_Bool`.
@@ -263,7 +290,7 @@ defmodule ExMujoco.Gen.Api do
       callback?(canonical) -> :callback
       array != nil -> :buffer
       type.pointers > 0 -> pointer_kind(type, canonical)
-      true -> value_kind(base_of(canonical))
+      true -> value_kind(type.name, base_of(canonical))
     end
   end
 
@@ -279,10 +306,15 @@ defmodule ExMujoco.Gen.Api do
     end
   end
 
-  defp value_kind(base) when base in @floats, do: :float
-  defp value_kind("enum " <> _), do: :integer
-  defp value_kind(base) when base in @integers, do: :integer
-  defp value_kind(_base), do: :opaque
+  defp value_kind(name, base) do
+    cond do
+      Map.has_key?(@by_value, name) -> :struct
+      base in @floats -> :float
+      String.starts_with?(base, "enum ") -> :integer
+      base in @integers -> :integer
+      true -> :opaque
+    end
+  end
 
   defp element?(base) do
     base in @floats or base in @integers or String.starts_with?(base, "enum ")

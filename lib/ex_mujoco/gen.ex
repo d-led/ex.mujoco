@@ -362,10 +362,23 @@ defmodule ExMujoco.Gen do
         Enum.any?(function.parameters, &(&1.kind == :integer and &1.name == parameter))
 
       [parameter, field] ->
-        count_field?(resource_struct(function, parameter), field, structs)
+        count_field?(resource_struct(function, parameter), field, structs) or
+          struct_field?(function, parameter, field)
 
       _ ->
         false
+    end
+  end
+
+  # A field of a struct passed by value — `viewport.width` for `mjr_readPixels`,
+  # whose buffers are the size of the rect it is given.
+  defp struct_field?(function, parameter, field) do
+    with %{kind: :struct, type: %{name: name}} <-
+           Enum.find(function.parameters, &(&1.name == parameter)),
+         %{fields: fields} <- Api.by_value(name) do
+      field in fields
+    else
+      _ -> false
     end
   end
 

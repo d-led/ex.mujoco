@@ -101,9 +101,12 @@ std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> hold_element(
 template <typename Pointer>
 Pointer *element_as(fine::ResourcePtr<exmujoco::Element> handle, const char *type,
                     ErlNifEnv *env) {
+  // `raise_argument` throws, so there is nothing to hand back after it — and
+  // nothing written after it either: MSVC sees the statement unreachable and
+  // /WX takes that for an error, which is why the return is the one both paths
+  // share.
   if (std::strcmp(handle->type, type) != 0) {
     raise_argument(env, std::string("expected a ") + type + ", got a " + handle->type);
-    throw;
   }
   return static_cast<Pointer *>(handle->typed);
 }
@@ -118,6 +121,24 @@ Pointer *element_or_null(fine::Term term, const char *type, ErlNifEnv *env) {
   }
   return element_as<Pointer>(
       fine::decode<fine::ResourcePtr<exmujoco::Element>>(env, term), type, env);
+}
+
+// A struct MuJoCo takes or answers by value crosses as the tuple of its fields,
+// in the order the C struct declares them: `mjrRect` is
+// `{left, bottom, width, height}` and nothing else, because a value has no
+// identity to hold onto. `rect_of` builds the C struct from the tuple the NIF
+// decoded, `rect_tuple` the other way for the one MuJoCo answers.
+inline mjrRect rect_of(const std::tuple<int64_t, int64_t, int64_t, int64_t> &fields) {
+  mjrRect rect;
+  rect.left = static_cast<int>(std::get<0>(fields));
+  rect.bottom = static_cast<int>(std::get<1>(fields));
+  rect.width = static_cast<int>(std::get<2>(fields));
+  rect.height = static_cast<int>(std::get<3>(fields));
+  return rect;
+}
+
+inline std::tuple<int64_t, int64_t, int64_t, int64_t> rect_tuple(const mjrRect &rect) {
+  return {rect.left, rect.bottom, rect.width, rect.height};
 }
 
 namespace {

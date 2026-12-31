@@ -1225,6 +1225,29 @@ fine::Atom mjr_setBuffer(ErlNifEnv *env, int64_t framebuffer, fine::ResourcePtr<
 }
 FINE_NIF(mjr_setBuffer, 0);
 
+// Read pixels from current OpenGL framebuffer to client buffer. Viewport is in OpenGL framebuffer; client buffer starts at (0,0).
+std::tuple<ErlNifBinary, ErlNifBinary> mjr_readPixels(ErlNifEnv *env, std::tuple<int64_t, int64_t, int64_t, int64_t> viewport, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::OutBuffer rgb_out(static_cast<size_t>((std::get<2>(viewport) * std::get<3>(viewport) * 3)) * sizeof(unsigned char));
+  exmujoco::OutBuffer depth_out(static_cast<size_t>((std::get<2>(viewport) * std::get<3>(viewport))) * sizeof(float));
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_readPixels(reinterpret_cast<unsigned char *>(rgb_out.data()), reinterpret_cast<float *>(depth_out.data()), exmujoco::rect_of(viewport), con->context); });
+  return std::make_tuple(rgb_out.release(), depth_out.release());
+}
+FINE_NIF(mjr_readPixels, 0);
+
+// Draw pixels from client buffer to current OpenGL framebuffer. Viewport is in OpenGL framebuffer; client buffer starts at (0,0).
+fine::Atom mjr_drawPixels(ErlNifEnv *env, ErlNifBinary rgb, ErlNifBinary depth, std::tuple<int64_t, int64_t, int64_t, int64_t> viewport, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_drawPixels(reinterpret_cast<const unsigned char *>(rgb.data), reinterpret_cast<const float *>(depth.data), exmujoco::rect_of(viewport), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_drawPixels, 0);
+
+// Blit from src viewpoint in current framebuffer to dst viewport in other framebuffer. If src, dst have different size and flg_depth==0, color is interpolated with GL_LINEAR.
+fine::Atom mjr_blitBuffer(ErlNifEnv *env, std::tuple<int64_t, int64_t, int64_t, int64_t> src, std::tuple<int64_t, int64_t, int64_t, int64_t> dst, int64_t flg_color, int64_t flg_depth, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_blitBuffer(exmujoco::rect_of(src), exmujoco::rect_of(dst), static_cast<int>(flg_color), static_cast<int>(flg_depth), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_blitBuffer, 0);
+
 // Set Aux buffer for custom OpenGL rendering (call restoreBuffer when done).
 fine::Atom mjr_setAux(ErlNifEnv *env, int64_t index, fine::ResourcePtr<exmujoco::Context> con) {
   exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_setAux(static_cast<int>(index), con->context); });
@@ -1232,12 +1255,46 @@ fine::Atom mjr_setAux(ErlNifEnv *env, int64_t index, fine::ResourcePtr<exmujoco:
 }
 FINE_NIF(mjr_setAux, 0);
 
+// Blit from Aux buffer to con->currentBuffer.
+fine::Atom mjr_blitAux(ErlNifEnv *env, int64_t index, std::tuple<int64_t, int64_t, int64_t, int64_t> src, int64_t left, int64_t bottom, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_blitAux(static_cast<int>(index), exmujoco::rect_of(src), static_cast<int>(left), static_cast<int>(bottom), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_blitAux, 0);
+
 // Draw text at (x,y) in relative coordinates; font is mjtFont.
 fine::Atom mjr_text(ErlNifEnv *env, int64_t font, std::string txt, fine::ResourcePtr<exmujoco::Context> con, double x, double y, double r, double g, double b) {
   exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_text(static_cast<int>(font), txt.c_str(), con->context, static_cast<float>(x), static_cast<float>(y), static_cast<float>(r), static_cast<float>(g), static_cast<float>(b)); });
   return exmujoco::ok();
 }
 FINE_NIF(mjr_text, 0);
+
+// Draw text overlay; font is mjtFont; gridpos is mjtGridPos.
+fine::Atom mjr_overlay(ErlNifEnv *env, int64_t font, int64_t gridpos, std::tuple<int64_t, int64_t, int64_t, int64_t> viewport, std::string overlay, std::string overlay2, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_overlay(static_cast<int>(font), static_cast<int>(gridpos), exmujoco::rect_of(viewport), overlay.c_str(), overlay2.c_str(), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_overlay, 0);
+
+// Get maximum viewport for active buffer.
+std::tuple<int64_t, int64_t, int64_t, int64_t> mjr_maxViewport(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Context> con) {
+  return exmujoco::rect_tuple(exmujoco::call([&] { exmujoco::gl::Session session; return ::mjr_maxViewport(con->context); }));
+}
+FINE_NIF(mjr_maxViewport, 0);
+
+// Draw rectangle.
+fine::Atom mjr_rectangle(ErlNifEnv *env, std::tuple<int64_t, int64_t, int64_t, int64_t> viewport, double r, double g, double b, double a) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_rectangle(exmujoco::rect_of(viewport), static_cast<float>(r), static_cast<float>(g), static_cast<float>(b), static_cast<float>(a)); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_rectangle, 0);
+
+// Draw rectangle with centered text.
+fine::Atom mjr_label(ErlNifEnv *env, std::tuple<int64_t, int64_t, int64_t, int64_t> viewport, int64_t font, std::string txt, double r, double g, double b, double a, double rt, double gt, double bt, fine::ResourcePtr<exmujoco::Context> con) {
+  exmujoco::call([&] { exmujoco::gl::Session session; ::mjr_label(exmujoco::rect_of(viewport), static_cast<int>(font), txt.c_str(), static_cast<float>(r), static_cast<float>(g), static_cast<float>(b), static_cast<float>(a), static_cast<float>(rt), static_cast<float>(gt), static_cast<float>(bt), con->context); });
+  return exmujoco::ok();
+}
+FINE_NIF(mjr_label, 0);
 
 // Call glFinish.
 fine::Atom mjr_finish(ErlNifEnv *env) {

@@ -283,6 +283,54 @@ defmodule ExMujoco.RendererTest do
     end
   end
 
+  describe "a viewport crosses as its four numbers" do
+    test "the largest viewport the context draws is its buffer's size", %{renderer: renderer} do
+      context = Renderer.context(renderer)
+      :ok = Api.mjr_setBuffer(Types.Framebuffer.offscreen(), context)
+
+      assert {0, 0, 64, 64} == Api.mjr_maxViewport(context)
+    end
+
+    test "pixels come back the size the viewport names", %{renderer: renderer} do
+      context = Renderer.context(renderer)
+      :ok = Api.mjr_setBuffer(Types.Framebuffer.offscreen(), context)
+
+      {rgb, depth} = Api.mjr_readPixels({0, 0, 64, 64}, context)
+
+      assert byte_size(rgb) == 64 * 64 * 3
+      assert byte_size(depth) == 64 * 64 * 4
+    end
+
+    test "a viewport of no size reads back nothing", %{renderer: renderer} do
+      context = Renderer.context(renderer)
+
+      assert {<<>>, <<>>} == Api.mjr_readPixels({0, 0, 0, 0}, context)
+    end
+
+    test "pixels are drawn from a buffer of the viewport's size", %{renderer: renderer} do
+      context = Renderer.context(renderer)
+      depth = :binary.copy(<<1.0::float-native-size(32)>>, 4 * 4)
+
+      error =
+        assert_raise ArgumentError, fn ->
+          Api.mjr_drawPixels(<<0, 0, 0>>, depth, {0, 0, 4, 4}, context)
+        end
+
+      assert error.message =~ "rgb: unsigned char[viewport.width * viewport.height * 3]"
+      assert error.message =~ "48 bytes"
+    end
+
+    test "a rectangle fills the viewport with the colour it was given", %{renderer: renderer} do
+      context = Renderer.context(renderer)
+      :ok = Api.mjr_setBuffer(Types.Framebuffer.offscreen(), context)
+
+      :ok = Api.mjr_rectangle({0, 0, 64, 64}, 1.0, 0.0, 0.0, 1.0)
+      {rgb, _depth} = Api.mjr_readPixels({0, 0, 64, 64}, context)
+
+      assert <<255, 0, 0, _rest::binary>> = rgb
+    end
+  end
+
   describe "the flags a pass draws with" do
     test "a colour pass is the same picture however many passes came before it", %{
       renderer: renderer,

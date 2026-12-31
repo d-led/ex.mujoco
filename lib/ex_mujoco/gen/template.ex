@@ -26,7 +26,8 @@ defmodule ExMujoco.Gen.Template do
     "int" => 4,
     "mjtBool" => 1,
     "mjtByte" => 1,
-    "char" => 1
+    "char" => 1,
+    "unsigned char" => 1
   }
 
   # ------------------------------------------------------------------ Elixir
@@ -389,12 +390,22 @@ defmodule ExMujoco.Gen.Template do
       end)
 
     signature = "#{function.name}(#{join_head(params)})"
-    call = "#{gl_session(function)}::#{function.name}(#{arguments(function, manifest)})"
 
     case outs do
-      [] -> plain_nif(function, signature, call, manifest)
-      outs -> buffer_nif(function, signature, call, manifest, outs)
+      [] -> plain_nif(function, signature, manifest)
+      outs -> buffer_nif(function, signature, manifest, outs)
     end
+  end
+
+  # The call inside `exmujoco::call`'s lambda: the OpenGL session first when the
+  # call draws, then the call — answering a value or nothing. The session is a
+  # declaration, so it cannot sit inside the `return` expression.
+  defp call_body(function, manifest, answer?) do
+    call = "::#{function.name}(#{arguments(function, manifest)})"
+
+    if answer?,
+      do: "#{gl_session(function)}return #{call};",
+      else: "#{gl_session(function)}#{call};"
   end
 
   # A call that takes a render context draws through the calling thread's OpenGL
@@ -403,7 +414,10 @@ defmodule ExMujoco.Gen.Template do
   # machine without one answers a MuJoCo error rather than an unwinding
   # exception, and it is the mutex in `gl::Session` that serialises two calls.
   defp gl_session(function) do
-    draws = Enum.any?(function.parameters, &(&1.kind == :resource and gl_resource?(&1)))
+    draws =
+      Api.draws_without_context?(function.name) or
+        Enum.any?(function.parameters, &(&1.kind == :resource and gl_resource?(&1)))
+
     if draws, do: "exmujoco::gl::Session session; ", else: ""
   end
 
@@ -415,7 +429,7 @@ defmodule ExMujoco.Gen.Template do
     Enum.map_join(function.parameters, ", ", &cpp_argument(&1, function, manifest))
   end
 
-  defp plain_nif(function, signature, call, manifest) do
+  defp plain_nif(function, signature, manifest) do
     case answer_kind(function, manifest) do
       :void ->
         # Fine's `nif_impl` stores the answer in a local, so a NIF cannot return
@@ -423,7 +437,7 @@ defmodule ExMujoco.Gen.Template do
         """
         // #{one_line(function.doc)}
         fine::Atom #{signature} {
-          exmujoco::call([&] { #{call}; });
+          exmujoco::call([&] { #{call_body(function, manifest, false)} });
           return exmujoco::ok();
         }
         FINE_NIF(#{function.name}, 0);
@@ -436,13 +450,13 @@ defmodule ExMujoco.Gen.Template do
         """
         // #{one_line(function.doc)}
         #{resource_answer(resource)} #{signature} {
-          return exmujoco::hold<exmujoco::#{resource.resource}>(exmujoco::call([&] { return #{call}; }));
+          return exmujoco::hold<exmujoco::#{resource.resource}>(exmujoco::call([&] { #{call_body(function, manifest, true)} }));
         }
         FINE_NIF(#{function.name}, 0);
         """
 
       :element ->
-        element_nif(function, signature, call)
+        element_nif(function, signature, manifest)
 
       :string ->
         # MuJoCo's `const char*` answers `:nil` when it is `nullptr`, and the
@@ -452,9 +466,20 @@ defmodule ExMujoco.Gen.Template do
         """
         // #{one_line(function.doc)}
         std::variant<std::string, fine::Atom> #{signature} {
-          const char *answer = exmujoco::call([&] { return #{call}; });
+          const char *answer = exmujoco::call([&] { #{call_body(function, manifest, true)} });
           if (answer == nullptr) return exmujoco::nil();
           return std::string(answer);
+        }
+        FINE_NIF(#{function.name}, 0);
+        """
+
+      {:by_value, name} ->
+        by_value = Api.by_value(name)
+
+        """
+        // #{one_line(function.doc)}
+        #{by_value.tuple} #{signature} {
+          return #{by_value.from_c}(exmujoco::call([&] { #{call_body(function, manifest, true)} }));
         }
         FINE_NIF(#{function.name}, 0);
         """
@@ -463,7 +488,7 @@ defmodule ExMujoco.Gen.Template do
         """
         // #{one_line(function.doc)}
         #{type} #{signature} {
-          return exmujoco::call([&] { return #{call}; });
+          return exmujoco::call([&] { #{call_body(function, manifest, true)} });
         }
         FINE_NIF(#{function.name}, 0);
         """
@@ -475,11 +500,11 @@ defmodule ExMujoco.Gen.Template do
   # handle keeps the spec the call was made on alive, because the element lives
   # in the tree that spec owns; what it was obtained as is what a parameter of a
   # concrete type can take.
-  defp element_nif(function, signature, call) do
+  defp element_nif(function, signature, manifest) do
     """
     // #{one_line(function.doc)}
     #{resource_answer(element_resource())} #{signature} {
-      return exmujoco::hold_element(exmujoco::call([&] { return #{call}; }), #{spec_source(function)}, \"#{function.returns.name}\");
+      return exmujoco::hold_element(exmujoco::call([&] { #{call_body(function, manifest, true)} }), #{spec_source(function)}, \"#{function.returns.name}\");
     }
     FINE_NIF(#{function.name}, 0);
     """
@@ -516,32 +541,33 @@ defmodule ExMujoco.Gen.Template do
   # one) and the buffers otherwise. A buffer the overrides say the function also
   # reads is copied in from the argument first, so the caller's value is what C
   # starts from.
-  defp buffer_nif(function, signature, call, manifest, outs) do
+  defp buffer_nif(function, signature, manifest, outs) do
     allocations = Enum.map_join(outs, "\n", &out_buffer(&1, function, manifest))
+    body = fn answer? -> "exmujoco::call([&] { #{call_body(function, manifest, answer?)} })" end
 
     {type, invocation, result} =
       case answer_kind(function, manifest) do
         :void ->
-          {result_type(outs, nil), "exmujoco::call([&] { #{call}; });", result_value(outs, nil)}
+          {result_type(outs, nil), "#{body.(false)};", result_value(outs, nil)}
 
         :element ->
           {
             result_type(outs, resource_answer(element_resource())),
-            "#{resource_answer(element_resource())} answer = exmujoco::hold_element(exmujoco::call([&] { return #{call}; }), #{spec_source(function)}, \"#{function.returns.name}\");",
+            "#{resource_answer(element_resource())} answer = exmujoco::hold_element(#{body.(true)}, #{spec_source(function)}, \"#{function.returns.name}\");",
             result_value(outs, "answer")
           }
 
         {:resource, resource} ->
           {
             result_type(outs, resource_answer(resource)),
-            "#{resource_answer(resource)} answer = exmujoco::hold<exmujoco::#{resource.resource}>(exmujoco::call([&] { return #{call}; }));",
+            "#{resource_answer(resource)} answer = exmujoco::hold<exmujoco::#{resource.resource}>(#{body.(true)});",
             result_value(outs, "answer")
           }
 
         answer ->
           {
             result_type(outs, answer),
-            "#{answer} answer = exmujoco::call([&] { return #{call}; });",
+            "#{answer} answer = #{body.(true)};",
             result_value(outs, "answer")
           }
       end
@@ -621,30 +647,39 @@ defmodule ExMujoco.Gen.Template do
   end
 
   defp cpp_field(function, parameter, field) do
-    case resource_struct(function, parameter) do
-      "mjModel" -> "#{safe_name(parameter)}->model->#{field}"
-      "mjData" -> "#{safe_name(parameter)}->data->#{field}"
+    case field_owner(function, parameter) do
+      {:resource, "mjModel"} -> "#{safe_name(parameter)}->model->#{field}"
+      {:resource, "mjData"} -> "#{safe_name(parameter)}->data->#{field}"
+      {:struct, name} -> "std::get<#{field_index(name, field)}>(#{safe_name(parameter)})"
     end
   end
 
   defp elixir_field(function, parameter, field) do
-    case resource_struct(function, parameter) do
-      "mjModel" -> "ExMujoco.Model.#{field}(#{safe_name(parameter)})"
-      "mjData" -> "ExMujoco.Data.#{field}(#{safe_name(parameter)})"
+    case field_owner(function, parameter) do
+      {:resource, "mjModel"} -> "ExMujoco.Model.#{field}(#{safe_name(parameter)})"
+      {:resource, "mjData"} -> "ExMujoco.Data.#{field}(#{safe_name(parameter)})"
+      {:struct, name} -> "elem(#{safe_name(parameter)}, #{field_index(name, field)})"
     end
   end
 
-  defp resource_struct(function, parameter) do
+  defp field_owner(function, parameter) do
     case Enum.find(function.parameters, &(&1.name == parameter)) do
-      %{kind: :resource, type: %{name: struct}} -> struct
+      %{kind: :resource, type: %{name: struct}} -> {:resource, struct}
+      %{kind: :struct, type: %{name: struct}} -> {:struct, struct}
       _ -> nil
     end
   end
+
+  defp field_index(struct, field),
+    do: Enum.find_index(Api.by_value(struct).fields, &(&1 == field))
 
   defp cpp_parameter_type(%{kind: :integer}, _function), do: "int64_t"
   defp cpp_parameter_type(%{kind: :float}, _function), do: "double"
   defp cpp_parameter_type(%{kind: :string}, _function), do: "std::string"
   defp cpp_parameter_type(%{kind: :buffer}, _function), do: "ErlNifBinary"
+
+  defp cpp_parameter_type(%{kind: :struct, type: %{name: name}}, _function),
+    do: Api.by_value(name).tuple
 
   defp cpp_parameter_type(%{kind: :resource, type: %{name: name}} = parameter, function) do
     if nullable_element?(function, parameter) do
@@ -677,6 +712,9 @@ defmodule ExMujoco.Gen.Template do
 
   defp cpp_argument(%{kind: :string, name: name}, _function, _manifest),
     do: "#{safe_name(name)}.c_str()"
+
+  defp cpp_argument(%{kind: :struct, type: %{name: name}, name: parameter}, _function, _manifest),
+    do: "#{Api.by_value(name).to_c}(#{safe_name(parameter)})"
 
   defp cpp_argument(
          %{kind: :resource, type: %{name: type}, name: name} = parameter,
@@ -720,6 +758,13 @@ defmodule ExMujoco.Gen.Template do
   defp return_kind(%{name: name, pointers: 0})
        when name in ["int", "mjtSize", "size_t", "uintptr_t", "mjtBool", "mjtByte"],
        do: "int64_t"
+
+  defp return_kind(%{name: name, pointers: 0}) do
+    case Api.by_value(name) do
+      nil -> :unsupported
+      _by_value -> {:by_value, name}
+    end
+  end
 
   defp return_kind(_other), do: :unsupported
 
@@ -844,7 +889,7 @@ defmodule ExMujoco.Gen.Template do
 
     """
     @doc \"\"\"
-    #{summary}
+    #{summary}#{by_value_note(function)}
     \"\"\"
     #{group(function)}
     """
@@ -858,6 +903,27 @@ defmodule ExMujoco.Gen.Template do
       end)
 
     "#{function.returns.name}#{String.duplicate("*", function.returns.pointers)} #{function.name}(#{params})"
+  end
+
+  # A struct passed or answered by value crosses as a tuple of its fields — the
+  # one thing about such a signature a caller cannot read off the C declaration.
+  defp by_value_note(function) do
+    answered =
+      case return_kind(function.returns) do
+        {:by_value, name} -> [name]
+        _ -> []
+      end
+
+    structs =
+      function.parameters
+      |> Enum.filter(&(&1.kind == :struct))
+      |> Enum.map(& &1.type.name)
+      |> Enum.concat(answered)
+      |> Enum.uniq()
+
+    Enum.map_join(structs, "", fn name ->
+      "\n\n`#{name}` crosses as `{#{Enum.join(Api.by_value(name).fields, ", ")}}`, its fields in the order the C struct declares them."
+    end)
   end
 
   # ------------------------------------------------------------------ enums
@@ -1240,6 +1306,7 @@ defmodule ExMujoco.Gen.Template do
             :float,
             :string,
             :resource,
+            :struct,
             :buffer
           ])
       )
@@ -1316,7 +1383,13 @@ defmodule ExMujoco.Gen.Template do
     end
   end
 
+  defp return_reason(%{returns: %{pointers: 0, name: name}}),
+    do: "it answers a `#{name}` by value, and a NIF carries no such struct yet"
+
   defp return_reason(_function), do: "its return type is not one a NIF can answer"
+
+  defp parameter_reason(%{kind: :opaque, type: %{pointers: 0} = type}, _function, _manifest),
+    do: "it takes a `#{type.name}` by value, and a NIF carries no such struct yet"
 
   defp parameter_reason(%{kind: :opaque, type: type}, _function, _manifest),
     do: "it takes a `#{type.name}` pointer that a NIF cannot honestly make up"

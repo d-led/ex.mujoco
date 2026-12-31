@@ -61,11 +61,24 @@ defmodule ExMujoco.GenTest do
       assert Template.unexpressible_reason(unsized) =~ "length"
     end
 
-    test "a struct passed by value is not expressible" do
+    test "a struct the table carries crosses by value as its fields" do
+      # `mjrRect` is four numbers: a viewport crosses as
+      # `{left, bottom, width, height}`, which is what a NIF can carry of a
+      # struct that has no identity of its own.
       function = Enum.find(all_functions(), &(&1.name == "mjr_rectangle"))
 
+      assert Api.by_value("mjrRect").fields == ~w(left bottom width height)
+      assert Template.expressible?(function)
+    end
+
+    test "a struct passed by value that the table does not carry stays out" do
+      # `mjui_themeSpacing` answers an `mjuiThemeSpacing` struct: four integers
+      # nobody here has decided to lay out as a tuple.
+      function = Enum.find(all_functions(), &(&1.name == "mjui_themeSpacing"))
+
+      assert Enum.all?(function.parameters, &(&1.kind == :integer))
       refute Template.expressible?(function)
-      assert Template.unexpressible_reason(function) =~ "mjrRect"
+      assert Template.unexpressible_reason(function) =~ "mjuiThemeSpacing"
     end
 
     test "a struct held as a reference is a resource, not a pointer to make up" do
@@ -139,11 +152,11 @@ defmodule ExMujoco.GenTest do
       assert Enum.map(function.parameters, & &1.kind) == [:string, :callback]
     end
 
-    test "a struct passed by value is the struct clang names" do
+    test "a struct passed by value is the struct clang names, and its own kind" do
       function = Enum.find(all_functions(), &(&1.name == "mjr_rectangle"))
       viewport = hd(function.parameters)
 
-      assert viewport.kind == :opaque
+      assert viewport.kind == :struct
       assert viewport.type.canonical == "struct mjrRect_"
     end
 
