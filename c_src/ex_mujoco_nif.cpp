@@ -141,6 +141,17 @@ inline std::tuple<int64_t, int64_t, int64_t, int64_t> rect_tuple(const mjrRect &
   return {rect.left, rect.bottom, rect.width, rect.height};
 }
 
+// An array argument the caller may leave out: `nil` is the null pointer C says
+// means "not given", which is how `mjs_setToPosition` takes a damping value or
+// a damping ratio and never both. The binary is the caller's own — MuJoCo reads
+// it, and the binding checks its length before the call.
+template <typename Number> Number *array_or_null(fine::Term term, ErlNifEnv *env) {
+  if (term == fine::Term(enif_make_atom(env, "nil"))) {
+    return nullptr;
+  }
+  return reinterpret_cast<Number *>(fine::decode<ErlNifBinary>(env, term).data);
+}
+
 namespace {
 
 // ---------------------------------------------------------------------- helpers

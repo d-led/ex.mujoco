@@ -89,7 +89,11 @@ binary when the call returns `void` and there is one, a tuple of the return
 value (when there is one) and the buffers otherwise. A writable buffer the
 function also reads — `mju_addTo`'s `res = res + vec`, `mju_cholFactor`'s matrix
 — is named in `reads` and stays an argument: the caller's value is copied in,
-updated, and handed back. The generator raises when a length names something
+updated, and handed back. A `double[n]` argument that MuJoCo only reads is named
+in `inputs`, as `"optional"` when C lets it be a null pointer:
+`mjs_setToPosition` takes a damping value or a damping ratio and never both, and
+`nil` is the one left out. An input is the caller's binary, not an allocation of
+the wrapper's, and the answer says nothing about it. The generator raises when a length names something
 that is not a buffer, not an `int` parameter of that function and not a count
 field of a model or data it is given, and when a read names something that is
 no buffer.

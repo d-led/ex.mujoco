@@ -382,11 +382,11 @@ defmodule ExMujoco.Gen.Template do
 
   defp function_nif(function, manifest) do
     passed = passed_parameters(function, manifest)
-    outs = written_buffers(function)
+    outs = written_buffers(function, manifest)
 
     params =
       Enum.map_join(passed, ", ", fn parameter ->
-        "#{cpp_parameter_type(parameter, function)} #{cpp_name(parameter)}"
+        "#{cpp_parameter_type(parameter, function, manifest)} #{cpp_name(parameter)}"
       end)
 
     signature = "#{function.name}(#{join_head(params)})"
@@ -673,15 +673,24 @@ defmodule ExMujoco.Gen.Template do
   defp field_index(struct, field),
     do: Enum.find_index(Api.by_value(struct).fields, &(&1 == field))
 
-  defp cpp_parameter_type(%{kind: :integer}, _function), do: "int64_t"
-  defp cpp_parameter_type(%{kind: :float}, _function), do: "double"
-  defp cpp_parameter_type(%{kind: :string}, _function), do: "std::string"
-  defp cpp_parameter_type(%{kind: :buffer}, _function), do: "ErlNifBinary"
+  defp cpp_parameter_type(%{kind: :integer}, _function, _manifest), do: "int64_t"
+  defp cpp_parameter_type(%{kind: :float}, _function, _manifest), do: "double"
+  defp cpp_parameter_type(%{kind: :string}, _function, _manifest), do: "std::string"
 
-  defp cpp_parameter_type(%{kind: :struct, type: %{name: name}}, _function),
+  defp cpp_parameter_type(%{kind: :buffer} = parameter, function, manifest) do
+    if input_kind(function, parameter, manifest) == "optional",
+      do: "fine::Term",
+      else: "ErlNifBinary"
+  end
+
+  defp cpp_parameter_type(%{kind: :struct, type: %{name: name}}, _function, _manifest),
     do: Api.by_value(name).tuple
 
-  defp cpp_parameter_type(%{kind: :resource, type: %{name: name}} = parameter, function) do
+  defp cpp_parameter_type(
+         %{kind: :resource, type: %{name: name}} = parameter,
+         function,
+         _manifest
+       ) do
     if nullable_element?(function, parameter) do
       "fine::Term"
     else
@@ -706,15 +715,33 @@ defmodule ExMujoco.Gen.Template do
 
   defp cpp_name(parameter), do: parameter.name |> safe_name()
 
-  defp cpp_argument(%{kind: kind, type: type, name: name}, _function, _manifest)
-       when kind in [:integer, :float],
-       do: "static_cast<#{type.name}>(#{safe_name(name)})"
+  defp cpp_argument(%{kind: :integer, type: type, name: name}, _function, _manifest),
+    do: "static_cast<#{type.name}>(#{safe_name(name)})"
+
+  defp cpp_argument(%{kind: :float, type: type, name: name}, _function, _manifest),
+    do: "static_cast<#{type.name}>(#{safe_name(name)})"
 
   defp cpp_argument(%{kind: :string, name: name}, _function, _manifest),
     do: "#{safe_name(name)}.c_str()"
 
   defp cpp_argument(%{kind: :struct, type: %{name: name}, name: parameter}, _function, _manifest),
     do: "#{Api.by_value(name).to_c}(#{safe_name(parameter)})"
+
+  # A buffer the caller hands in: one the declaration is `const` about, one the
+  # overrides call an input MuJoCo only reads (the caller's binary, or `nil` for
+  # a null pointer when the input is optional), or — when neither — a buffer the
+  # C function fills, which the NIF allocated for it.
+  defp cpp_argument(
+         %{kind: :buffer, type: type, name: name} = parameter,
+         function,
+         manifest
+       ) do
+    case input_kind(function, parameter, manifest) do
+      "optional" -> "exmujoco::array_or_null<#{type.name}>(#{safe_name(name)}, env)"
+      "required" -> "reinterpret_cast<#{type.name} *>(#{safe_name(name)}.data)"
+      nil -> buffer_argument(type, name)
+    end
+  end
 
   defp cpp_argument(
          %{kind: :resource, type: %{name: type}, name: name} = parameter,
@@ -728,12 +755,10 @@ defmodule ExMujoco.Gen.Template do
     end
   end
 
-  defp cpp_argument(%{kind: :buffer, type: %{const: true, name: type}, name: name}, _, _),
+  defp buffer_argument(%{const: true, name: type}, name),
     do: "reinterpret_cast<const #{type} *>(#{safe_name(name)}.data)"
 
-  # A buffer the C function writes: the NIF's own binary, filled first from the
-  # argument when the function reads it (see `buffer_nif`).
-  defp cpp_argument(%{kind: :buffer, type: %{const: false, name: type}, name: name}, _, _),
+  defp buffer_argument(%{const: false, name: type}, name),
     do: "reinterpret_cast<#{type} *>(#{safe_name(name)}_out.data())"
 
   # A `mjsElement*` parameter takes any element: it is the base pointer every
@@ -867,7 +892,14 @@ defmodule ExMujoco.Gen.Template do
     |> Enum.map(fn {parameter, {extent, bytes}} ->
       what = "#{parameter.name}: #{parameter.type.name}[#{extent}]"
 
-      "  expect_buffer!(#{safe_name(parameter.name)}, #{inspect(what)}, #{bytes_expression(extent, bytes, function)})"
+      check =
+        "expect_buffer!(#{safe_name(parameter.name)}, #{inspect(what)}, #{bytes_expression(extent, bytes, function)})"
+
+      # An input MuJoCo lets be absent takes `nil` for the null pointer, so the
+      # binary is checked only when there is one.
+      if input_kind(function, parameter, manifest) == "optional",
+        do: "  if #{safe_name(parameter.name)} != nil, do: #{check}",
+        else: "  #{check}"
     end)
   end
 
@@ -1262,6 +1294,7 @@ defmodule ExMujoco.Gen.Template do
     notes: %{},
     lengths: %{},
     reads: MapSet.new(),
+    inputs: %{},
     returns: %{}
   }
 
@@ -1298,7 +1331,7 @@ defmodule ExMujoco.Gen.Template do
     not function.variadic and
       answer_kind(function, manifest) != :unsupported and
       not (return_kind(function.returns) == :string and
-             written_buffers(function) != []) and
+             written_buffers(function, manifest) != []) and
       Enum.all?(
         function.parameters,
         &(parameter_kind(&1, function, manifest) in [
@@ -1321,19 +1354,21 @@ defmodule ExMujoco.Gen.Template do
       answer_kind(function, manifest) == :unsupported ->
         return_reason(function)
 
-      # The six `mjs_setTo*` calls with `double[1]` arguments: the message is the
-      # answer and the arrays are out-parameters, which a NIF cannot answer
-      # together.
-      return_kind(function.returns) == :string and written_buffers(function) != [] ->
+      reason = parameter_reason_of(function, manifest) ->
+        reason
+
+      # A message the function answers beside buffers it writes: a NIF answers
+      # one thing, not a string and an array of bytes.
+      return_kind(function.returns) == :string and written_buffers(function, manifest) != [] ->
         "it answers a message and writes buffers, and a NIF answers one thing"
 
       true ->
-        Enum.find_value(
-          function.parameters,
-          "it is generated",
-          &parameter_reason(&1, function, manifest)
-        )
+        "it is generated"
     end
+  end
+
+  defp parameter_reason_of(function, manifest) do
+    Enum.find_value(function.parameters, &parameter_reason(&1, function, manifest))
   end
 
   # What the NIF answers with: nothing, a number, a string, or — where
@@ -1447,10 +1482,22 @@ defmodule ExMujoco.Gen.Template do
   defp literal_extent?(extent), do: match?({count, ""} when count > 0, Integer.parse(extent))
 
   # The buffers a call writes: the NIF allocates them and answers with them. One
-  # the overrides say the C function also reads (`reads`) is copied in from the
-  # argument first, and the caller hands it in like any other.
-  defp written_buffers(function) do
-    Enum.filter(function.parameters, &(&1.kind == :buffer and not &1.type.const))
+  # the overrides say the function also reads (`reads`) is copied in from the
+  # argument first, and the caller hands it in like any other; one the overrides
+  # call an input (`inputs`) MuJoCo only reads — the caller hands it in and the
+  # answer says nothing about it.
+  defp written_buffers(function, manifest) do
+    Enum.filter(
+      function.parameters,
+      &(&1.kind == :buffer and not &1.type.const and input_kind(function, &1, manifest) == nil)
+    )
+  end
+
+  # Whether the overrides say a buffer parameter is one MuJoCo reads and never
+  # fills — `"optional"` when the caller may leave it out, which C spells as a
+  # null pointer — or nil for a buffer the signature speaks for itself.
+  defp input_kind(function, parameter, manifest) do
+    manifest.inputs |> Map.get(function.name, %{}) |> Map.get(parameter.name)
   end
 
   # What the Elixir wrapper takes: every parameter but the buffers only the call
@@ -1458,7 +1505,7 @@ defmodule ExMujoco.Gen.Template do
   defp passed_parameters(function, manifest) do
     answered =
       function
-      |> written_buffers()
+      |> written_buffers(manifest)
       |> Enum.reject(&MapSet.member?(manifest.reads, "#{function.name}.#{&1.name}"))
       |> Enum.map(& &1.name)
       |> MapSet.new()

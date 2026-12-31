@@ -232,6 +232,7 @@ defmodule ExMujoco.Gen do
 
     verify_lengths!(known, overrides, structs)
     verify_reads!(known, overrides)
+    verify_inputs!(known, overrides)
     verify_returns!(known, overrides)
   end
 
@@ -421,6 +422,51 @@ defmodule ExMujoco.Gen do
     end
   end
 
+  # An `inputs` entry says a buffer parameter is one MuJoCo reads and never
+  # fills — `mjs_setToPosition`'s damping — and whether the caller may leave it
+  # out, which C spells as a null pointer. It has to name a buffer parameter of
+  # a function MuJoCo declares, and it cannot be a buffer `reads` already
+  # claims: a read buffer is handed back, an input is not.
+  defp verify_inputs!(known, overrides) do
+    bad =
+      for {function_name, inputs} <- overrides.inputs,
+          {parameter, mode} <- inputs,
+          problem = input_problem(known[function_name], function_name, parameter, mode, overrides),
+          problem != nil do
+        problem
+      end
+
+    if bad != [] do
+      raise """
+      c_src/overrides.json lists buffer inputs that do not fit the signature:
+
+      #{Enum.map_join(Enum.sort(bad), "\n", &("  " <> &1))}
+
+      An input is written `function: {parameter: "optional" | "required"}`, the
+      parameter is a buffer, and `reads` does not claim it.
+      """
+    end
+  end
+
+  defp input_problem(nil, function_name, _parameter, _mode, _overrides),
+    do: "#{function_name}: MuJoCo declares no such function"
+
+  defp input_problem(function, function_name, parameter, mode, overrides) do
+    cond do
+      mode not in ["optional", "required"] ->
+        "#{function_name}.#{parameter}: #{inspect(mode)} is neither optional nor required"
+
+      not Enum.any?(function.parameters, &(&1.kind == :buffer and &1.name == parameter)) ->
+        "#{function_name}.#{parameter}: not a buffer parameter"
+
+      MapSet.member?(overrides.reads, "#{function_name}.#{parameter}") ->
+        "#{function_name}.#{parameter}: `reads` hands the buffer back, an input does not"
+
+      true ->
+        nil
+    end
+  end
+
   defp overrides!(project_dir) do
     path = Path.join(project_dir, "c_src/overrides.json")
 
@@ -449,6 +495,7 @@ defmodule ExMujoco.Gen do
       notes: notes,
       lengths: lengths || %{},
       reads: MapSet.new(reads || []),
+      inputs: Map.get(decoded, "inputs") || %{},
       returns: Map.get(decoded, "returns") || %{}
     }
   end

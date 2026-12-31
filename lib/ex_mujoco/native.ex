@@ -2358,14 +2358,66 @@ defmodule ExMujoco.Native do
 
   def mjs_setToMotor(_actuator), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mjs_setToPosition(_actuator, _kp, _kv, _dampratio, _timeconst, _inheritrange),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToIntVelocity(_actuator, _kp, _kv, _dampratio, _timeconst, _inheritrange),
+    do: :erlang.nif_error(:nif_not_loaded)
+
   def mjs_setToVelocity(_actuator, _kv), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToOrientation(_actuator, _kp, _kv, _dampratio, _ctrlspec),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToPID(
+        _actuator,
+        _kp,
+        _kv,
+        _dampratio,
+        _ki,
+        _imax,
+        _slewmax,
+        _inheritrange,
+        _ctrlspec
+      ),
+      do: :erlang.nif_error(:nif_not_loaded)
 
   def mjs_setToDamper(_actuator, _kv), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjs_setToCylinder(_actuator, _timeconst, _bias, _area, _diameter),
     do: :erlang.nif_error(:nif_not_loaded)
 
+  def mjs_setToMuscle(
+        _actuator,
+        _timeconst,
+        _tausmooth,
+        _range,
+        _force,
+        _scale,
+        _lmin,
+        _lmax,
+        _vmax,
+        _fpmax,
+        _fvmax
+      ),
+      do: :erlang.nif_error(:nif_not_loaded)
+
   def mjs_setToAdhesion(_actuator, _gain), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjs_setToDCMotor(
+        _actuator,
+        _motorconst,
+        _resistance,
+        _nominal,
+        _saturation,
+        _inductance,
+        _cogging,
+        _controller,
+        _thermal,
+        _lugre,
+        _ctrlspec
+      ),
+      do: :erlang.nif_error(:nif_not_loaded)
 
   def mjs_addMesh(_s, _def), do: :erlang.nif_error(:nif_not_loaded)
 

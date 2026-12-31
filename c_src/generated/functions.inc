@@ -2432,6 +2432,22 @@ std::variant<std::string, fine::Atom> mjs_setToMotor(ErlNifEnv *env, fine::Resou
 }
 FINE_NIF(mjs_setToMotor, 0);
 
+// Set actuator to position; return error if any.
+std::variant<std::string, fine::Atom> mjs_setToPosition(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double kp, fine::Term kv, fine::Term dampratio, fine::Term timeconst, double inheritrange) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToPosition(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(kp), exmujoco::array_or_null<double>(kv, env), exmujoco::array_or_null<double>(dampratio, env), exmujoco::array_or_null<double>(timeconst, env), static_cast<double>(inheritrange)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToPosition, 0);
+
+// Set actuator to integrated velocity; return error if any.
+std::variant<std::string, fine::Atom> mjs_setToIntVelocity(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double kp, fine::Term kv, fine::Term dampratio, fine::Term timeconst, double inheritrange) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToIntVelocity(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(kp), exmujoco::array_or_null<double>(kv, env), exmujoco::array_or_null<double>(dampratio, env), exmujoco::array_or_null<double>(timeconst, env), static_cast<double>(inheritrange)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToIntVelocity, 0);
+
 // Set actuator to velocity servo; return error if any.
 std::variant<std::string, fine::Atom> mjs_setToVelocity(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double kv) {
   const char *answer = exmujoco::call([&] { return ::mjs_setToVelocity(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(kv)); });
@@ -2439,6 +2455,22 @@ std::variant<std::string, fine::Atom> mjs_setToVelocity(ErlNifEnv *env, fine::Re
   return std::string(answer);
 }
 FINE_NIF(mjs_setToVelocity, 0);
+
+// Set actuator to orientation servo.
+std::variant<std::string, fine::Atom> mjs_setToOrientation(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double kp, fine::Term kv, fine::Term dampratio, int64_t ctrlspec) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToOrientation(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(kp), exmujoco::array_or_null<double>(kv, env), exmujoco::array_or_null<double>(dampratio, env), static_cast<int>(ctrlspec)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToOrientation, 0);
+
+// Set actuator to PID controller.
+std::variant<std::string, fine::Atom> mjs_setToPID(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double kp, fine::Term kv, fine::Term dampratio, fine::Term ki, fine::Term imax, fine::Term slewmax, double inheritrange, int64_t ctrlspec) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToPID(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(kp), exmujoco::array_or_null<double>(kv, env), exmujoco::array_or_null<double>(dampratio, env), exmujoco::array_or_null<double>(ki, env), exmujoco::array_or_null<double>(imax, env), exmujoco::array_or_null<double>(slewmax, env), static_cast<double>(inheritrange), static_cast<int>(ctrlspec)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToPID, 0);
 
 // Set actuator to activate damper; return error if any.
 std::variant<std::string, fine::Atom> mjs_setToDamper(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double kv) {
@@ -2456,6 +2488,14 @@ std::variant<std::string, fine::Atom> mjs_setToCylinder(ErlNifEnv *env, fine::Re
 }
 FINE_NIF(mjs_setToCylinder, 0);
 
+// Set actuator to muscle; return error if any.a
+std::variant<std::string, fine::Atom> mjs_setToMuscle(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, fine::Term timeconst, double tausmooth, fine::Term range, double force, double scale, double lmin, double lmax, double vmax, double fpmax, double fvmax) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToMuscle(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), exmujoco::array_or_null<double>(timeconst, env), static_cast<double>(tausmooth), exmujoco::array_or_null<double>(range, env), static_cast<double>(force), static_cast<double>(scale), static_cast<double>(lmin), static_cast<double>(lmax), static_cast<double>(vmax), static_cast<double>(fpmax), static_cast<double>(fvmax)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToMuscle, 0);
+
 // Set actuator to active adhesion; return error if any.
 std::variant<std::string, fine::Atom> mjs_setToAdhesion(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, double gain) {
   const char *answer = exmujoco::call([&] { return ::mjs_setToAdhesion(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), static_cast<double>(gain)); });
@@ -2463,6 +2503,14 @@ std::variant<std::string, fine::Atom> mjs_setToAdhesion(ErlNifEnv *env, fine::Re
   return std::string(answer);
 }
 FINE_NIF(mjs_setToAdhesion, 0);
+
+// Set actuator to DC motor; return error if any. Nullable: motorconst, nominal, saturation, inductance, cogging, controller, thermal, lugre
+std::variant<std::string, fine::Atom> mjs_setToDCMotor(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> actuator, fine::Term motorconst, double resistance, fine::Term nominal, fine::Term saturation, fine::Term inductance, fine::Term cogging, fine::Term controller, fine::Term thermal, fine::Term lugre, int64_t ctrlspec) {
+  const char *answer = exmujoco::call([&] { return ::mjs_setToDCMotor(exmujoco::element_as<mjsActuator>(actuator, "mjsActuator", env), exmujoco::array_or_null<double>(motorconst, env), static_cast<double>(resistance), exmujoco::array_or_null<double>(nominal, env), exmujoco::array_or_null<double>(saturation, env), exmujoco::array_or_null<double>(inductance, env), exmujoco::array_or_null<double>(cogging, env), exmujoco::array_or_null<double>(controller, env), exmujoco::array_or_null<double>(thermal, env), exmujoco::array_or_null<double>(lugre, env), static_cast<int>(ctrlspec)); });
+  if (answer == nullptr) return exmujoco::nil();
+  return std::string(answer);
+}
+FINE_NIF(mjs_setToDCMotor, 0);
 
 // Add mesh. Nullable: def
 std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addMesh(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, fine::Term def) {

@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 401 |
+| bound 1:1 by the generator | 407 |
 | bound by hand | 18 |
-| not bound | 120 |
+| not bound | 114 |
 | not bound, a signature a NIF can carry — held back by an override | 14 |
-| not bound, a signature a NIF cannot — a decision per function | 106 |
+| not bound, a signature a NIF cannot — a decision per function | 100 |
 
 
 ### Bound by hand
@@ -112,7 +112,6 @@ why.
 | Error and memory | 10 |
 | UI framework | 8 |
 | Resources | 7 |
-| Set actuator parameters | 6 |
 | Support | 6 |
 | Spec utilities | 5 |
 | Attribute getters | 4 |
@@ -134,7 +133,6 @@ Decisions worth naming:
 * `mj_copyData` — it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`
 * `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from
 * `mjs element handles` — an element of a spec crosses as a reference: `mjs_findBody/2` or `mjs_addGeom/2` answers one, `mjs_asBody/1` turns the base `mjsElement` into a body, and the handle keeps the spec it came from alive. `mjs_delete/2` frees an element a handle still points at — MuJoCo's own rule, whose Python bindings hand out the same borrowed pointers — which is why `ExMujoco.Spec`, addressing elements by kind and name, stays the safer way to edit a spec
-* `mjs_setToPosition, mjs_setToPID, mjs_setToOrientation, mjs_setToMuscle, mjs_setToDCMotor, mjs_setToIntVelocity` — each answers a message and takes `double[1]` arguments that are optional in C, a null pointer being "not given": a NIF answers one thing, and a buffer the wrapper allocates would be zeros the caller never handed in
 * `mju_printMatSparse, mju_sparse2dense, mju_sym2dense` — a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored
 
 ## Answered as a reference

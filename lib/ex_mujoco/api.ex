@@ -3467,6 +3467,34 @@ defmodule ExMujoco.Api do
   def mjs_setToMotor(actuator), do: Native.mjs_setToMotor(actuator)
 
   @doc """
+  `mjs_setToPosition` — Set actuator to position; return error if any.
+
+  `char* mjs_setToPosition(mjsActuator* actuator, double kp, double kv, double dampratio, double timeconst, double inheritrange)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToPosition(actuator, kp, kv, dampratio, timeconst, inheritrange) do
+    if kv != nil, do: expect_buffer!(kv, "kv: double[1]", 8)
+    if dampratio != nil, do: expect_buffer!(dampratio, "dampratio: double[1]", 8)
+    if timeconst != nil, do: expect_buffer!(timeconst, "timeconst: double[1]", 8)
+    Native.mjs_setToPosition(actuator, kp, kv, dampratio, timeconst, inheritrange)
+  end
+
+  @doc """
+  `mjs_setToIntVelocity` — Set actuator to integrated velocity; return error if any.
+
+  `char* mjs_setToIntVelocity(mjsActuator* actuator, double kp, double kv, double dampratio, double timeconst, double inheritrange)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToIntVelocity(actuator, kp, kv, dampratio, timeconst, inheritrange) do
+    if kv != nil, do: expect_buffer!(kv, "kv: double[1]", 8)
+    if dampratio != nil, do: expect_buffer!(dampratio, "dampratio: double[1]", 8)
+    if timeconst != nil, do: expect_buffer!(timeconst, "timeconst: double[1]", 8)
+    Native.mjs_setToIntVelocity(actuator, kp, kv, dampratio, timeconst, inheritrange)
+  end
+
+  @doc """
   `mjs_setToVelocity` — Set actuator to velocity servo; return error if any.
 
   `char* mjs_setToVelocity(mjsActuator* actuator, double kv)` in C.
@@ -3474,6 +3502,35 @@ defmodule ExMujoco.Api do
   @doc group: "Set actuator parameters"
 
   def mjs_setToVelocity(actuator, kv), do: Native.mjs_setToVelocity(actuator, kv)
+
+  @doc """
+  `mjs_setToOrientation` — Set actuator to orientation servo.
+
+  `char* mjs_setToOrientation(mjsActuator* actuator, double kp, double kv, double dampratio, int ctrlspec)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToOrientation(actuator, kp, kv, dampratio, ctrlspec) do
+    if kv != nil, do: expect_buffer!(kv, "kv: double[1]", 8)
+    if dampratio != nil, do: expect_buffer!(dampratio, "dampratio: double[1]", 8)
+    Native.mjs_setToOrientation(actuator, kp, kv, dampratio, ctrlspec)
+  end
+
+  @doc """
+  `mjs_setToPID` — Set actuator to PID controller.
+
+  `char* mjs_setToPID(mjsActuator* actuator, double kp, double kv, double dampratio, double ki, double imax, double slewmax, double inheritrange, int ctrlspec)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToPID(actuator, kp, kv, dampratio, ki, imax, slewmax, inheritrange, ctrlspec) do
+    if kv != nil, do: expect_buffer!(kv, "kv: double[1]", 8)
+    if dampratio != nil, do: expect_buffer!(dampratio, "dampratio: double[1]", 8)
+    if ki != nil, do: expect_buffer!(ki, "ki: double[1]", 8)
+    if imax != nil, do: expect_buffer!(imax, "imax: double[1]", 8)
+    if slewmax != nil, do: expect_buffer!(slewmax, "slewmax: double[1]", 8)
+    Native.mjs_setToPID(actuator, kp, kv, dampratio, ki, imax, slewmax, inheritrange, ctrlspec)
+  end
 
   @doc """
   `mjs_setToDamper` — Set actuator to activate damper; return error if any.
@@ -3495,6 +3552,44 @@ defmodule ExMujoco.Api do
     do: Native.mjs_setToCylinder(actuator, timeconst, bias, area, diameter)
 
   @doc """
+  `mjs_setToMuscle` — Set actuator to muscle; return error if any.a
+
+  `char* mjs_setToMuscle(mjsActuator* actuator, double timeconst, double tausmooth, double range, double force, double scale, double lmin, double lmax, double vmax, double fpmax, double fvmax)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToMuscle(
+        actuator,
+        timeconst,
+        tausmooth,
+        range,
+        force,
+        scale,
+        lmin,
+        lmax,
+        vmax,
+        fpmax,
+        fvmax
+      ) do
+    if timeconst != nil, do: expect_buffer!(timeconst, "timeconst: double[2]", 16)
+    if range != nil, do: expect_buffer!(range, "range: double[2]", 16)
+
+    Native.mjs_setToMuscle(
+      actuator,
+      timeconst,
+      tausmooth,
+      range,
+      force,
+      scale,
+      lmin,
+      lmax,
+      vmax,
+      fpmax,
+      fvmax
+    )
+  end
+
+  @doc """
   `mjs_setToAdhesion` — Set actuator to active adhesion; return error if any.
 
   `char* mjs_setToAdhesion(mjsActuator* actuator, double gain)` in C.
@@ -3502,6 +3597,50 @@ defmodule ExMujoco.Api do
   @doc group: "Set actuator parameters"
 
   def mjs_setToAdhesion(actuator, gain), do: Native.mjs_setToAdhesion(actuator, gain)
+
+  @doc """
+  `mjs_setToDCMotor` — Set actuator to DC motor; return error if any. Nullable: motorconst, nominal, saturation, inductance, cogging, controller, thermal, lugre
+
+  `char* mjs_setToDCMotor(mjsActuator* actuator, double motorconst, double resistance, double nominal, double saturation, double inductance, double cogging, double controller, double thermal, double lugre, int ctrlspec)` in C.
+  """
+  @doc group: "Set actuator parameters"
+
+  def mjs_setToDCMotor(
+        actuator,
+        motorconst,
+        resistance,
+        nominal,
+        saturation,
+        inductance,
+        cogging,
+        controller,
+        thermal,
+        lugre,
+        ctrlspec
+      ) do
+    if motorconst != nil, do: expect_buffer!(motorconst, "motorconst: double[2]", 16)
+    if nominal != nil, do: expect_buffer!(nominal, "nominal: double[3]", 24)
+    if saturation != nil, do: expect_buffer!(saturation, "saturation: double[3]", 24)
+    if inductance != nil, do: expect_buffer!(inductance, "inductance: double[2]", 16)
+    if cogging != nil, do: expect_buffer!(cogging, "cogging: double[3]", 24)
+    if controller != nil, do: expect_buffer!(controller, "controller: double[6]", 48)
+    if thermal != nil, do: expect_buffer!(thermal, "thermal: double[6]", 48)
+    if lugre != nil, do: expect_buffer!(lugre, "lugre: double[5]", 40)
+
+    Native.mjs_setToDCMotor(
+      actuator,
+      motorconst,
+      resistance,
+      nominal,
+      saturation,
+      inductance,
+      cogging,
+      controller,
+      thermal,
+      lugre,
+      ctrlspec
+    )
+  end
 
   @doc """
   `mjs_addMesh` — Add mesh. Nullable: def
