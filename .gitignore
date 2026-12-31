@@ -30,7 +30,9 @@ ehthumbs.db
 Desktop.ini
 
 # Editors
-.vscode/
+.vscode/*
+# The editor's MCP server list travels with the repo; it names no local path.
+!.vscode/mcp.json
 .idea/
 *.swp
 

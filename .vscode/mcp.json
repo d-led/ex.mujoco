@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "ontology": {
+      "type": "stdio",
+      "command": "onto",
+      "args": [
+        "mcp",
+        "--dir",
+        "ontology"
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ontology": {
+      "command": "onto",
+      "args": ["mcp", "--dir", "ontology"]
+    }
+  }
+}
