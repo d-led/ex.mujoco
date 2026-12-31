@@ -281,9 +281,10 @@ defmodule ExMujoco.ApiTest do
       xml = """
       <mujoco>
         <worldbody>
-          <body name="arm">
+          <geom name="floor" type="plane" size="5 5 0.1"/>
+          <body name="arm" pos="0 0 1">
             <joint name="hinge" type="hinge" axis="0 1 0"/>
-            <geom size="0.1" mass="1"/>
+            <geom name="ball" type="sphere" size="0.2" mass="1"/>
           </body>
         </worldbody>
         <actuator><motor joint="hinge"/></actuator>
@@ -294,7 +295,7 @@ defmodule ExMujoco.ApiTest do
       {:ok, model} = ExMujoco.load_string(xml)
       data = ExMujoco.data(model)
       :ok = ExMujoco.forward(data)
-      %{model: model, data: data}
+      %{model: model, data: data, groups: <<1, 1, 1, 1, 1, 1>>}
     end
 
     test "the linearised step is the shape the model's counts give", %{model: model, data: data} do
@@ -316,6 +317,48 @@ defmodule ExMujoco.ApiTest do
     } do
       assert ExMujoco.Data.nefc(data) == 0
       assert values(Api.mj_constraintUpdate(model, data, <<>>, 0)) == [0.0]
+    end
+
+    test "a ray from two metres up hits the sphere half a metre down", %{
+      model: model,
+      data: data,
+      groups: groups
+    } do
+      down = vector([0.0, 0.0, -1.0])
+
+      {dist, geomid, normal} =
+        Api.mj_ray(model, data, vector([0.0, 0.0, 2.0]), down, groups, 1, 0)
+
+      # The sphere's centre is at z = 1 with radius 0.2: the ray meets it at
+      # 0.8, facing the ray.
+      assert_in_delta dist, 0.8, 1.0e-12
+      assert ints(geomid) == [1]
+      assert values(normal) == [0.0, 0.0, 1.0]
+    end
+
+    test "two rays answer two distances and a normal each", %{
+      model: model,
+      data: data,
+      groups: groups
+    } do
+      down = vector([0.0, 0.0, -1.0])
+
+      {geomid, dists, normal} =
+        Api.mj_multiRay(
+          model,
+          data,
+          vector([0.0, 0.0, 2.0]),
+          down <> down,
+          groups,
+          1,
+          0,
+          2,
+          100.0
+        )
+
+      assert ints(geomid) == [1, 1]
+      assert Enum.map(values(dists), &Float.round(&1, 6)) == [0.8, 0.8]
+      assert byte_size(normal) == 2 * 3 * 8
     end
   end
 

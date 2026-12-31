@@ -143,6 +143,25 @@
       "B": "(m.nv * 2 + m.na) * m.nu",
       "C": "m.nsensordata * (m.nv * 2 + m.na)",
       "D": "m.nsensordata * m.nu"
+    },
+    "mjd_inverseFD": {
+      "DfDq": "m.nv * m.nv",
+      "DfDv": "m.nv * m.nv",
+      "DfDa": "m.nv * m.nv",
+      "DsDq": "m.nv * m.nsensordata",
+      "DsDv": "m.nv * m.nsensordata",
+      "DsDa": "m.nv * m.nsensordata",
+      "DmDq": "m.nv * m.nC"
+    },
+    "mj_saveXMLString": {"xml": "xml_sz", "error": "error_sz"},
+    "mj_saveXML": {"error": "error_sz"},
+    "mj_ray": {"geomgroup": "6"},
+    "mj_multiRay": {
+      "vec": "nray * 3",
+      "geomgroup": "6",
+      "geomid": "nray",
+      "dist": "nray",
+      "normal": "nray * 3"
     }
   },
   "reads": [

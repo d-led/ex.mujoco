@@ -24,6 +24,23 @@ fine::Atom mj_freeLastXML(ErlNifEnv *env) {
 }
 FINE_NIF(mj_freeLastXML, 0);
 
+// Save spec to XML string; return 0 on success, -1 on failure. If length of the output buffer is too small; return the required size. Nullable: error
+std::tuple<int64_t, ErlNifBinary, ErlNifBinary> mj_saveXMLString(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, int64_t xml_sz, int64_t error_sz) {
+  exmujoco::OutBuffer xml_out(static_cast<size_t>((xml_sz)) * sizeof(char));
+  exmujoco::OutBuffer error_out(static_cast<size_t>((error_sz)) * sizeof(char));
+  int64_t answer = exmujoco::call([&] { return ::mj_saveXMLString(s->spec, reinterpret_cast<char *>(xml_out.data()), static_cast<int>(xml_sz), reinterpret_cast<char *>(error_out.data()), static_cast<int>(error_sz)); });
+  return std::make_tuple(answer, xml_out.release(), error_out.release());
+}
+FINE_NIF(mj_saveXMLString, 0);
+
+// Save spec to XML file; return 0 on success, -1 otherwise. Nullable: error
+std::tuple<int64_t, ErlNifBinary> mj_saveXML(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, std::string filename, int64_t error_sz) {
+  exmujoco::OutBuffer error_out(static_cast<size_t>((error_sz)) * sizeof(char));
+  int64_t answer = exmujoco::call([&] { return ::mj_saveXML(s->spec, filename.c_str(), reinterpret_cast<char *>(error_out.data()), static_cast<int>(error_sz)); });
+  return std::make_tuple(answer, error_out.release());
+}
+FINE_NIF(mj_saveXML, 0);
+
 // Advance simulation in two steps: before external force and control is set by user.
 fine::Atom mj_step1(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d) {
   exmujoco::call([&] { ::mj_step1(m->model, d->data); });
@@ -792,6 +809,25 @@ std::optional<std::string> mj_versionString(ErlNifEnv *env) {
   return std::string(answer);
 }
 FINE_NIF(mj_versionString, 0);
+
+// Intersect ray (pnt+x*vec, x>=0) with visible geoms, except geoms in bodyexclude. Return distance (x) to nearest surface, or -1 if no intersection. geomgroup, flg_static are as in mjvOption; geomgroup==NULL skips group exclusion. Nullable: geomgroup, geomid, normal
+std::tuple<double, ErlNifBinary, ErlNifBinary> mj_ray(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary pnt, ErlNifBinary vec, ErlNifBinary geomgroup, int64_t flg_static, int64_t bodyexclude) {
+  exmujoco::OutBuffer geomid_out(static_cast<size_t>(1) * sizeof(int));
+  exmujoco::OutBuffer normal_out(static_cast<size_t>(3) * sizeof(mjtNum));
+  double answer = exmujoco::call([&] { return ::mj_ray(m->model, d->data, reinterpret_cast<const mjtNum *>(pnt.data), reinterpret_cast<const mjtNum *>(vec.data), reinterpret_cast<const mjtByte *>(geomgroup.data), static_cast<mjtBool>(flg_static), static_cast<int>(bodyexclude), reinterpret_cast<int *>(geomid_out.data()), reinterpret_cast<mjtNum *>(normal_out.data())); });
+  return std::make_tuple(answer, geomid_out.release(), normal_out.release());
+}
+FINE_NIF(mj_ray, 0);
+
+// Intersect multiple rays emanating from a single point, compute normals if given. Similar semantics to mj_ray, but vec, normal and dist are arrays. Geoms further than cutoff are ignored. Nullable: geomgroup, geomid, normal
+std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary> mj_multiRay(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, ErlNifBinary pnt, ErlNifBinary vec, ErlNifBinary geomgroup, int64_t flg_static, int64_t bodyexclude, int64_t nray, double cutoff) {
+  exmujoco::OutBuffer geomid_out(static_cast<size_t>((nray)) * sizeof(int));
+  exmujoco::OutBuffer dist_out(static_cast<size_t>((nray)) * sizeof(mjtNum));
+  exmujoco::OutBuffer normal_out(static_cast<size_t>((nray * 3)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mj_multiRay(m->model, d->data, reinterpret_cast<const mjtNum *>(pnt.data), reinterpret_cast<const mjtNum *>(vec.data), reinterpret_cast<const mjtByte *>(geomgroup.data), static_cast<mjtBool>(flg_static), static_cast<int>(bodyexclude), reinterpret_cast<int *>(geomid_out.data()), reinterpret_cast<mjtNum *>(dist_out.data()), reinterpret_cast<mjtNum *>(normal_out.data()), static_cast<int>(nray), static_cast<mjtNum>(cutoff)); });
+  return std::make_tuple(geomid_out.release(), dist_out.release(), normal_out.release());
+}
+FINE_NIF(mj_multiRay, 0);
 
 // Intersect ray with hfield; return nearest distance or -1 if no intersection. Nullable: normal
 std::tuple<double, ErlNifBinary> mj_rayHfield(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, int64_t geomid, ErlNifBinary pnt, ErlNifBinary vec) {
@@ -1740,6 +1776,20 @@ std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary> mjd_transitio
   return std::make_tuple(a_out.release(), b_out.release(), c_out.release(), d_out.release());
 }
 FINE_NIF(mjd_transitionFD, 0);
+
+// Finite differenced Jacobians of (force, sensors) = mj_inverse(state, acceleration) All outputs are optional. Output dimensions (transposed w.r.t Control Theory convention): DfDq: (nv x nv) DfDv: (nv x nv) DfDa: (nv x nv) DsDq: (nv x nsensordata) DsDv: (nv x nsensordata) DsDa: (nv x nsensordata) DmDq: (nv x nC) single-letter shortcuts: inputs: q=qpos, v=qvel, a=qacc outputs: f=qfrc_inverse, s=sensordata, m=M notes: optionally computes mass matrix Jacobian DmDq flg_actuation specifies whether to subtract qfrc_actuator from qfrc_inverse Nullable: DfDq, DfDv, DfDa, DsDq, DsDv, DsDa, DmDq
+std::tuple<ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary, ErlNifBinary> mjd_inverseFD(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, fine::ResourcePtr<exmujoco::Data> d, double eps, int64_t flg_actuation) {
+  exmujoco::OutBuffer dfDq_out(static_cast<size_t>((m->model->nv * m->model->nv)) * sizeof(mjtNum));
+  exmujoco::OutBuffer dfDv_out(static_cast<size_t>((m->model->nv * m->model->nv)) * sizeof(mjtNum));
+  exmujoco::OutBuffer dfDa_out(static_cast<size_t>((m->model->nv * m->model->nv)) * sizeof(mjtNum));
+  exmujoco::OutBuffer dsDq_out(static_cast<size_t>((m->model->nv * m->model->nsensordata)) * sizeof(mjtNum));
+  exmujoco::OutBuffer dsDv_out(static_cast<size_t>((m->model->nv * m->model->nsensordata)) * sizeof(mjtNum));
+  exmujoco::OutBuffer dsDa_out(static_cast<size_t>((m->model->nv * m->model->nsensordata)) * sizeof(mjtNum));
+  exmujoco::OutBuffer dmDq_out(static_cast<size_t>((m->model->nv * m->model->nC)) * sizeof(mjtNum));
+  exmujoco::call([&] { ::mjd_inverseFD(m->model, d->data, static_cast<mjtNum>(eps), static_cast<mjtBool>(flg_actuation), reinterpret_cast<mjtNum *>(dfDq_out.data()), reinterpret_cast<mjtNum *>(dfDv_out.data()), reinterpret_cast<mjtNum *>(dfDa_out.data()), reinterpret_cast<mjtNum *>(dsDq_out.data()), reinterpret_cast<mjtNum *>(dsDv_out.data()), reinterpret_cast<mjtNum *>(dsDa_out.data()), reinterpret_cast<mjtNum *>(dmDq_out.data())); });
+  return std::make_tuple(dfDq_out.release(), dfDv_out.release(), dfDa_out.release(), dsDq_out.release(), dsDv_out.release(), dsDa_out.release(), dmDq_out.release());
+}
+FINE_NIF(mjd_inverseFD, 0);
 
 // Derivatives of mju_subQuat. Nullable: Da, Db
 std::tuple<ErlNifBinary, ErlNifBinary> mjd_subQuat(ErlNifEnv *env, ErlNifBinary qa, ErlNifBinary qb) {

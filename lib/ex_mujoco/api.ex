@@ -49,6 +49,24 @@ defmodule ExMujoco.Api do
   def mj_freeLastXML(), do: Native.mj_freeLastXML()
 
   @doc """
+  `mj_saveXMLString` — Save spec to XML string; return 0 on success, -1 on failure. If length of the output buffer is too small; return the required size. Nullable: error
+
+  `int mj_saveXMLString(mjSpec* s, char* xml, int xml_sz, char* error, int error_sz)` in C.
+  """
+  @doc group: "Parse and compile"
+
+  def mj_saveXMLString(s, xml_sz, error_sz), do: Native.mj_saveXMLString(s, xml_sz, error_sz)
+
+  @doc """
+  `mj_saveXML` — Save spec to XML file; return 0 on success, -1 otherwise. Nullable: error
+
+  `int mj_saveXML(mjSpec* s, char* filename, char* error, int error_sz)` in C.
+  """
+  @doc group: "Parse and compile"
+
+  def mj_saveXML(s, filename, error_sz), do: Native.mj_saveXML(s, filename, error_sz)
+
+  @doc """
   `mj_step1` — Advance simulation in two steps: before external force and control is set by user.
 
   `void mj_step1(mjModel* m, mjData* d)` in C.
@@ -1039,6 +1057,34 @@ defmodule ExMujoco.Api do
   @doc group: "Support"
 
   def mj_versionString(), do: Native.mj_versionString()
+
+  @doc """
+  `mj_ray` — Intersect ray (pnt+x*vec, x>=0) with visible geoms, except geoms in bodyexclude. Return distance (x) to nearest surface, or -1 if no intersection. geomgroup, flg_static are as in mjvOption; geomgroup==NULL skips group exclusion. Nullable: geomgroup, geomid, normal
+
+  `mjtNum mj_ray(mjModel* m, mjData* d, mjtNum pnt, mjtNum vec, mjtByte* geomgroup, mjtBool flg_static, int bodyexclude, int geomid, mjtNum normal)` in C.
+  """
+  @doc group: "Ray casting"
+
+  def mj_ray(m, d, pnt, vec, geomgroup, flg_static, bodyexclude) do
+    expect_buffer!(pnt, "pnt: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[3]", 24)
+    expect_buffer!(geomgroup, "geomgroup: mjtByte[6]", 6)
+    Native.mj_ray(m, d, pnt, vec, geomgroup, flg_static, bodyexclude)
+  end
+
+  @doc """
+  `mj_multiRay` — Intersect multiple rays emanating from a single point, compute normals if given. Similar semantics to mj_ray, but vec, normal and dist are arrays. Geoms further than cutoff are ignored. Nullable: geomgroup, geomid, normal
+
+  `void mj_multiRay(mjModel* m, mjData* d, mjtNum pnt, mjtNum* vec, mjtByte* geomgroup, mjtBool flg_static, int bodyexclude, int* geomid, mjtNum* dist, mjtNum* normal, int nray, mjtNum cutoff)` in C.
+  """
+  @doc group: "Ray casting"
+
+  def mj_multiRay(m, d, pnt, vec, geomgroup, flg_static, bodyexclude, nray, cutoff) do
+    expect_buffer!(pnt, "pnt: mjtNum[3]", 24)
+    expect_buffer!(vec, "vec: mjtNum[nray * 3]", nray * 3 * 8)
+    expect_buffer!(geomgroup, "geomgroup: mjtByte[6]", 6)
+    Native.mj_multiRay(m, d, pnt, vec, geomgroup, flg_static, bodyexclude, nray, cutoff)
+  end
 
   @doc """
   `mj_rayHfield` — Intersect ray with hfield; return nearest distance or -1 if no intersection. Nullable: normal
@@ -2437,6 +2483,15 @@ defmodule ExMujoco.Api do
 
   def mjd_transitionFD(m, d, eps, flg_centered),
     do: Native.mjd_transitionFD(m, d, eps, flg_centered)
+
+  @doc """
+  `mjd_inverseFD` — Finite differenced Jacobians of (force, sensors) = mj_inverse(state, acceleration) All outputs are optional. Output dimensions (transposed w.r.t Control Theory convention): DfDq: (nv x nv) DfDv: (nv x nv) DfDa: (nv x nv) DsDq: (nv x nsensordata) DsDv: (nv x nsensordata) DsDa: (nv x nsensordata) DmDq: (nv x nC) single-letter shortcuts: inputs: q=qpos, v=qvel, a=qacc outputs: f=qfrc_inverse, s=sensordata, m=M notes: optionally computes mass matrix Jacobian DmDq flg_actuation specifies whether to subtract qfrc_actuator from qfrc_inverse Nullable: DfDq, DfDv, DfDa, DsDq, DsDv, DsDa, DmDq
+
+  `void mjd_inverseFD(mjModel* m, mjData* d, mjtNum eps, mjtBool flg_actuation, mjtNum* DfDq, mjtNum* DfDv, mjtNum* DfDa, mjtNum* DsDq, mjtNum* DsDv, mjtNum* DsDa, mjtNum* DmDq)` in C.
+  """
+  @doc group: "Derivatives"
+
+  def mjd_inverseFD(m, d, eps, flg_actuation), do: Native.mjd_inverseFD(m, d, eps, flg_actuation)
 
   @doc """
   `mjd_subQuat` — Derivatives of mju_subQuat. Nullable: Da, Db

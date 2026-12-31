@@ -1664,6 +1664,10 @@ defmodule ExMujoco.Native do
 
   def mj_freeLastXML(), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_saveXMLString(_s, _xml_sz, _error_sz), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_saveXML(_s, _filename, _error_sz), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_step1(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_step2(_m, _d), do: :erlang.nif_error(:nif_not_loaded)
@@ -1872,6 +1876,12 @@ defmodule ExMujoco.Native do
   def mj_loadPluginLibrary(_path), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_versionString(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_ray(_m, _d, _pnt, _vec, _geomgroup, _flg_static, _bodyexclude),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_multiRay(_m, _d, _pnt, _vec, _geomgroup, _flg_static, _bodyexclude, _nray, _cutoff),
+    do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_rayHfield(_m, _d, _geomid, _pnt, _vec), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -2126,6 +2136,8 @@ defmodule ExMujoco.Native do
   def mju_sigmoid(_x), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjd_transitionFD(_m, _d, _eps, _flg_centered), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mjd_inverseFD(_m, _d, _eps, _flg_actuation), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjd_subQuat(_qa, _qb), do: :erlang.nif_error(:nif_not_loaded)
 

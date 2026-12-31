@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 227 |
+| bound 1:1 by the generator | 232 |
 | bound by hand | 17 |
-| not bound | 295 |
+| not bound | 290 |
 | not bound, a signature a NIF can carry — held back by an override | 7 |
-| not bound, a signature a NIF cannot — a decision per function | 288 |
+| not bound, a signature a NIF cannot — a decision per function | 283 |
 
 
 ### Bound by hand
@@ -114,14 +114,12 @@ why.
 | Attribute getters | 6 |
 | Support | 6 |
 | Asset cache | 5 |
-| Parse and compile | 5 |
+| Parse and compile | 3 |
 | Printing | 3 |
 | Signed Distance Functions | 3 |
-| Ray casting | 2 |
 | Sparse math | 2 |
 | Attachment | 1 |
 | Decompositions / Solvers | 1 |
-| Derivatives | 1 |
 | Miscellaneous | 1 |
 
 
