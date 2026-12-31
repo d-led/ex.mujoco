@@ -431,3 +431,7 @@
 {"s": "mju_setLogHandler", "p": "is_a", "o": "CFunction", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
 {"s": "mju_setLogHandler", "p": "binding", "o": "not bound: a signature a NIF cannot carry", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
 {"s": "mju_setLogHandler", "p": "why", "o": "takes a callback (void (*)(const struct mjLogMessage_ *)), which a NIF cannot carry", "at": "2026-12-31", "source": "c_src/api.json (mj_mountVFS: provider opaque; mju_setLogHandler: handler callback); docs/coverage.md:65-79"}
+{"s": "docs/building.md", "p": "description", "o": "platforms, your own MuJoCo, where the shared library goes", "at": "2026-12-31", "source": "README.md \"Where to find what\" table"}
+{"s": "docs/coverage.md", "p": "description", "o": "what is bound, what is not, and why", "at": "2026-12-31", "source": "README.md \"Where to find what\" table"}
+{"s": "docs/plan.md", "p": "description", "o": "what is left, and why it waits", "at": "2026-12-31", "source": "README.md \"Where to find what\" table"}
+{"s": "docs/development.md", "p": "description", "o": "working on the package: bindings, tests, releasing", "at": "2026-12-31", "source": "README.md \"Where to find what\" table"}

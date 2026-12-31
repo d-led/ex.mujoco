@@ -186,6 +186,7 @@ iex> ExMujoco.load_string("<mujoco></mujoco>")
 | [`docs/plan.md`](https://hexdocs.pm/ex_mujoco/plan.html)               | what is left, and why it waits                               |
 | [`docs/building.md`](https://hexdocs.pm/ex_mujoco/building.html)       | platforms, your own MuJoCo, where the shared library goes    |
 | [`docs/development.md`](https://hexdocs.pm/ex_mujoco/development.html) | working on the package: bindings, tests, releasing           |
+| [`ontology/`](ontology/schema.json)                                   | the model of the package, queryable: what generates what, how each C function is bound, the build order |
 
 That table is the shape of the documentation, on purpose: **this page is for using the
 package** — install, the pin, usage, and where each other question is answered — and everything
@@ -201,6 +202,22 @@ The field pages are filed the way MuJoCo's header is: `ExMujoco.Model.geom_pos/1
 index is MuJoCo's index. `ExMujoco.Api` does the same, and each function there carries MuJoCo's
 own sentence about what it does; each `ExMujoco.Types.*` value carries MuJoCo's sentence about
 what it means.
+
+## Ontology
+
+The package's own model lives in [`ontology/`](ontology/schema.json) as facts plus rules: the files
+and which of them a generator writes, how each MuJoCo C function is bound (or why it is not), the
+order the build tries MuJoCo sources, and what a release gates. It is reasoned over with
+[Retex](https://github.com/lorenzosinisi/retex_ontology), through the `ontology` MCP server that
+`.mcp.json` declares, or the same operations from the `onto` command:
+
+```sh
+onto overview
+onto describe c_src/api.json
+onto help
+```
+
+Ask it before reading five files: "what moves if the MuJoCo pin moves" is one query.
 
 ## Licence
 
