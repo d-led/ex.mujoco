@@ -483,7 +483,8 @@ defmodule ExMujoco do
   end
 
   @doc """
-  One of MuJoCo's four UI themes — `mjui_themeColor`; `ind` is 0 to 3.
+  One of MuJoCo's four UI themes — `mjui_themeColor`; `ind` is 0 to 3 (anything
+  else is the fourth).
 
   MuJoCo's own interactive window draws with these: a map of colours, each an
   `[r, g, b]` triple, `master` the background and `fontactive` the text. This

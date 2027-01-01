@@ -404,6 +404,65 @@ defmodule ExMujoco.CoverageTest do
       assert verdict(report, "the camera a renderer draws through") == :yes
     end
 
+    test "replacing a body by a frame is yes when mjs_bodyToFrame is bound" do
+      report =
+        judge([declaration("mjs_bodyToFrame", ["mjsBody *"])],
+          hand_written: ["mjs_bodyToFrame"]
+        )
+
+      assert verdict(report, "replace a body by a frame") == :yes
+    end
+
+    test "replacing a body by a frame is no when only the spec's fields are bound" do
+      report =
+        judge([declaration("mjs_getCompiler", ["const mjsElement *"], returns: "mjsCompiler *")],
+          hand_written: ["mjs_getCompiler"]
+        )
+
+      assert verdict(report, "replace a body by a frame") == :no
+    end
+
+    test "the plugin a geom's collision is, is yes when mjc_getSDF is bound" do
+      report =
+        judge(
+          [declaration("mjc_getSDF", ["const mjModel *", "int"], returns: "const mjpPlugin *")],
+          hand_written: ["mjc_getSDF"]
+        )
+
+      assert verdict(report, "the signed-distance-field plugin a geom carries") == :yes
+    end
+
+    test "which viewport a point falls in is yes when mjr_findRect is bound" do
+      report =
+        judge([declaration("mjr_findRect", ["int", "int", "int", "const mjrRect *"])],
+          hand_written: ["mjr_findRect"]
+        )
+
+      assert verdict(report, "which viewport a point falls in") == :yes
+    end
+
+    test "the UI themes are yes when both theme functions are bound" do
+      report =
+        judge(
+          [
+            declaration("mjui_themeColor", ["int"], returns: "mjuiThemeColor"),
+            declaration("mjui_themeSpacing", ["int"], returns: "mjuiThemeSpacing")
+          ],
+          hand_written: ["mjui_themeColor", "mjui_themeSpacing"]
+        )
+
+      assert verdict(report, "the colours of MuJoCo's own UI themes") == :yes
+    end
+
+    test "the UI themes are no when only the colours come across" do
+      report =
+        judge([declaration("mjui_themeColor", ["int"], returns: "mjuiThemeColor")],
+          hand_written: ["mjui_themeColor"]
+        )
+
+      assert verdict(report, "the colours of MuJoCo's own UI themes") == :no
+    end
+
     test "simulation options are no when mjOption is a by-value member no function takes" do
       report =
         judge([], structs: %{"mjModel" => [], "mjData" => [], "mjOption" => ["timestep"]})

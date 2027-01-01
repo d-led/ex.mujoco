@@ -19,6 +19,10 @@ defmodule ExMujoco.UiThemeTest do
 
       assert length(Enum.uniq(masters)) == 4
     end
+
+    test "an index past the fourth is the fourth, as MuJoCo's own function answers it" do
+      assert ExMujoco.ui_theme_color(9) == ExMujoco.ui_theme_color(3)
+    end
   end
 
   describe "a UI theme's spacing" do
@@ -33,6 +37,10 @@ defmodule ExMujoco.UiThemeTest do
 
     test "the second theme is a spacing of its own" do
       refute ExMujoco.ui_theme_spacing(1) == ExMujoco.ui_theme_spacing(0)
+    end
+
+    test "an index past the second is the second" do
+      assert ExMujoco.ui_theme_spacing(7) == ExMujoco.ui_theme_spacing(1)
     end
   end
 end

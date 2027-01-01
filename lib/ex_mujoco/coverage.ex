@@ -423,15 +423,19 @@ defmodule ExMujoco.Coverage do
       in_memory_edit(bound, mjs, model, spec_edit?),
       spec_compiler(bound),
       orientation_resolving(bound),
+      body_replaced_by_frame(bound),
       log_config(bound),
       plugins_registered(bound),
+      sdf_plugin_of_geom(bound),
       plugin_libraries_loaded(bound),
       vary_by_xml(bound),
       mesh_from_memory(bound),
       image_from_bytes(spec_edit?),
       renderer_identity(bound),
       gl_camera(bound),
+      viewport_lookup(bound),
       render(bound, renderer?),
+      ui_themes(bound),
       field_access(model, data)
     ]
   end
@@ -715,6 +719,21 @@ defmodule ExMujoco.Coverage do
     end
   end
 
+  defp body_replaced_by_frame(bound) do
+    name = "replace a body by a frame"
+
+    if bound?(bound, "mjs_bodyToFrame") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.Element.to_frame/1` — the body detaches and a frame takes its place in the " <>
+          "same parent: its children, geoms and joints move with it"
+      )
+    else
+      capability(name, :no, "`mjs_bodyToFrame` is not bound")
+    end
+  end
+
   defp log_config(bound) do
     name = "configure MuJoCo's own log handler"
 
@@ -743,6 +762,21 @@ defmodule ExMujoco.Coverage do
       )
     else
       capability(name, :no, "`mjp_getPlugin` or `mjp_getPluginAtSlot` is not bound")
+    end
+  end
+
+  defp sdf_plugin_of_geom(bound) do
+    name = "the signed-distance-field plugin a geom carries"
+
+    if bound?(bound, "mjc_getSDF") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.sdf_plugin/2` — the plugin a geom's collision is, as `plugin/1` answers it; " <>
+          "`nil` for a geom whose collision MuJoCo computes itself"
+      )
+    else
+      capability(name, :no, "`mjc_getSDF` is not bound")
     end
   end
 
@@ -838,6 +872,21 @@ defmodule ExMujoco.Coverage do
     end
   end
 
+  defp viewport_lookup(bound) do
+    name = "which viewport a point falls in"
+
+    if bound?(bound, "mjr_findRect") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.Renderer.find_rect/3` — the index of the viewport a point is in, or -1; " <>
+          "the viewports are the `{left, bottom, width, height}` tuples the render call takes"
+      )
+    else
+      capability(name, :no, "`mjr_findRect` is not bound")
+    end
+  end
+
   defp render(bound, renderer?) do
     name = "render offscreen pictures"
 
@@ -845,6 +894,22 @@ defmodule ExMujoco.Coverage do
       capability(name, :yes, "`ExMujoco.Renderer.read/4`, over `mjr_render`")
     else
       capability(name, :no, "no `ExMujoco.Renderer.read/4`, or `mjr_render` is not bound")
+    end
+  end
+
+  defp ui_themes(bound) do
+    name = "the colours of MuJoCo's own UI themes"
+
+    if bound?(bound, "mjui_themeColor") and bound?(bound, "mjui_themeSpacing") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.ui_theme_color/1` and `ui_theme_spacing/1` — the four colour themes and the " <>
+          "two spacings MuJoCo's built-in window draws with, as maps of their fields; this " <>
+          "package has no window, so they are the constants they are"
+      )
+    else
+      capability(name, :no, "`mjui_themeColor` or `mjui_themeSpacing` is not bound")
     end
   end
 
