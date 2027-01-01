@@ -85,6 +85,25 @@ defmodule ExMujoco.Renderer do
   def unavailable_reason, do: Native.renderer_unavailable_reason()
 
   @doc """
+  Which renderer MuJoCo is and which graphics backend it draws through —
+  `mjr_getRendererInfo`.
+
+  Two strings: `renderer` is the family — `"classic"`, this MuJoCo's own — and
+  `backend` is `"opengl"` once a context has been made in this process, empty
+  before that. It is MuJoCo's answer about the library, not this package's: a
+  machine that cannot render still names a renderer and has no backend.
+  """
+  @spec info() :: %{renderer: String.t(), backend: String.t()}
+  def info, do: guarded(fn -> Native.renderer_info() end)
+
+  @doc """
+  What `info/0` answers before any context exists — `mjr_defaultRendererInfo`:
+  the renderer's family, and an empty backend.
+  """
+  @spec default_info() :: %{renderer: String.t(), backend: String.t()}
+  def default_info, do: guarded(fn -> Native.default_renderer_info() end)
+
+  @doc """
   A renderer for `model`, drawing `width` by `height` images.
 
   Raises `ExMujoco.Error` when the machine has no OpenGL context, or when the

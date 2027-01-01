@@ -11,6 +11,7 @@
 // aborting the VM. See `mj_call.hpp`.
 
 #include <cstring>
+#include <map>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -686,6 +687,174 @@ fine::Atom set_log_config(ErlNifEnv *env, exmujoco::FieldMap fields) {
   });
 }
 FINE_NIF(set_log_config, 0);
+
+// ---------------------------------------------- what is registered with MuJoCo
+
+// `mjp_getPlugin(name, &slot)`: the plugin registered under a name — matched
+// without regard to case — and the slot it was given. `nil` when nothing is
+// registered under it. A plugin is a struct of callbacks; what crosses is its
+// readable half, which is what a caller can do anything with.
+fine::Term plugin(ErlNifEnv *env, std::string name) {
+  int slot = -1;
+
+  const mjpPlugin *found =
+      exmujoco::call([&] { return ::mjp_getPlugin(name.c_str(), &slot); });
+
+  if (found == nullptr) {
+    return fine::Term(fine::encode(env, exmujoco::nil()));
+  }
+
+  return exmujoco::plugin_map(env, slot, *found);
+}
+FINE_NIF(plugin, 0);
+
+// `mjp_getPluginAtSlot(slot)`: the plugin of a slot, or `nil` past the last one.
+// Plugins are numbered from zero.
+fine::Term plugin_at_slot(ErlNifEnv *env, int64_t slot) {
+  const mjpPlugin *found = exmujoco::call(
+      [&] { return ::mjp_getPluginAtSlot(static_cast<int>(slot)); });
+
+  if (found == nullptr) {
+    return fine::Term(fine::encode(env, exmujoco::nil()));
+  }
+
+  return exmujoco::plugin_map(env, slot, *found);
+}
+FINE_NIF(plugin_at_slot, 0);
+
+// `mjp_getResourceProvider(resource_name)`: the provider whose prefix matches
+// the scheme of a resource name — `"http"` for `"http://example.com/a.png"` —
+// and the slot it was registered at. A name with no scheme answers `nil`.
+fine::Term resource_provider(ErlNifEnv *env, std::string name) {
+  const mjpResourceProvider *found =
+      exmujoco::call([&] { return ::mjp_getResourceProvider(name.c_str()); });
+
+  if (found == nullptr) {
+    return fine::Term(fine::encode(env, exmujoco::nil()));
+  }
+
+  // The lookup answers no slot, and the slot is the number the other lookup
+  // takes: the table is walked to name it. A provider's slot counts from one.
+  int64_t slot = 0;
+  int count = exmujoco::call([&] { return ::mjp_resourceProviderCount(); });
+
+  for (int candidate = 1; candidate <= count; ++candidate) {
+    if (::mjp_getResourceProviderAtSlot(candidate) == found) {
+      slot = candidate;
+      break;
+    }
+  }
+
+  return exmujoco::resource_provider_map(env, slot, *found);
+}
+FINE_NIF(resource_provider, 0);
+
+// `mjp_getResourceProviderAtSlot(slot)`: a provider by slot, or `nil`. MuJoCo
+// numbers resource providers from one — slot 1 is the first — while plugins
+// count from zero.
+fine::Term resource_provider_at_slot(ErlNifEnv *env, int64_t slot) {
+  const mjpResourceProvider *found = exmujoco::call(
+      [&] { return ::mjp_getResourceProviderAtSlot(static_cast<int>(slot)); });
+
+  if (found == nullptr) {
+    return fine::Term(fine::encode(env, exmujoco::nil()));
+  }
+
+  return exmujoco::resource_provider_map(env, slot, *found);
+}
+FINE_NIF(resource_provider_at_slot, 0);
+
+// `mjp_findEncoder(filename, content_type)`: the encoder an extension or a
+// content type names. A stock MuJoCo build registers none — encoders come with
+// the plugin libraries — and MuJoCo warns when neither is given.
+fine::Term encoder(ErlNifEnv *env, std::string filename, std::string content_type) {
+  const mjpEncoder *found = exmujoco::call([&] {
+    return ::mjp_findEncoder(filename.c_str(), content_type.c_str());
+  });
+
+  if (found == nullptr) {
+    return fine::Term(fine::encode(env, exmujoco::nil()));
+  }
+
+  return exmujoco::encoder_map(env, *found);
+}
+FINE_NIF(encoder, 0);
+
+namespace {
+
+// What one library in a directory registered, as MuJoCo's callback reports it:
+// the file, the first slot it filled — -1 when it registered none — and how
+// many plugins it registered.
+thread_local std::vector<std::tuple<std::string, int, int>> *loaded_libraries = nullptr;
+
+// The callback `mj_loadAllPluginLibraries` takes is a plain C function pointer,
+// which can hold no environment: it writes into the vector the call it runs
+// under put here, on this thread.
+void library_loaded(const char *library, int first, int count) {
+  if (loaded_libraries != nullptr && library != nullptr) {
+    loaded_libraries->emplace_back(library, first, count);
+  }
+}
+
+}  // namespace
+
+// `mj_loadAllPluginLibraries(directory, callback)`: MuJoCo loads every plugin
+// library the directory holds — by the platform's suffix, `.dylib`, `.so` or
+// `.dll` — and reports each one to the callback it is given. That report is
+// the answer; a file that will not load is MuJoCo's error and fails the call.
+fine::Term load_plugin_libraries(ErlNifEnv *env, std::string directory) {
+  std::vector<std::tuple<std::string, int, int>> loads;
+
+  // The pointer is set for the length of the call, on this thread only: the
+  // callback runs inside it. A MuJoCo error leaves by `longjmp` to where the
+  // call started, so the destructor here runs as the exception unwinds.
+  struct Collector {
+    explicit Collector(std::vector<std::tuple<std::string, int, int>> *into) {
+      loaded_libraries = into;
+    }
+
+    ~Collector() { loaded_libraries = nullptr; }
+  } collector(&loads);
+
+  exmujoco::call([&] {
+    ::mj_loadAllPluginLibraries(directory.c_str(), &library_loaded);
+  });
+
+  std::vector<std::map<fine::Atom, fine::Term>> report;
+  report.reserve(loads.size());
+
+  for (const auto &[library, first, count] : loads) {
+    report.push_back({
+        {fine::Atom("library"), fine::Term(fine::encode(env, library))},
+        {fine::Atom("first"), fine::Term(fine::encode(env, static_cast<int64_t>(first)))},
+        {fine::Atom("count"), fine::Term(fine::encode(env, static_cast<int64_t>(count)))},
+    });
+  }
+
+  return fine::Term(fine::encode(env, report));
+}
+FINE_NIF(load_plugin_libraries, 0);
+
+// ----------------------------------------------------------- the renderer's own
+
+// `mjr_getRendererInfo`: which renderer family this MuJoCo is and which
+// graphics backend it is drawing through — "opengl" once a context has been
+// made in this process, empty before that.
+fine::Term renderer_info(ErlNifEnv *env) {
+  mjrRendererInfo info;
+  exmujoco::call([&] { ::mjr_getRendererInfo(&info); });
+  return exmujoco::renderer_info_map(env, info);
+}
+FINE_NIF(renderer_info, 0);
+
+// `mjr_defaultRendererInfo`: the same before any context exists — the classic
+// renderer with no backend.
+fine::Term default_renderer_info(ErlNifEnv *env) {
+  mjrRendererInfo info;
+  exmujoco::call([&] { ::mjr_defaultRendererInfo(&info); });
+  return exmujoco::renderer_info_map(env, info);
+}
+FINE_NIF(default_renderer_info, 0);
 
 }  // namespace
 

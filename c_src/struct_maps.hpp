@@ -43,6 +43,16 @@ fine::Term length_range_option_map(ErlNifEnv *env, const mjLROpt &value);
 fine::Term orientation_map(ErlNifEnv *env, const mjsOrientation &value);
 fine::Term log_config_map(ErlNifEnv *env, const mjLogConfig &value);
 
+// ---- the library's own tables: what is registered, and on which renderer ----
+
+// `slot` is the slot MuJoCo gave the entry: a plugin's is counted from zero, a
+// resource provider's from one, which is the numbering the lookups take back.
+fine::Term plugin_map(ErlNifEnv *env, int64_t slot, const mjpPlugin &value);
+fine::Term resource_provider_map(ErlNifEnv *env, int64_t slot,
+                                 const mjpResourceProvider &value);
+fine::Term encoder_map(ErlNifEnv *env, const mjpEncoder &value);
+fine::Term renderer_info_map(ErlNifEnv *env, const mjrRendererInfo &value);
+
 // ---- a struct the caller writes, named as a map ----
 
 // A number the caller wrote. `accel: 20` and `accel: 20.0` are the same field

@@ -5,6 +5,27 @@ Every version below is a real change, but not every one reached Hex: 0.1.2,
 patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
 contains everything these notes describe.
 
+## 0.6.0
+
+MuJoCo's own tables are readable. `ExMujoco.plugins/0`, `plugin/1` and
+`plugin_at_slot/1` are the plugin table — `mjp_pluginCount`, `mjp_getPlugin`
+and `mjp_getPluginAtSlot` — and `resource_providers/0`, `resource_provider/1`
+and `resource_provider_at_slot/1` the resource providers a resource name is
+matched against; `encoder/2` is `mjp_findEncoder`. A plugin, a provider and an
+encoder are structs of C callbacks, so a map carries their readable half: name,
+slot, the attributes a plugin takes, the two flags MuJoCo reads. A stock MuJoCo
+registers none of them.
+
+`ExMujoco.load_plugin_libraries/1` is `mj_loadAllPluginLibraries`: every plugin
+library a directory holds is loaded, and each is reported with the slot its
+first plugin took and how many it registered — `first: -1, count: 0` for a
+library that registered none. Together with `plugin/1` it is how a caller sees
+what a loaded library brought.
+
+`ExMujoco.Renderer.info/0` and `default_info/0` are `mjr_getRendererInfo` and
+`mjr_defaultRendererInfo`: the renderer's family — `"classic"` — and the
+graphics backend it draws through, `"opengl"` once a context exists.
+
 ## 0.5.0
 
 The struct-valued fields of `mjModel` and `mjData` cross as maps of their

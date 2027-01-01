@@ -423,9 +423,12 @@ defmodule ExMujoco.Coverage do
       in_memory_edit(bound, mjs, model, spec_edit?),
       orientation_resolving(bound),
       log_config(bound),
+      plugins_registered(bound),
+      plugin_libraries_loaded(bound),
       vary_by_xml(bound),
       mesh_from_memory(bound),
       image_from_bytes(spec_edit?),
+      renderer_identity(bound),
       render(bound, renderer?),
       field_access(model, data)
     ]
@@ -707,6 +710,52 @@ defmodule ExMujoco.Coverage do
       )
     else
       capability(name, :no, "`mju_getLogConfig` or `mju_setLogConfig` is not bound")
+    end
+  end
+
+  defp plugins_registered(bound) do
+    name = "find out which plugins are registered"
+
+    if bound?(bound, "mjp_getPlugin") and bound?(bound, "mjp_getPluginAtSlot") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.plugins/0` and `plugin/1` answer the readable half of a plugin — name, " <>
+          "slot, attributes and flags — as a map; `resource_providers/0` and `encoder/2` " <>
+          "do the same for the other two tables a plugin fills"
+      )
+    else
+      capability(name, :no, "`mjp_getPlugin` or `mjp_getPluginAtSlot` is not bound")
+    end
+  end
+
+  defp plugin_libraries_loaded(bound) do
+    name = "load plugin libraries from a directory"
+
+    if bound?(bound, "mj_loadAllPluginLibraries") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.load_plugin_libraries/1` over `mj_loadAllPluginLibraries`, answering " <>
+          "the slot and the count each library of the directory registered"
+      )
+    else
+      capability(name, :no, "`mj_loadAllPluginLibraries` is not bound")
+    end
+  end
+
+  defp renderer_identity(bound) do
+    name = "know which renderer and backend draw"
+
+    if bound?(bound, "mjr_getRendererInfo") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.Renderer.info/0` — the renderer's family and its backend once a context " <>
+          "exists, as `mjr_getRendererInfo` answers"
+      )
+    else
+      capability(name, :no, "`mjr_getRendererInfo` is not bound")
     end
   end
 

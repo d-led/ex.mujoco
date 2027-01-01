@@ -11,10 +11,10 @@ disagrees with the headers.
 | MuJoCo functions | 539 |
 | --- | --- |
 | bound 1:1 by the generator | 412 |
-| bound by hand | 36 |
-| not bound | 91 |
+| bound by hand | 44 |
+| not bound | 83 |
 | not bound, a signature a NIF can carry — held back by an override | 14 |
-| not bound, a signature a NIF cannot — a decision per function | 77 |
+| not bound, a signature a NIF cannot — a decision per function | 69 |
 
 
 ### Bound by hand
@@ -84,6 +84,14 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `set_log_config/1` — the same struct the other way round: the fields the caller names are read into it, the rest stay as the configuration has them
 * `default_orientation/0` — it fills an mjsOrientation the caller owns; answered as a map of its fields
 * `resolve_orientation/3` — the orientation is a map read into mjsOrientation, the quaternion MuJoCo writes is the answer, and the sentence it answers instead is the error of the tuple
+* `plugin/1` — it answers a pointer to a plugin — a struct of callbacks — with the slot in an out-parameter; what a caller can use is the readable half, answered as a map of its fields
+* `plugin_at_slot/1` — the same lookup by slot, answered as the same map
+* `resource_provider/1` — the same for a resource provider, matched by the prefix of a resource name; the slot it answers with is the one the by-slot lookup takes
+* `resource_provider_at_slot/1` — the provider lookup by slot, answered as the same map
+* `encoder/2` — it answers a pointer to an encoder — a struct of callbacks — of which content type and extension are the readable half
+* `load_plugin_libraries/1` — the callback it takes is a C function pointer the NIF installs, and what that callback is told — each library and what it registered — is the answer
+* `renderer_info/0` — it fills an mjrRendererInfo the caller owns; the fill is answered as a map of its two strings
+* `default_renderer_info/0` — the same, for the default before any context exists
 
 
 ### Not bound
@@ -125,23 +133,22 @@ why.
 
 | MuJoCo's heading | functions |
 | --- | --- |
-| Plugins | 14 |
 | Attribute setters | 11 |
+| Plugins | 9 |
 | UI framework | 8 |
 | Error and memory | 7 |
 | Initialization | 6 |
 | Resources | 6 |
-| OpenGL rendering | 4 |
 | Spec utilities | 4 |
 | Attribute getters | 3 |
 | Signed Distance Functions | 3 |
 | Visualization | 3 |
 | Interaction | 2 |
+| OpenGL rendering | 2 |
 | Decompositions / Solvers | 1 |
 | Find and get utilities | 1 |
 | Miscellaneous | 1 |
 | Parse and compile | 1 |
-| Support | 1 |
 | Virtual file system | 1 |
 
 
@@ -153,9 +160,9 @@ Decisions worth naming:
 * `mj_stackAllocByte` — it allocates from the mjData stack, which only MuJoCo's own calls do — as with `mj_markStack` and `mj_freeStack`
 * `mj_stackAllocInt` — it allocates from the mjData stack, which only MuJoCo's own calls do
 * `mj_stackAllocNum` — it allocates from the mjData stack, which only MuJoCo's own calls do
-* `mjp_defaultPlugin, mjp_registerPlugin, mjp_getPlugin, mjp_getPluginAtSlot, mjp_defaultDecoder, mjp_registerDecoder, mjp_findDecoder, mjp_defaultEncoder, mjp_registerEncoder, mjp_findEncoder, mjp_defaultResourceProvider, mjp_registerResourceProvider, mjp_getResourceProvider, mjp_getResourceProviderAtSlot, mjc_getSDF` — a plugin, decoder, encoder or resource provider is a C struct of function pointers, filled in C: an Elixir value cannot be one, and a handle to a registered one would have nothing to call. `mj_loadPluginLibrary/1` is bound — a library registers what it exports; what is not here is building one from Elixir
-* `mjr_defaultRendererInfo, mjr_getRendererInfo, mjs_getCompiler, mjs_getPluginAttributes, mjs_setPluginAttributes, mjs_setUserValue, mjs_setUserValueWithCleanup, mjs_getUserValue, mjv_initGeom, mjv_connector, mjv_defaultFigure, mjv_averageCamera, mjv_camera2GLCamera, mjr_figure, mjr_findRect` — each takes or answers a C struct by pointer or by value — `mjRendererInfo`, `mjsCompiler`, `mjvGeom`, `mjvFigure`, `mjvGLCamera` — and what a struct means here is its fields: the options are `ExMujoco.Spec.set_option/2`, an element's fields are `ExMujoco.Spec.set/4`. The structs that do cross are maps, both ways (see `c_src/struct_maps.cpp`): `mjOption`, `mjVisual`, `mjLROpt`, `mjsOrientation`, `mjLogConfig` and `mjContact`, and `mjrRect` alone crosses as the tuple of its fields, because the viewport calls take it by value
+* `mjp_defaultPlugin, mjp_registerPlugin, mjp_defaultDecoder, mjp_registerDecoder, mjp_findDecoder, mjp_defaultEncoder, mjp_registerEncoder, mjp_defaultResourceProvider, mjp_registerResourceProvider, mjc_getSDF` — a plugin, decoder, encoder or resource provider is a C struct of function pointers, filled in C: an Elixir value cannot be one, so registering is out. Reading the tables is bound — `ExMujoco.plugins/0`, `plugin/1`, `resource_providers/0`, `resource_provider/1` and `encoder/2` answer the readable half of each as a map. `mj_loadPluginLibrary/1` and `mj_loadAllPluginLibraries` are bound too: a library registers what it exports. `mjp_findDecoder` and `mjc_getSDF` take an `mjResource` and a model with an SDF plugin instance; neither exists without a plugin library this release does not ship
 * `mjs element handles` — an element of a spec crosses as a reference: `mjs_findBody/2` or `mjs_addGeom/2` answers one, `mjs_asBody/1` turns the base `mjsElement` into a body, and the handle keeps the spec it came from alive. `mjs_delete/2` frees an element a handle still points at — MuJoCo's own rule, whose Python bindings hand out the same borrowed pointers — which is why `ExMujoco.Spec`, addressing elements by kind and name, stays the safer way to edit a spec
+* `mjs_getCompiler, mjs_getPluginAttributes, mjs_setPluginAttributes, mjs_setUserValue, mjs_setUserValueWithCleanup, mjs_getUserValue, mjv_initGeom, mjv_connector, mjv_defaultFigure, mjv_averageCamera, mjv_camera2GLCamera, mjr_figure, mjr_findRect` — each takes or answers a C struct by pointer or by value — `mjsCompiler`, `mjvGeom`, `mjvFigure`, `mjvGLCamera`, `mjrRect` in an array — and what a struct means here is its fields: the options are `ExMujoco.Spec.set_option/2`, an element's fields are `ExMujoco.Spec.set/4`. The structs that do cross are maps, both ways (see `c_src/struct_maps.cpp`): `mjOption`, `mjVisual`, `mjLROpt`, `mjsOrientation`, `mjLogConfig`, `mjContact`, `mjRendererInfo` and the plugin tables, and `mjrRect` alone crosses as the tuple of its fields, because the viewport calls take it by value
 * `mjs_setDouble, mjs_setFloat, mjs_setInt, mjs_setBuffer, mjs_setString, mjs_setStringVec, mjs_setInStringVec, mjs_appendString, mjs_appendIntVec, mjs_appendFloatVec, mjs_getString, mjs_getDouble` — each takes a raw pointer to one field of one element — the address of a `mjString*`, a `mjDoubleVec*`, inside a struct the tree owns — which no NIF can make up. What they do is what `ExMujoco.Spec` does: a field addressed by element kind, element name and field name, through the tables built from `mjspecmacro.h`, and `c_src/spec.cpp` calls these very functions
 * `mju_boxQPmalloc` — it allocates `mju_boxQP`'s arrays with `mju_malloc`; `mju_boxQP` is bound and takes them from the caller
 * `mju_error, mju_info, mju_warning` — variadic `printf`-style, and a NIF has a fixed arity. MuJoCo's own errors arrive as `ExMujoco.Error`, through the log handler the NIF installs, and the text a warning number names is `mju_warningText/2`

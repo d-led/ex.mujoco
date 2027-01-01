@@ -14,4 +14,16 @@ defmodule ExMujoco.RendererAvailabilityTest do
     assert is_binary(reason)
     assert Renderer.available?() == (reason == "")
   end
+
+  test "the renderer names its family, and a backend once a context exists" do
+    info = Renderer.info()
+
+    assert info.renderer == "classic"
+    # "opengl" after a renderer has been made in this VM, empty before that.
+    assert info.backend in ["", "opengl"]
+  end
+
+  test "the default is the renderer's family with no backend" do
+    assert Renderer.default_info() == %{renderer: "classic", backend: ""}
+  end
 end

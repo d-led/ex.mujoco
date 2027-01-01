@@ -599,6 +599,78 @@ fine::Term default_length_range(ErlNifEnv *env) {
 }
 FINE_NIF(default_length_range, 0);
 
+// ------------------------------------------- the library's own tables, as maps
+
+namespace {
+
+// A C string as text, with the absence of one as the empty string: an encoder
+// registered by its extension alone has no content type, and a renderer before
+// any context exists has no backend.
+std::string text(const char *value) {
+  return value == nullptr ? std::string() : std::string(value);
+}
+
+// `count` C strings — `mjpPlugin.attributes` — as a list.
+fine::Term string_list(ErlNifEnv *env, const char *const *values, int count) {
+  std::vector<ERL_NIF_TERM> terms;
+
+  if (values != nullptr && count > 0) {
+    terms.reserve(static_cast<size_t>(count));
+
+    for (int i = 0; i < count; ++i) {
+      terms.push_back(fine::encode(env, text(values[i])));
+    }
+  }
+
+  return fine::Term(enif_make_list_from_array(env, terms.data(),
+                                              static_cast<unsigned>(terms.size())));
+}
+
+}  // namespace
+
+// A plugin's readable half: its name, the configuration attributes it takes and
+// the two flags MuJoCo reads. The callbacks it is made of stay in C.
+fine::Term plugin_map(ErlNifEnv *env, int64_t slot, const mjpPlugin &value) {
+  Fields fields;
+  fields.emplace(fine::Atom("slot"), fine::Term(fine::encode(env, slot)));
+  fields.emplace(fine::Atom("name"), fine::Term(fine::encode(env, text(value.name))));
+  fields.emplace(fine::Atom("nattribute"),
+                 fine::Term(fine::encode(env, static_cast<int64_t>(value.nattribute))));
+  fields.emplace(fine::Atom("attributes"),
+                 string_list(env, value.attributes, value.nattribute));
+  fields.emplace(fine::Atom("capabilityflags"),
+                 fine::Term(fine::encode(env, static_cast<int64_t>(value.capabilityflags))));
+  fields.emplace(fine::Atom("needstage"),
+                 fine::Term(fine::encode(env, static_cast<int64_t>(value.needstage))));
+  return fine::Term(fine::encode(env, fields));
+}
+
+// A resource provider is its prefix and its callbacks; the prefix is what a
+// resource name is matched against.
+fine::Term resource_provider_map(ErlNifEnv *env, int64_t slot,
+                                 const mjpResourceProvider &value) {
+  Fields fields;
+  fields.emplace(fine::Atom("slot"), fine::Term(fine::encode(env, slot)));
+  fields.emplace(fine::Atom("prefix"), fine::Term(fine::encode(env, text(value.prefix))));
+  return fine::Term(fine::encode(env, fields));
+}
+
+fine::Term encoder_map(ErlNifEnv *env, const mjpEncoder &value) {
+  Fields fields;
+  fields.emplace(fine::Atom("content_type"),
+                 fine::Term(fine::encode(env, text(value.content_type))));
+  fields.emplace(fine::Atom("extension"),
+                 fine::Term(fine::encode(env, text(value.extension))));
+  return fine::Term(fine::encode(env, fields));
+}
+
+fine::Term renderer_info_map(ErlNifEnv *env, const mjrRendererInfo &value) {
+  Fields fields;
+  fields.emplace(fine::Atom("renderer"), fine::Term(fine::encode(env, text(value.renderer))));
+  fields.emplace(fine::Atom("backend"), fine::Term(fine::encode(env, text(value.backend))));
+  return fine::Term(fine::encode(env, fields));
+}
+
 #undef FIELD
 #undef MJLROPT_FIELDS
 #undef MJLOGCONFIG_FIELDS

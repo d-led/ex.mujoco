@@ -352,6 +352,112 @@ defmodule ExMujoco do
   end
 
   @doc """
+  Every plugin registered with MuJoCo — `mjp_pluginCount` slots, one map each.
+
+  A stock MuJoCo registers none: plugins arrive with the libraries
+  `load_plugin_libraries/1` loads. A plugin is a struct of C callbacks, so the
+  map is its readable half: `slot`, `name`, `nattribute`, `attributes` (the
+  configuration attributes it takes) and the two flags MuJoCo reads —
+  `capabilityflags` and `needstage`.
+
+      ExMujoco.plugins()
+      # [%{slot: 0, name: "mujoco.elasticity.cable", nattribute: 2,
+      #    attributes: ["vmax", "dampratio"], capabilityflags: 1, needstage: 0}]
+  """
+  @spec plugins() :: [map()]
+  def plugins do
+    Enum.map(slots(0, ExMujoco.Api.mjp_pluginCount()), &plugin_at_slot/1)
+  end
+
+  @doc """
+  The plugin at a slot — `mjp_getPluginAtSlot`; `nil` past the last one.
+
+  Plugins are numbered from zero.
+  """
+  @spec plugin_at_slot(integer()) :: map() | nil
+  def plugin_at_slot(slot) when is_integer(slot) do
+    guarded(fn -> Native.plugin_at_slot(slot) end)
+  end
+
+  @doc """
+  The plugin registered under a name — `mjp_getPlugin`; `nil` when there is none.
+
+  MuJoCo matches the name without regard to case. The answer carries the `slot`
+  the plugin was registered at.
+  """
+  @spec plugin(String.t()) :: map() | nil
+  def plugin(name) when is_binary(name) do
+    guarded(fn -> Native.plugin(name) end)
+  end
+
+  @doc """
+  Every resource provider registered with MuJoCo, in slot order — a provider is
+  its `slot` and the `prefix` a resource name is matched against.
+
+  A stock MuJoCo registers none; a provider arrives with the plugin library
+  that registers it. MuJoCo numbers them from one.
+  """
+  @spec resource_providers() :: [map()]
+  def resource_providers do
+    Enum.map(
+      slots(1, ExMujoco.Api.mjp_resourceProviderCount()),
+      &resource_provider_at_slot/1
+    )
+  end
+
+  @doc """
+  The resource provider whose `prefix` matches the scheme of a resource name —
+  `mjp_getResourceProvider`: `"http"` for `"http://example.com/a.png"`.
+
+  `nil` for a name with no scheme, or one no provider answers.
+  """
+  @spec resource_provider(String.t()) :: map() | nil
+  def resource_provider(resource_name) when is_binary(resource_name) do
+    guarded(fn -> Native.resource_provider(resource_name) end)
+  end
+
+  @doc """
+  The resource provider at a slot — `mjp_getResourceProviderAtSlot`; `nil` past
+  the last one. Slots count from one.
+  """
+  @spec resource_provider_at_slot(integer()) :: map() | nil
+  def resource_provider_at_slot(slot) when is_integer(slot) do
+    guarded(fn -> Native.resource_provider_at_slot(slot) end)
+  end
+
+  @doc """
+  The encoder an extension or a content type names — `mjp_findEncoder`; `nil`
+  when the table has none.
+
+  A stock MuJoCo registers no encoder: they come with plugin libraries. Give at
+  least one of `filename` and `content_type` — MuJoCo warns that it was given
+  neither.
+  """
+  @spec encoder(String.t(), String.t() | nil) :: map() | nil
+  def encoder(filename, content_type \\ nil) when is_binary(filename) do
+    guarded(fn -> Native.encoder(filename, content_type || "") end)
+  end
+
+  @doc """
+  Loads every plugin library a directory holds — `mj_loadAllPluginLibraries`.
+
+  MuJoCo scans the directory for the platform's library suffix (`.dylib`,
+  `.so`, `.dll`) and loads each one it finds, which runs the registration the
+  library carries. Answers one map per library loaded: `library` its file name,
+  `first` the slot of its first plugin and `count` how many it registered —
+  `first: -1, count: 0` for a library that registers none.
+
+  A file that will not load fails the call with MuJoCo's own error
+  (`ExMujoco.Error`); a directory holding no library answers `[]`.
+  """
+  @spec load_plugin_libraries(Path.t()) :: [
+          %{library: String.t(), first: integer(), count: integer()}
+        ]
+  def load_plugin_libraries(directory) when is_binary(directory) do
+    guarded(fn -> Native.load_plugin_libraries(directory) end)
+  end
+
+  @doc """
   The MuJoCo this package is built against, as MuJoCo spells it: `"#{@mujoco_version}"`.
 
   Compiled in from `mujoco.version`, so it answers in a dependency, where there
@@ -379,6 +485,11 @@ defmodule ExMujoco do
   # The library and the headers have to be one version; `ExMujoco.Loader` asks
   # once per node, on the first thing a caller does with a model.
   defp ensure_compatible!, do: ExMujoco.Loader.ensure_compatible!()
+
+  # The slots a table of `count` entries fills, from the number MuJoCo starts
+  # counting at: plugins at zero, resource providers at one.
+  defp slots(_first, 0), do: []
+  defp slots(first, count), do: first..(first + count - 1)
 
   # A struct a caller writes is the map a struct read is: keyed by the field
   # names MuJoCo's headers give, as atoms. A keyword list is the same map, and a

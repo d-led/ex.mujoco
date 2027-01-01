@@ -2726,4 +2726,20 @@ defmodule ExMujoco.Native do
 
   def resolve_orientation(_argument1, _argument2, _argument3),
     do: :erlang.nif_error(:nif_not_loaded)
+
+  def plugin(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def plugin_at_slot(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def resource_provider(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def resource_provider_at_slot(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def encoder(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def load_plugin_libraries(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def renderer_info(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def default_renderer_info(), do: :erlang.nif_error(:nif_not_loaded)
 end

@@ -327,6 +327,55 @@ defmodule ExMujoco.CoverageTest do
       assert verdict(report, "resolve an MJCF orientation to a quaternion") == :yes
     end
 
+    test "finding out which plugins are registered is yes when the plugin lookups are bound" do
+      report =
+        judge(
+          [
+            declaration("mjp_getPlugin", ["const char *", "int *"], returns: "const mjpPlugin *"),
+            declaration("mjp_getPluginAtSlot", ["int"], returns: "const mjpPlugin *")
+          ],
+          hand_written: ["mjp_getPlugin", "mjp_getPluginAtSlot"]
+        )
+
+      assert verdict(report, "find out which plugins are registered") == :yes
+    end
+
+    test "loading plugin libraries is yes when mj_loadAllPluginLibraries is bound" do
+      report =
+        judge(
+          [
+            declaration("mj_loadAllPluginLibraries", [
+              "const char *",
+              "mjfPluginLibraryLoadCallback"
+            ])
+          ],
+          hand_written: ["mj_loadAllPluginLibraries"]
+        )
+
+      assert verdict(report, "load plugin libraries from a directory") == :yes
+    end
+
+    test "loading plugin libraries is no while the callback cannot be carried" do
+      report =
+        judge([
+          declaration("mj_loadAllPluginLibraries", [
+            "const char *",
+            "mjfPluginLibraryLoadCallback"
+          ])
+        ])
+
+      assert verdict(report, "load plugin libraries from a directory") == :no
+    end
+
+    test "the renderer's identity is yes when mjr_getRendererInfo is bound" do
+      report =
+        judge([declaration("mjr_getRendererInfo", ["mjrRendererInfo *"])],
+          hand_written: ["mjr_getRendererInfo"]
+        )
+
+      assert verdict(report, "know which renderer and backend draw") == :yes
+    end
+
     test "simulation options are no when mjOption is a by-value member no function takes" do
       report =
         judge([], structs: %{"mjModel" => [], "mjData" => [], "mjOption" => ["timestep"]})
