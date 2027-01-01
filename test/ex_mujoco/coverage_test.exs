@@ -251,7 +251,25 @@ defmodule ExMujoco.CoverageTest do
     test "is unreachable when no getter and no bound function names it" do
       report = judge([], structs: %{"mjOption" => ["timestep"]})
 
-      assert report.structs["mjOption"] == %{fields: 1, named_by: []}
+      assert report.structs["mjOption"] == %{fields: 1, named_by: [], read_as_map: []}
+    end
+
+    test "is reachable when a member of that type has a getter, which answers a map" do
+      report =
+        Coverage.judge(
+          %{
+            functions: [],
+            enums: [],
+            structs: %{
+              "mjModel" => [field("stat", "mjStatistic")],
+              "mjData" => [],
+              "mjStatistic" => [%{name: "meanmass", type: type("mjtNum")}]
+            }
+          },
+          surface!(fields: %{"mjModel" => ["stat"], "mjData" => []})
+        )
+
+      assert report.structs["mjStatistic"].read_as_map == ["mjModel.stat"]
     end
   end
 

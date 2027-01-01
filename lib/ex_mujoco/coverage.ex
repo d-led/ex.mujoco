@@ -13,8 +13,10 @@ defmodule ExMujoco.Coverage do
     * **a field** is reachable when a getter exists, and writable when it is a
       `mjtState` element that `put_state/3` writes — a compiled `mjModel` has no
       writable field at all;
-    * **a struct** other than `mjModel` and `mjData` has no getter; it counts as
-      reachable only when a bound C function's signature names it.
+    * **a struct** other than `mjModel` and `mjData` has no getter of its own; it
+      counts as reachable when a bound C function's signature names it, or when
+      a `mjModel` or `mjData` member of that type has a getter — those cross as
+      a map of the struct's fields.
 
   Every rule is a heuristic over two lists — what clang says the headers declare,
   and what the compiled package exports — and the report names the rule beside
@@ -89,7 +91,7 @@ defmodule ExMujoco.Coverage do
   def judge(declarations, surface) do
     functions = judge_functions(declarations.functions, surface)
     fields = judge_fields(declarations.structs, surface)
-    structs = judge_structs(declarations, functions)
+    structs = judge_structs(declarations, functions, surface)
     enums = judge_enums(declarations.enums, surface)
 
     facts = %{
@@ -364,7 +366,7 @@ defmodule ExMujoco.Coverage do
 
   # ------------------------------------------------------------------ structs
 
-  defp judge_structs(declarations, functions) do
+  defp judge_structs(declarations, functions, surface) do
     bound = MapSet.new(functions.generated ++ functions.by_hand)
 
     bound_declarations =
@@ -375,6 +377,8 @@ defmodule ExMujoco.Coverage do
         {name, ~r/\b#{Regex.escape(name)}\b/u}
       end)
 
+    read_as_map = structs_read_as_maps(declarations.structs, surface)
+
     declarations.structs
     |> Map.drop(["mjModel", "mjData"])
     |> Map.new(fn {name, fields} ->
@@ -384,9 +388,30 @@ defmodule ExMujoco.Coverage do
         |> Enum.map(& &1.name)
         |> Enum.sort()
 
-      {name, %{fields: length(fields), named_by: named_by}}
+      {name,
+       %{
+         fields: length(fields),
+         named_by: named_by,
+         read_as_map: Map.get(read_as_map, name, [])
+       }}
     end)
   end
+
+  # A struct a `mjModel` or `mjData` member holds whose getter the package
+  # exports crosses as a map of its fields — `Model.stat/1` answers an
+  # `mjStatistic` — which is a way to read the struct even when no bound C
+  # function names it.
+  defp structs_read_as_maps(structs, surface) do
+    for owner <- ["mjModel", "mjData"],
+        member <- Map.get(structs, owner, []),
+        MapSet.member?(Map.get(surface.fields, owner, MapSet.new()), elixir_name(member.name)) do
+      {type_name(member.type), "#{owner}.#{elixir_name(member.name)}"}
+    end
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
+
+  # A member's type without the spaces and stars: `mjContact *` is `mjContact`.
+  defp type_name(%{spelling: spelling}), do: String.replace(spelling, ~r/[\s*]/u, "")
 
   defp mentions?(declaration, pattern) do
     String.match?(declaration.returns.spelling, pattern) or
@@ -1098,14 +1123,16 @@ defmodule ExMujoco.Coverage do
   end
 
   defp structs_section(structs) do
-    {reachable, unreachable} = Enum.split_with(structs, fn {_name, s} -> s.named_by != [] end)
+    {reachable, unreachable} =
+      Enum.split_with(structs, fn {_name, s} -> s.named_by != [] or s.read_as_map != [] end)
+
     field_count = fn entries -> entries |> Enum.map(&elem(&1, 1).fields) |> Enum.sum() end
 
     reachable_rows =
       reachable
       |> Enum.sort_by(&elem(&1, 0))
       |> Enum.map_join("\n", fn {name, s} ->
-        "| `#{name}` | #{s.fields} | #{code(s.named_by)} |"
+        "| `#{name}` | #{s.fields} | #{code(s.named_by)} | #{code(s.read_as_map)} |"
       end)
 
     unreachable_rows =
@@ -1118,17 +1145,19 @@ defmodule ExMujoco.Coverage do
 
     MuJoCo declares #{map_size(structs)} structs besides `mjModel` and `mjData`,
     #{field_count.(Map.to_list(structs))} fields between them. No getter reads
-    one of them directly; the heuristic here is that a struct is reachable when
-    a bound C function's signature names it — which overstates a hand-written
-    NIF whose Elixir signature carries less than its C function does.
+    one of them directly; a struct counts as reachable here when a bound C
+    function's signature names it — which overstates a hand-written NIF whose
+    Elixir signature carries less than its C function does — or when an
+    `mjModel` or `mjData` member of that type has a getter, which answers the
+    struct as a map of its fields.
 
-    ### Named by a bound C function
+    ### Reachable
 
-    | struct | fields | functions |
-    | --- | --- | --- |
+    | struct | fields | named by a C function | read as a map by the field getter |
+    | --- | --- | --- | --- |
     #{reachable_rows}
 
-    ### Not named by any bound function
+    ### Neither named nor read
 
     #{if unreachable_rows == [], do: "None.", else: Enum.join(unreachable_rows, ", ")}
     """
