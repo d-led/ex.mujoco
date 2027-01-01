@@ -5,7 +5,7 @@ Every version below is a real change, but not every one reached Hex: 0.1.2,
 patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
 contains everything these notes describe.
 
-## 0.6.0
+## 0.5.1
 
 MuJoCo's own tables are readable. `ExMujoco.plugins/0`, `plugin/1` and
 `plugin_at_slot/1` are the plugin table — `mjp_pluginCount`, `mjp_getPlugin`
@@ -20,7 +20,11 @@ registers none of them.
 library a directory holds is loaded, and each is reported with the slot its
 first plugin took and how many it registered — `first: -1, count: 0` for a
 library that registered none. Together with `plugin/1` it is how a caller sees
-what a loaded library brought.
+what a loaded library brought. On Windows MuJoCo checks neither what
+`LoadLibraryA` answers nor the handle its directory search gives it: there a
+file that is not a library is reported as one that registered nothing, and a
+directory with no library in it reports one entry whose name is no file. That
+is MuJoCo's own behaviour and `load_plugin_libraries/1` says so.
 
 `ExMujoco.Renderer.info/0` and `default_info/0` are `mjr_getRendererInfo` and
 `mjr_defaultRendererInfo`: the renderer's family — `"classic"` — and the

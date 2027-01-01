@@ -801,7 +801,12 @@ void library_loaded(const char *library, int first, int count) {
 // `mj_loadAllPluginLibraries(directory, callback)`: MuJoCo loads every plugin
 // library the directory holds — by the platform's suffix, `.dylib`, `.so` or
 // `.dll` — and reports each one to the callback it is given. That report is
-// the answer; a file that will not load is MuJoCo's error and fails the call.
+// the answer; on macOS and Linux a file that will not load is MuJoCo's error
+// and fails the call. On Windows MuJoCo checks neither what `LoadLibraryA`
+// answers nor the handle `FindFirstFile` gives it, so a file that will not
+// load is reported as one that registered nothing and a directory with no
+// library in it reports an entry of uninitialised stack — MuJoCo's behaviour,
+// and the doc says so.
 fine::Term load_plugin_libraries(ErlNifEnv *env, std::string directory) {
   std::vector<std::tuple<std::string, int, int>> loads;
 

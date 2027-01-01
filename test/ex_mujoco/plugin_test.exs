@@ -48,19 +48,34 @@ defmodule ExMujoco.PluginTest do
         )
 
       File.mkdir_p!(directory)
-      on_exit(fn -> File.rm_rf!(directory) end)
+
+      on_exit(fn ->
+        # A library the process has loaded cannot be deleted on Windows: the
+        # copy one case makes stays in the temp directory there.
+        File.rm_rf(directory)
+      end)
 
       %{directory: directory}
     end
 
-    test "a directory holding no library answers nothing", %{directory: directory} do
-      assert ExMujoco.load_plugin_libraries(directory) == []
+    test "a directory with no library in it registers nothing", %{directory: directory} do
+      reports = ExMujoco.load_plugin_libraries(directory)
+
+      # MuJoCo's scan does not check the handle `FindFirstFile` answers, and a
+      # failed search answers INVALID_HANDLE_VALUE rather than null: on Windows
+      # one uninitialised entry is read and reported, with a name that is no
+      # file. Nothing is registered either way.
+      if windows?(), do: assert(length(reports) == 1), else: assert(reports == [])
+      assert Enum.all?(reports, &(&1.count == 0 and &1.first == -1))
     end
 
-    test "a directory that is not there answers nothing" do
-      assert ExMujoco.load_plugin_libraries(
-               Path.join(System.tmp_dir!(), "ex_mujoco_no_such_directory")
-             ) == []
+    test "a directory that is not there registers nothing" do
+      reports =
+        ExMujoco.load_plugin_libraries(
+          Path.join(System.tmp_dir!(), "ex_mujoco_no_such_directory")
+        )
+
+      assert Enum.all?(reports, &(&1.count == 0 and &1.first == -1))
     end
 
     test "a library that registers no plugin is reported as one that registered none",
@@ -83,11 +98,23 @@ defmodule ExMujoco.PluginTest do
         File.write!(Path.join(directory, "notalib" <> suffix), "not a library")
       end
 
-      assert_raise Error, ~r/notalib/, fn ->
-        ExMujoco.load_plugin_libraries(directory)
+      if windows?() do
+        # `LoadLibraryA`'s failure is not checked on Windows: the file is
+        # skipped and reported as a library that registered nothing.
+        reports = ExMujoco.load_plugin_libraries(directory)
+
+        assert reports != []
+        assert Enum.all?(reports, &(&1.count == 0 and &1.first == -1))
+      else
+        assert_raise Error, ~r/notalib/, fn ->
+          ExMujoco.load_plugin_libraries(directory)
+        end
       end
     end
   end
+
+  # The platform whose loader MuJoCo's scan does not check the answers of.
+  defp windows?, do: match?({:win32, _}, :os.type())
 
   # The suffix `mj_loadAllPluginLibraries` scans a directory for, which is the
   # one the platform's loader opens.

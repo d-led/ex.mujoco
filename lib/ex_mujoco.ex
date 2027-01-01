@@ -448,7 +448,12 @@ defmodule ExMujoco do
   `first: -1, count: 0` for a library that registers none.
 
   A file that will not load fails the call with MuJoCo's own error
-  (`ExMujoco.Error`); a directory holding no library answers `[]`.
+  (`ExMujoco.Error`), and a directory holding no library answers `[]` — on
+  macOS and Linux. On Windows MuJoCo's loader ignores what `LoadLibraryA`
+  answers, so a file that is not a library is reported as one that registered
+  nothing rather than failing the call, and its scan does not check the handle
+  `FindFirstFile` answers: a directory with no library in it, or not there at
+  all, reports one entry whose name is no file.
   """
   @spec load_plugin_libraries(Path.t()) :: [
           %{library: String.t(), first: integer(), count: integer()}
