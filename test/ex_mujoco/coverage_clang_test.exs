@@ -46,16 +46,23 @@ defmodule ExMujoco.CoverageClangTest do
     assert data.unwritten_elements == []
   end
 
-  test "a by-value struct member has no getter and mjOption is unreachable", %{report: report} do
-    assert "opt" in report.fields["mjModel"].unreadable
-    assert report.structs["mjOption"].named_by == []
+  test "a struct-valued member is a field, and the struct's own fields are its map", %{
+    report: report
+  } do
+    assert "opt" not in report.fields["mjModel"].unreadable
+    assert "vis" not in report.fields["mjModel"].unreadable
+    assert "contact" not in report.fields["mjData"].unreadable
+
+    # `mj_defaultOption` is bound and names the struct, and `Model.opt/1` reads
+    # the same `mjOption` off a compiled model.
+    assert "mj_defaultOption" in report.structs["mjOption"].named_by
   end
 
   test "the capabilities the headers support are judged yes, and the gaps no", %{report: report} do
     assert verdict(report, "drive actuators") == :yes
     assert verdict(report, "apply an external Cartesian force or torque") == :yes
     assert verdict(report, "read sensor data") == :yes
-    assert verdict(report, "read contacts") == :partial
+    assert verdict(report, "read contacts") == :yes
 
     assert verdict(
              report,
@@ -70,7 +77,7 @@ defmodule ExMujoco.CoverageClangTest do
     assert verdict(
              report,
              "read or set simulation options (timestep, gravity, integrator, solver)"
-           ) == :no
+           ) == :yes
   end
 
   test "the generator and clang agree on a typedef'd callback and a struct by value", %{

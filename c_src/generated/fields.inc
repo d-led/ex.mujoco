@@ -612,6 +612,27 @@ int64_t model_flg_adhesion(ErlNifEnv *, fine::ResourcePtr<exmujoco::Model> model
 }
 FINE_NIF(model_flg_adhesion, 0);
 
+// physics options
+fine::Term model_opt(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  return exmujoco::option_map(env, m->opt);
+}
+FINE_NIF(model_opt, 0);
+
+// visualization options
+fine::Term model_vis(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  return exmujoco::visual_map(env, m->vis);
+}
+FINE_NIF(model_vis, 0);
+
+// model statistics
+fine::Term model_stat(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  return exmujoco::statistic_map(env, m->stat);
+}
+FINE_NIF(model_stat, 0);
+
 // qpos values at default pose (nq x 1)
 std::tuple<fine::Term, int64_t, int64_t> model_qpos0(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
   [[maybe_unused]] auto *m = model->model;
@@ -5998,6 +6019,15 @@ int64_t data_maxuse_efc(ErlNifEnv *, fine::ResourcePtr<exmujoco::Data> data) {
 }
 FINE_NIF(data_maxuse_efc, 0);
 
+// solver statistics per island, per iteration
+fine::Term data_solver(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> data) {
+  [[maybe_unused]] auto *m = data->model->model;
+  [[maybe_unused]] auto *d = data->data;
+  const size_t rows = mjNISLAND*mjNSOLVER;
+  return exmujoco::solver_list(env, d->solver, rows);
+}
+FINE_NIF(data_solver, 0);
+
 // number of solver iterations, per island
 std::tuple<fine::Term, int64_t, int64_t> data_solver_niter(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> data) {
   [[maybe_unused]] auto *m = data->model->model;
@@ -6033,6 +6063,24 @@ std::tuple<fine::Term, int64_t, int64_t> data_solver_fwdinv(ErlNifEnv *env, fine
           static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
 }
 FINE_NIF(data_solver_fwdinv, 0);
+
+// warning statistics (mutable)
+fine::Term data_warning(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> data) {
+  [[maybe_unused]] auto *m = data->model->model;
+  [[maybe_unused]] auto *d = data->data;
+  const size_t rows = mjNWARNING;
+  return exmujoco::warning_list(env, d->warning, rows);
+}
+FINE_NIF(data_warning, 0);
+
+// timer statistics
+fine::Term data_timer(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> data) {
+  [[maybe_unused]] auto *m = data->model->model;
+  [[maybe_unused]] auto *d = data->data;
+  const size_t rows = mjNTIMER;
+  return exmujoco::timer_list(env, d->timer, rows);
+}
+FINE_NIF(data_timer, 0);
 
 int64_t data_ncon(ErlNifEnv *, fine::ResourcePtr<exmujoco::Data> data) {
   [[maybe_unused]] auto *m = data->model->model;
@@ -7331,6 +7379,15 @@ std::tuple<fine::Term, int64_t, int64_t> data_cfrc_ext(ErlNifEnv *env, fine::Res
           static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
 }
 FINE_NIF(data_cfrc_ext, 0);
+
+// array of all detected contacts (ncon x 1)
+fine::Term data_contact(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> data) {
+  [[maybe_unused]] auto *m = data->model->model;
+  [[maybe_unused]] auto *d = data->data;
+  const size_t rows = d->ncon;
+  return exmujoco::contact_list(env, d->contact, rows);
+}
+FINE_NIF(data_contact, 0);
 
 // constraint type (mjtConstraint) (nefc x 1)
 std::tuple<fine::Term, int64_t, int64_t> data_efc_type(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> data) {

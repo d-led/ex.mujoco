@@ -272,6 +272,12 @@ defmodule ExMujoco.Native do
 
   def model_flg_adhesion(_model), do: :erlang.nif_error(:nif_not_loaded)
 
+  def model_opt(_model), do: :erlang.nif_error(:nif_not_loaded)
+
+  def model_vis(_model), do: :erlang.nif_error(:nif_not_loaded)
+
+  def model_stat(_model), do: :erlang.nif_error(:nif_not_loaded)
+
   def model_qpos0(_model), do: :erlang.nif_error(:nif_not_loaded)
 
   def model_qpos_spring(_model), do: :erlang.nif_error(:nif_not_loaded)
@@ -1260,11 +1266,17 @@ defmodule ExMujoco.Native do
 
   def data_maxuse_efc(_data), do: :erlang.nif_error(:nif_not_loaded)
 
+  def data_solver(_data), do: :erlang.nif_error(:nif_not_loaded)
+
   def data_solver_niter(_data), do: :erlang.nif_error(:nif_not_loaded)
 
   def data_solver_nnz(_data), do: :erlang.nif_error(:nif_not_loaded)
 
   def data_solver_fwdinv(_data), do: :erlang.nif_error(:nif_not_loaded)
+
+  def data_warning(_data), do: :erlang.nif_error(:nif_not_loaded)
+
+  def data_timer(_data), do: :erlang.nif_error(:nif_not_loaded)
 
   def data_ncon(_data), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1503,6 +1515,8 @@ defmodule ExMujoco.Native do
   def data_cfrc_int(_data), do: :erlang.nif_error(:nif_not_loaded)
 
   def data_cfrc_ext(_data), do: :erlang.nif_error(:nif_not_loaded)
+
+  def data_contact(_data), do: :erlang.nif_error(:nif_not_loaded)
 
   def data_efc_type(_data), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -2693,4 +2707,8 @@ defmodule ExMujoco.Native do
   def spec_find_spec(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 
   def spec_timer(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def default_option(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def default_visual(), do: :erlang.nif_error(:nif_not_loaded)
 end

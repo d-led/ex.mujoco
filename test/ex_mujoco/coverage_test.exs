@@ -335,7 +335,8 @@ defmodule ExMujoco.CoverageTest do
       assert MapSet.member?(surface.hand_written, "mj_step")
 
       assert MapSet.member?(surface.fields["mjModel"], "nq")
-      refute MapSet.member?(surface.fields["mjModel"], "opt")
+      assert MapSet.member?(surface.fields["mjModel"], "opt")
+      refute MapSet.member?(surface.fields["mjModel"], "buffer")
     end
 
     test "names the mjtState elements, not their combinations" do

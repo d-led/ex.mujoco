@@ -213,11 +213,14 @@ defmodule ExMujoco.GenTest do
       assert body_user.dims == {"nbody", "nuser_body@model"}
     end
 
-    test "a struct-typed member is not a field a caller can read" do
+    test "a struct-typed member crosses as a map of its fields" do
       options = Enum.find(members("mjModel"), &(&1.name == "opt"))
+      assert options.kind == :struct
+      assert options.struct == "mjOption"
 
-      assert options.kind == :unsupported
-      assert options.reason =~ "by value"
+      contacts = Enum.find(members("mjData"), &(&1.name == "contact"))
+      assert contacts.kind == :struct_array
+      assert contacts.struct == "mjContact"
     end
   end
 

@@ -47,7 +47,9 @@
     {"name": "element_spec", "c": "mjs_getSpec", "arity": 1, "why": "the spec the element is in: the handle the element already holds, or a borrowed handle on the attached child the parent owns"},
     {"name": "element_origin_spec", "c": "mjs_getOriginSpec", "arity": 1, "why": "the spec that originally defined the element, borrowed the same way"},
     {"name": "spec_find_spec", "c": "mjs_findSpec", "arity": 2, "why": "a spec attached into this one, by name, borrowed the same way"},
-    {"name": "spec_timer", "c": "mjs_getTimer", "arity": 1, "why": "mjNCTIMER seconds the compiler wrote for the last compile; the array is copied out into a binary"}
+    {"name": "spec_timer", "c": "mjs_getTimer", "arity": 1, "why": "mjNCTIMER seconds the compiler wrote for the last compile; the array is copied out into a binary"},
+    {"name": "default_option", "c": "mj_defaultOption", "arity": 0, "why": "it fills an mjOption the caller owns; the fill is answered as a map of its fields, as Model.opt/1 answers a compiled model's"},
+    {"name": "default_visual", "c": "mj_defaultVisual", "arity": 0, "why": "the same for mjVisual: a map of its six parts, as Model.vis/1 answers"}
   ],
   "except": {
     "mj_deleteModel": "the model is owned by its resource: freeing it here leaves the handle pointing at freed memory",

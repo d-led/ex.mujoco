@@ -148,6 +148,16 @@ defmodule ExMujoco.Data do
   def maxuse_efc(data), do: Native.data_maxuse_efc(data)
 
   @doc """
+  `solver` — solver statistics per island, per iteration
+
+  an array of `mjSolverStat`, one map of its fields per element.
+  """
+  @doc group: "solver statistics"
+
+  @spec solver(t()) :: [map()]
+  def solver(data), do: Native.data_solver(data)
+
+  @doc """
   `solver_niter` — number of solver iterations, per island
 
   `int` in C, `mjNISLAND` × `1`.
@@ -185,6 +195,26 @@ defmodule ExMujoco.Data do
     {data, rows, cols} = Native.data_solver_fwdinv(data)
     Tensor.new(:f64, {rows, cols}, data)
   end
+
+  @doc """
+  `warning` — warning statistics (mutable)
+
+  an array of `mjWarningStat`, one map of its fields per element.
+  """
+  @doc group: "diagnostics"
+
+  @spec warning(t()) :: [map()]
+  def warning(data), do: Native.data_warning(data)
+
+  @doc """
+  `timer` — timer statistics
+
+  an array of `mjTimerStat`, one map of its fields per element.
+  """
+  @doc group: "diagnostics"
+
+  @spec timer(t()) :: [map()]
+  def timer(data), do: Native.data_timer(data)
 
   @doc """
   `ncon` — number of detected contacts
@@ -1657,6 +1687,16 @@ defmodule ExMujoco.Data do
     {data, rows, cols} = Native.data_cfrc_ext(data)
     Tensor.new(:f64, {rows, cols}, data)
   end
+
+  @doc """
+  `contact` — array of all detected contacts (ncon x 1)
+
+  an array of `mjContact`, one map of its fields per element.
+  """
+  @doc group: "computed by mj_collision"
+
+  @spec contact(t()) :: [map()]
+  def contact(data), do: Native.data_contact(data)
 
   @doc """
   `efc_type` — constraint type (mjtConstraint) (nefc x 1)

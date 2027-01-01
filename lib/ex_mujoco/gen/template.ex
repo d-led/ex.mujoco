@@ -158,7 +158,9 @@ defmodule ExMujoco.Gen.Template do
   def fields(entity, scope, members) do
     readers =
       members
-      |> Enum.filter(&(exposed?(&1) and &1.kind in [:integer, :float, :array]))
+      |> Enum.filter(
+        &(exposed?(&1) and &1.kind in [:integer, :float, :array, :struct, :struct_array])
+      )
       |> Enum.map(&field_reader(scope, &1))
 
     """
@@ -236,6 +238,22 @@ defmodule ExMujoco.Gen.Template do
       {data, rows, cols} = Native.#{scope}_#{safe_name(member.name)}(#{scope})
       Tensor.new(#{inspect(tag)}, {rows, cols}, data)
     end
+    """
+  end
+
+  defp field_reader(scope, %{kind: :struct} = member) do
+    """
+    #{doc(member, "a `#{member.struct}` by value, as a map of its fields: a number for a scalar, a list of them for an array.")}
+    @spec #{safe_name(member.name)}(t()) :: map()
+    def #{safe_name(member.name)}(#{scope}), do: Native.#{scope}_#{safe_name(member.name)}(#{scope})
+    """
+  end
+
+  defp field_reader(scope, %{kind: :struct_array} = member) do
+    """
+    #{doc(member, "an array of `#{member.struct}`, one map of its fields per element.")}
+    @spec #{safe_name(member.name)}(t()) :: [map()]
+    def #{safe_name(member.name)}(#{scope}), do: Native.#{scope}_#{safe_name(member.name)}(#{scope})
     """
   end
 
@@ -327,6 +345,31 @@ defmodule ExMujoco.Gen.Template do
       return {fine::make_new_binary(env, reinterpret_cast<const char *>(#{owner(field)}->#{field.name}),
                 sizeof(#{c_type}) * rows * cols),
               static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
+    }
+    FINE_NIF(#{nif_name(field)}, 0);
+    """
+  end
+
+  defp field_nif(%{kind: :struct_array, struct: struct} = field, names) do
+    {rows, _cols} = field.dims
+
+    """
+    // #{one_line(field.doc)}
+    fine::Term #{nif_name(field)}(ErlNifEnv *env, fine::ResourcePtr<exmujoco::#{field.entity}> #{field.scope}) {
+      #{locals(field)}
+      const size_t rows = #{dim(field, rows, names)};
+      return exmujoco::#{struct_list_function(struct)}(env, #{owner(field)}->#{field.name}, rows);
+    }
+    FINE_NIF(#{nif_name(field)}, 0);
+    """
+  end
+
+  defp field_nif(%{kind: :struct, struct: struct} = field, _names) do
+    """
+    // #{one_line(field.doc)}
+    fine::Term #{nif_name(field)}(ErlNifEnv *env, fine::ResourcePtr<exmujoco::#{field.entity}> #{field.scope}) {
+      #{locals(field)}
+      return exmujoco::#{struct_map_function(struct)}(env, #{owner(field)}->#{field.name});
     }
     FINE_NIF(#{nif_name(field)}, 0);
     """
@@ -1263,16 +1306,18 @@ defmodule ExMujoco.Gen.Template do
       for struct <- ["mjModel", "mjData"] do
         members = Map.fetch!(structs, struct)
         counts = Enum.frequencies_by(members, & &1.kind)
+        structs_read = Map.get(counts, :struct, 0) + Map.get(counts, :struct_array, 0)
 
         [
           "`#{struct}`",
           Integer.to_string(Map.get(counts, :integer, 0) + Map.get(counts, :float, 0)),
           Integer.to_string(Map.get(counts, :array, 0) - unexposed_arrays(members)),
+          Integer.to_string(structs_read),
           Integer.to_string(Map.get(counts, :unsupported, 0) + unexposed_arrays(members))
         ]
       end
 
-    table([["struct", "scalars", "arrays", "not exposed"] | rows])
+    table([["struct", "scalars", "arrays", "maps", "not exposed"] | rows])
   end
 
   defp unexposed_arrays(members),
@@ -1545,7 +1590,7 @@ defmodule ExMujoco.Gen.Template do
     for struct <- ["mjModel", "mjData"],
         member <- Map.fetch!(structs, struct),
         exposed?(member),
-        member.kind in [:integer, :float, :array] do
+        member.kind in [:integer, :float, :array, :struct, :struct_array] do
       %{
         entity: entity_for(struct),
         scope: scope_for(struct),
@@ -1553,6 +1598,7 @@ defmodule ExMujoco.Gen.Template do
         kind: member.kind,
         dims: member.dims || {"1", "1"},
         element: member.element,
+        struct: Map.get(member, :struct),
         doc: member.doc,
         c_type: member.c_type,
         pointers: member.pointers
@@ -1561,9 +1607,26 @@ defmodule ExMujoco.Gen.Template do
   end
 
   # A scalar has no element type, an array has one, and an array without one is a
-  # member MuJoCo does not dimension.
+  # member MuJoCo does not dimension. A struct and an array of structs are read
+  # through `c_src/struct_maps.cpp`, one function per struct.
+  defp exposed?(%{kind: kind}) when kind in [:struct, :struct_array], do: true
   defp exposed?(%{kind: :array, element: element}), do: element != nil
   defp exposed?(%{kind: kind}), do: kind != :unsupported
+
+  @struct_map_functions %{
+    "mjOption" => "option_map",
+    "mjStatistic" => "statistic_map",
+    "mjVisual" => "visual_map"
+  }
+  @struct_list_functions %{
+    "mjContact" => "contact_list",
+    "mjTimerStat" => "timer_list",
+    "mjWarningStat" => "warning_list",
+    "mjSolverStat" => "solver_list"
+  }
+
+  defp struct_map_function(struct), do: Map.fetch!(@struct_map_functions, struct)
+  defp struct_list_function(struct), do: Map.fetch!(@struct_list_functions, struct)
 
   defp member_names(structs) do
     %{

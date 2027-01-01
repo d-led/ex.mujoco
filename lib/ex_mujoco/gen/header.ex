@@ -258,23 +258,29 @@ defmodule ExMujoco.Gen.Header do
   @doc "What an array of this element type is, as `{tag, cpp_type}`."
   def element_type(c_type), do: Map.get(@element_types, c_type)
 
+  # Struct-valued members that cross as a map of their fields, and arrays of
+  # structs that cross as a list of such maps. `c_src/struct_maps.cpp` builds
+  # them from the field lists MuJoCo's `mjxmacro.h` gives or, for the data
+  # arrays, from the names `mjdata.h` declares.
+  @struct_values ~w(mjOption mjStatistic mjVisual)
+  @struct_arrays ~w(mjContact mjTimerStat mjWarningStat mjSolverStat)
+
   @doc """
   What a member is, as far as a binding goes.
 
     * `:integer` and `:float` — one value of the struct, returned as is;
     * `:array` — a binary of elements plus its two extents;
+    * `:struct` — a struct by value, as a map of its fields;
+    * `:struct_array` — an array of structs, as a list of such maps;
     * `:unsupported` — nothing a caller can name, with the reason why.
   """
   def classify_member(member, dims) do
     cond do
-      member.type.pointers > 0 and dims == nil ->
-        %{member | kind: :unsupported, dims: nil, reason: unexposed_reason_for(member)}
+      member.type.pointers > 0 or member.array != nil ->
+        classify_array(member, dims)
 
-      member.type.pointers > 0 ->
-        %{member | kind: :array, dims: dims, element: element_type(member.type.name)}
-
-      member.array != nil ->
-        %{member | kind: :array, dims: dims, element: element_type(member.type.name)}
+      member.type.name in @struct_values ->
+        Map.merge(member, %{kind: :struct, dims: nil, struct: member.type.name})
 
       member.type.name in @integer_types ->
         %{member | kind: :integer, dims: nil}
@@ -289,6 +295,21 @@ defmodule ExMujoco.Gen.Header do
             dims: nil,
             reason: "a #{member.type.name} by value, whose fields the C API does not expose here"
         }
+    end
+  end
+
+  # An array member — an inline array, or a pointer MuJoCo gives an extent — and
+  # a pointer MuJoCo gives none. An array of one of the mapped structs crosses
+  # as a list of maps; anything else is a binary of elements.
+  defp classify_array(member, nil) do
+    %{member | kind: :unsupported, dims: nil, reason: unexposed_reason_for(member)}
+  end
+
+  defp classify_array(member, dims) do
+    if member.type.name in @struct_arrays do
+      Map.merge(member, %{kind: :struct_array, dims: dims, element: nil, struct: member.type.name})
+    else
+      %{member | kind: :array, dims: dims, element: element_type(member.type.name)}
     end
   end
 

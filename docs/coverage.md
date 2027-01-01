@@ -11,10 +11,10 @@ disagrees with the headers.
 | MuJoCo functions | 539 |
 | --- | --- |
 | bound 1:1 by the generator | 412 |
-| bound by hand | 27 |
-| not bound | 100 |
+| bound by hand | 29 |
+| not bound | 98 |
 | not bound, a signature a NIF can carry — held back by an override | 14 |
-| not bound, a signature a NIF cannot — a decision per function | 86 |
+| not bound, a signature a NIF cannot — a decision per function | 84 |
 
 
 ### Bound by hand
@@ -75,6 +75,8 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `element_origin_spec/1` — the spec that originally defined the element, borrowed the same way
 * `spec_find_spec/2` — a spec attached into this one, by name, borrowed the same way
 * `spec_timer/1` — mjNCTIMER seconds the compiler wrote for the last compile; the array is copied out into a binary
+* `default_option/0` — it fills an mjOption the caller owns; the fill is answered as a map of its fields, as Model.opt/1 answers a compiled model's
+* `default_visual/0` — the same for mjVisual: a map of its six parts, as Model.vis/1 answers
 
 
 ### Not bound
@@ -118,8 +120,8 @@ why.
 | --- | --- |
 | Plugins | 14 |
 | Attribute setters | 11 |
-| Initialization | 10 |
 | Error and memory | 9 |
+| Initialization | 8 |
 | UI framework | 8 |
 | Resources | 6 |
 | Spec utilities | 5 |
@@ -177,10 +179,10 @@ function and a signature does not state it.
 
 ## Fields
 
-| struct | scalars | arrays | not exposed |
-| --- | --- | --- | --- |
-| `mjModel` | 101 | 482 | 10 |
-| `mjData` | 38 | 173 | 8 |
+| struct | scalars | arrays | maps | not exposed |
+| --- | --- | --- | --- | --- |
+| `mjModel` | 101 | 482 | 3 | 7 |
+| `mjData` | 38 | 173 | 4 | 4 |
 
 MuJoCo's own API reference describes each of them; the names and the units are
 MuJoCo's, and its documentation is the documentation for the field.

@@ -251,6 +251,23 @@ defmodule ExMujoco do
   end
 
   @doc """
+  The simulation options MuJoCo starts from — `mj_defaultOption`.
+
+  A map of `mjOption`'s fields, the shape `ExMujoco.Model.opt/1` answers: what
+  a model whose MJCF names no `<option>` is compiled with.
+  """
+  @spec default_options() :: map()
+  def default_options, do: guarded(fn -> Native.default_option() end)
+
+  @doc """
+  The visualisation options MuJoCo starts from — `mj_defaultVisual`.
+
+  A map of `mjVisual`'s six parts, the shape `ExMujoco.Model.vis/1` answers.
+  """
+  @spec default_visual() :: map()
+  def default_visual, do: guarded(fn -> Native.default_visual() end)
+
+  @doc """
   The MuJoCo this package is built against, as MuJoCo spells it: `"#{@mujoco_version}"`.
 
   Compiled in from `mujoco.version`, so it answers in a dependency, where there

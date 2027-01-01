@@ -1038,6 +1038,36 @@ defmodule ExMujoco.Model do
   def flg_adhesion(model), do: Native.model_flg_adhesion(model)
 
   @doc """
+  `opt` — physics options
+
+  a `mjOption` by value, as a map of its fields: a number for a scalar, a list of them for an array.
+  """
+  @doc group: "options and statistics"
+
+  @spec opt(t()) :: map()
+  def opt(model), do: Native.model_opt(model)
+
+  @doc """
+  `vis` — visualization options
+
+  a `mjVisual` by value, as a map of its fields: a number for a scalar, a list of them for an array.
+  """
+  @doc group: "options and statistics"
+
+  @spec vis(t()) :: map()
+  def vis(model), do: Native.model_vis(model)
+
+  @doc """
+  `stat` — model statistics
+
+  a `mjStatistic` by value, as a map of its fields: a number for a scalar, a list of them for an array.
+  """
+  @doc group: "options and statistics"
+
+  @spec stat(t()) :: map()
+  def stat(model), do: Native.model_stat(model)
+
+  @doc """
   `qpos0` — qpos values at default pose (nq x 1)
 
   `mjtNum*` in C, `nq` × `1`.

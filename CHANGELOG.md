@@ -5,6 +5,20 @@ Every version below is a real change, but not every one reached Hex: 0.1.2,
 patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
 contains everything these notes describe.
 
+## 0.5.0
+
+The struct-valued fields of `mjModel` and `mjData` cross as maps of their
+fields, keyed by MuJoCo's own names: `ExMujoco.Model.opt/1`, `vis/1` (nested,
+one map per part) and `stat/1`, and `ExMujoco.Data.contact/1`, `timer/1`,
+`warning/1` and `solver/1` — one map per element of the array. A contact map
+is `dist`, `pos`, `frame` (the normal is its first three entries), `friction`,
+`dim` and the `geom` ids, which is the contact geometry that was not readable
+before. `ExMujoco.default_options/0` and `default_visual/0` are
+`mj_defaultOption` and `mj_defaultVisual`, answering the same shape.
+
+`docs/coverage.md` counts the fields of `mjModel` and `mjData` that stay out:
+the arenas, buffers and name storage MuJoCo points into.
+
 ## 0.4.0
 
 `ExMujoco.Spec` writes and reads the variable-length fields of a `mjSpec`: a

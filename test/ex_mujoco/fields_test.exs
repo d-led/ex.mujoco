@@ -1,6 +1,8 @@
 defmodule ExMujoco.FieldsTest do
   use ExUnit.Case, async: true
 
+  alias ExMujoco.Types
+
   @fixture Path.join(__DIR__, "../fixtures/pendulum.xml")
 
   setup do
@@ -61,6 +63,109 @@ defmodule ExMujoco.FieldsTest do
 
       assert ExMujoco.Tensor.to_list(held) == [start]
       refute ExMujoco.Tensor.to_list(ExMujoco.Data.qpos(data)) == [start]
+    end
+  end
+
+  describe "a struct-valued field" do
+    test "is a map of its fields, a number or a list of them each", %{model: model} do
+      opt = ExMujoco.Model.opt(model)
+
+      assert opt.timestep == 0.002
+      assert opt.gravity == [0.0, 0.0, -9.81]
+      assert opt.integrator == Types.Integrator.euler()
+      assert opt.o_solref == [0.02, 1.0]
+    end
+
+    test "the options a model was compiled with, not the spec's defaults", %{model: model} do
+      xml = """
+      <mujoco>
+        <option timestep="0.01"/>
+        <worldbody><geom name="floor" type="plane" size="1 1 0.1"/></worldbody>
+      </mujoco>
+      """
+
+      {:ok, slow} = ExMujoco.load_string(xml)
+
+      assert ExMujoco.Model.opt(slow).timestep == 0.01
+      assert ExMujoco.Model.opt(model).timestep == 0.002
+    end
+
+    test "a nested struct is a nested map", %{model: model} do
+      vis = ExMujoco.Model.vis(model)
+
+      assert Map.keys(vis) |> Enum.sort() == [:global, :headlight, :map, :quality, :rgba, :scale]
+      assert vis.headlight.active == 1
+      assert length(vis.headlight.ambient) == 3
+      assert is_list(vis.rgba.fog)
+    end
+
+    test "an array of structs is one map per element", %{data: data} do
+      for _ <- 1..5, do: ExMujoco.step(data)
+
+      contacts = ExMujoco.Data.contact(data)
+
+      assert length(contacts) == ExMujoco.Data.ncon(data)
+      assert Enum.all?(contacts, &(length(&1.friction) == 5))
+      assert Enum.all?(contacts, &(&1.geom == [0, 1] or &1.geom == [1, 0]))
+    end
+
+    test "a contact's distance is the penetration depth the step found" do
+      xml = """
+      <mujoco>
+        <worldbody>
+          <geom name="floor" type="plane" size="5 5 0.1"/>
+          <body name="ball" pos="0 0 0.05"><freejoint/>
+            <geom name="ball_geom" type="sphere" size="0.1" mass="1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+      """
+
+      {:ok, ball} = ExMujoco.load_string(xml)
+      data = ExMujoco.data(ball)
+      ExMujoco.forward(data)
+
+      assert [contact] = ExMujoco.Data.contact(data)
+      assert_in_delta contact.dist, -0.05, 1.0e-9
+      assert contact.dim == 3
+
+      # The force `contact_force/2` answers is the one the contact names.
+      assert ExMujoco.contact_force(data, 0)
+             |> ExMujoco.Tensor.to_list()
+             |> Enum.any?(&(&1 != 0.0))
+    end
+
+    test "the data's timers count the steps, one map per mjtTimer", %{data: data} do
+      for _ <- 1..5, do: ExMujoco.step(data)
+
+      timers = ExMujoco.Data.timer(data)
+
+      assert length(timers) == Types.Timer.mjntimer()
+      assert Enum.at(timers, Types.Timer.step()).number >= 5
+      assert is_float(Enum.at(timers, Types.Timer.step()).duration)
+    end
+
+    test "the warnings are one map per mjtWarning, zero on a quiet model", %{data: data} do
+      ExMujoco.forward(data)
+      warnings = ExMujoco.Data.warning(data)
+
+      assert length(warnings) == Types.Warning.mjnwarning()
+      assert Enum.all?(warnings, &(&1.number == 0))
+    end
+
+    test "the defaults MuJoCo fills in are what a model with no option in its MJCF carries" do
+      xml = """
+      <mujoco>
+        <worldbody><geom name="floor" type="plane" size="1 1 0.1"/></worldbody>
+      </mujoco>
+      """
+
+      {:ok, plain} = ExMujoco.load_string(xml)
+
+      assert ExMujoco.Model.opt(plain) == ExMujoco.default_options()
+
+      assert Map.keys(ExMujoco.Model.vis(plain)) |> Enum.sort() ==
+               Map.keys(ExMujoco.default_visual()) |> Enum.sort()
     end
   end
 

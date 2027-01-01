@@ -542,6 +542,7 @@ defmodule ExMujoco.Gen do
       kind: member.kind,
       dims: member.dims,
       element: Map.get(member, :element),
+      struct: Map.get(member, :struct),
       c_type: member.type.name <> String.duplicate("*", member.type.pointers),
       pointers: member.type.pointers,
       doc: member.doc,

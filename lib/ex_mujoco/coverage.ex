@@ -540,7 +540,13 @@ defmodule ExMujoco.Coverage do
 
     cond do
       "contact" in data.readable ->
-        capability(name, :yes, "`ExMujoco.Data.contact/1`")
+        capability(
+          name,
+          :yes,
+          "`ExMujoco.Data.contact/1` — one map per contact, with `dist`, `pos`, `frame` (the " <>
+            "normal is its first three entries), `friction`, `dim` and the `geom` ids; " <>
+            "`ExMujoco.contact_force/2` is the six force numbers the solver found"
+        )
 
       bound?(bound, "mj_contactForce") and "ncon" in data.readable ->
         capability(
@@ -566,8 +572,10 @@ defmodule ExMujoco.Coverage do
       "opt" in model.readable ->
         capability(
           name,
-          :partial,
-          "`mjModel.opt` is readable through a getter; setting it has no route"
+          :yes,
+          "`ExMujoco.Model.opt/1` reads the `mjOption` of a compiled model as a map of its " <>
+            "fields; `ExMujoco.Spec.set_option/2` sets them on a spec, and `compile/1` or " <>
+            "`recompile/3` carries them into the model"
         )
 
       option.named_by != [] ->

@@ -28,6 +28,7 @@
 #include "mj_call.hpp"
 #include "out_buffer.hpp"
 #include "renderer.hpp"
+#include "struct_maps.hpp"
 
 namespace exmujoco {
 
