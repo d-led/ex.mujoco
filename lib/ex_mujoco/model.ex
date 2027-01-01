@@ -10,6 +10,8 @@ defmodule ExMujoco.Model do
       an integer;
     * an array answers an `ExMujoco.Tensor`, with the element type and the
       shape, because a bare binary would have lost both;
+    * a `char` buffer — `names`, `paths`, `pathadr`'s text — answers a binary
+      of the bytes MuJoCo wrote;
     * a field MuJoCo gives no extent to is not here at all, and
       `docs/coverage.md` says which, and why.
 
@@ -5020,6 +5022,19 @@ defmodule ExMujoco.Model do
   end
 
   @doc """
+  `tex_adr` — start address in tex_data (ntex x 1)
+
+  `mjtSize*` in C, `ntex` × `1`.
+  """
+  @doc group: "textures"
+
+  @spec tex_adr(t()) :: ExMujoco.Tensor.t()
+  def tex_adr(model) do
+    {data, rows, cols} = Native.model_tex_adr(model)
+    Tensor.new(:i64, {rows, cols}, data)
+  end
+
+  @doc """
   `tex_data` — pixel values (ntexdata x 1)
 
   `mjtByte*` in C, `ntexdata` × `1`.
@@ -6619,6 +6634,16 @@ defmodule ExMujoco.Model do
   end
 
   @doc """
+  `plugin_attr` — config attributes of plugin instances (npluginattr x 1)
+
+  `char*` in C, `npluginattr` × `1`: the bytes MuJoCo wrote, as a binary — the names, paths and text tables are 0-terminated strings in one.
+  """
+  @doc group: "plugin instances"
+
+  @spec plugin_attr(t()) :: binary()
+  def plugin_attr(model), do: Native.model_plugin_attr(model)
+
+  @doc """
   `plugin_attradr` — address to each instance's config attrib (nplugin x 1)
 
   `int*` in C, `nplugin` × `1`.
@@ -6695,6 +6720,16 @@ defmodule ExMujoco.Model do
     {data, rows, cols} = Native.model_text_size(model)
     Tensor.new(:i32, {rows, cols}, data)
   end
+
+  @doc """
+  `text_data` — array of all text fields (0-terminated) (ntextdata x 1)
+
+  `char*` in C, `ntextdata` × `1`: the bytes MuJoCo wrote, as a binary — the names, paths and text tables are 0-terminated strings in one.
+  """
+  @doc group: "custom text fields"
+
+  @spec text_data(t()) :: binary()
+  def text_data(model), do: Native.model_text_data(model)
 
   @doc """
   `tuple_adr` — address of text in text_data (ntuple x 1)
@@ -7152,6 +7187,16 @@ defmodule ExMujoco.Model do
   end
 
   @doc """
+  `names` — names of all objects, 0-terminated (nnames x 1)
+
+  `char*` in C, `nnames` × `1`: the bytes MuJoCo wrote, as a binary — the names, paths and text tables are 0-terminated strings in one.
+  """
+  @doc group: "names"
+
+  @spec names(t()) :: binary()
+  def names(model), do: Native.model_names(model)
+
+  @doc """
   `names_map` — internal hash map of names (nnames_map x 1)
 
   `int*` in C, `nnames_map` × `1`.
@@ -7163,6 +7208,16 @@ defmodule ExMujoco.Model do
     {data, rows, cols} = Native.model_names_map(model)
     Tensor.new(:i32, {rows, cols}, data)
   end
+
+  @doc """
+  `paths` — paths to assets, 0-terminated (npaths x 1)
+
+  `char*` in C, `npaths` × `1`: the bytes MuJoCo wrote, as a binary — the names, paths and text tables are 0-terminated strings in one.
+  """
+  @doc group: "paths"
+
+  @spec paths(t()) :: binary()
+  def paths(model), do: Native.model_paths(model)
 
   @doc """
   `B_rownnz` — body-dof: non-zeros in each row (nbody x 1)
@@ -7332,4 +7387,14 @@ defmodule ExMujoco.Model do
     {data, rows, cols} = Native.model_mapD2M(model)
     Tensor.new(:i32, {rows, cols}, data)
   end
+
+  @doc """
+  `signature` — also held by the mjSpec that compiled this model
+
+  `uint64_t` in C, read as an integer.
+  """
+  @doc group: "compilation signature"
+
+  @spec signature(t()) :: integer()
+  def signature(model), do: Native.model_signature(model)
 end

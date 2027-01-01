@@ -3977,6 +3977,17 @@ std::tuple<fine::Term, int64_t, int64_t> model_tex_nchannel(ErlNifEnv *env, fine
 }
 FINE_NIF(model_tex_nchannel, 0);
 
+// start address in tex_data (ntex x 1)
+std::tuple<fine::Term, int64_t, int64_t> model_tex_adr(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  const size_t rows = m->ntex;
+  const size_t cols = 1;
+  return {fine::make_new_binary(env, reinterpret_cast<const char *>(m->tex_adr),
+            sizeof(mjtSize) * rows * cols),
+          static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
+}
+FINE_NIF(model_tex_adr, 0);
+
 // pixel values (ntexdata x 1)
 std::tuple<fine::Term, int64_t, int64_t> model_tex_data(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
   [[maybe_unused]] auto *m = model->model;
@@ -5330,6 +5341,14 @@ std::tuple<fine::Term, int64_t, int64_t> model_plugin_statenum(ErlNifEnv *env, f
 }
 FINE_NIF(model_plugin_statenum, 0);
 
+// config attributes of plugin instances (npluginattr x 1)
+fine::Term model_plugin_attr(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  const size_t bytes = m->npluginattr * 1;
+  return fine::make_new_binary(env, reinterpret_cast<const char *>(m->plugin_attr), bytes);
+}
+FINE_NIF(model_plugin_attr, 0);
+
 // address to each instance's config attrib (nplugin x 1)
 std::tuple<fine::Term, int64_t, int64_t> model_plugin_attradr(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
   [[maybe_unused]] auto *m = model->model;
@@ -5395,6 +5414,14 @@ std::tuple<fine::Term, int64_t, int64_t> model_text_size(ErlNifEnv *env, fine::R
           static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
 }
 FINE_NIF(model_text_size, 0);
+
+// array of all text fields (0-terminated) (ntextdata x 1)
+fine::Term model_text_data(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  const size_t bytes = m->ntextdata * 1;
+  return fine::make_new_binary(env, reinterpret_cast<const char *>(m->text_data), bytes);
+}
+FINE_NIF(model_text_data, 0);
 
 // address of text in text_data (ntuple x 1)
 std::tuple<fine::Term, int64_t, int64_t> model_tuple_adr(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
@@ -5781,6 +5808,14 @@ std::tuple<fine::Term, int64_t, int64_t> model_name_pluginadr(ErlNifEnv *env, fi
 }
 FINE_NIF(model_name_pluginadr, 0);
 
+// names of all objects, 0-terminated (nnames x 1)
+fine::Term model_names(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  const size_t bytes = m->nnames * 1;
+  return fine::make_new_binary(env, reinterpret_cast<const char *>(m->names), bytes);
+}
+FINE_NIF(model_names, 0);
+
 // internal hash map of names (nnames_map x 1)
 std::tuple<fine::Term, int64_t, int64_t> model_names_map(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
   [[maybe_unused]] auto *m = model->model;
@@ -5791,6 +5826,14 @@ std::tuple<fine::Term, int64_t, int64_t> model_names_map(ErlNifEnv *env, fine::R
           static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
 }
 FINE_NIF(model_names_map, 0);
+
+// paths to assets, 0-terminated (npaths x 1)
+fine::Term model_paths(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  const size_t bytes = m->npaths * 1;
+  return fine::make_new_binary(env, reinterpret_cast<const char *>(m->paths), bytes);
+}
+FINE_NIF(model_paths, 0);
 
 // body-dof: non-zeros in each row (nbody x 1)
 std::tuple<fine::Term, int64_t, int64_t> model_b_rownnz(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> model) {
@@ -5934,6 +5977,12 @@ std::tuple<fine::Term, int64_t, int64_t> model_mapD2M(ErlNifEnv *env, fine::Reso
           static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
 }
 FINE_NIF(model_mapD2M, 0);
+
+uint64_t model_signature(ErlNifEnv *, fine::ResourcePtr<exmujoco::Model> model) {
+  [[maybe_unused]] auto *m = model->model;
+  return static_cast<uint64_t>(m->signature);
+}
+FINE_NIF(model_signature, 0);
 
 int64_t data_narena(ErlNifEnv *, fine::ResourcePtr<exmujoco::Data> data) {
   [[maybe_unused]] auto *m = data->model->model;
@@ -8312,4 +8361,11 @@ std::tuple<fine::Term, int64_t, int64_t> data_ifrc_constraint(ErlNifEnv *env, fi
           static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
 }
 FINE_NIF(data_ifrc_constraint, 0);
+
+uint64_t data_signature(ErlNifEnv *, fine::ResourcePtr<exmujoco::Data> data) {
+  [[maybe_unused]] auto *m = data->model->model;
+  [[maybe_unused]] auto *d = data->data;
+  return static_cast<uint64_t>(d->signature);
+}
+FINE_NIF(data_signature, 0);
 

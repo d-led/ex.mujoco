@@ -21,6 +21,17 @@ The coverage report's _a mesh built in memory_ is a yes for the same reason: a
 built-in shape through `mjs_makeMesh`, and any mesh from its own bytes through
 a VFS.
 
+Every field of `mjModel` and `mjData` that holds a value now has a getter. A
+`char` buffer is text and answers a binary: `ExMujoco.Model.names/1`, `paths/1`,
+`text_data/1`, `plugin_attr/1` — the 0-terminated tables MuJoCo keeps names and
+strings in. A `mjtSize` array is int64 and answers an `ExMujoco.Tensor` of `:i64`
+(`Model.tex_adr/1`), and the unsigned `uint64_t` compile signature answers the
+number it is, not a sign-extended one: `ExMujoco.Model.signature/1` and
+`ExMujoco.Data.signature/1`. What is left without a getter is the four fields
+that hold an address inside MuJoCo's own memory — `mjModel.buffer`,
+`mjData.arena`, `mjData.buffer`, `mjData.plugin_data` — and the report counts
+them apart, since an address is not a value.
+
 ## 0.5.1
 
 MuJoCo's own tables are readable. `ExMujoco.plugins/0`, `plugin/1` and

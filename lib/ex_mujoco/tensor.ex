@@ -17,7 +17,7 @@ defmodule ExMujoco.Tensor do
   """
 
   @typedoc "The element type, as MuJoCo declares it."
-  @type element_type :: :f64 | :f32 | :i32 | :u8
+  @type element_type :: :f64 | :f32 | :i64 | :i32 | :u8
 
   @type t :: %__MODULE__{
           type: element_type(),
@@ -52,6 +52,7 @@ defmodule ExMujoco.Tensor do
 
   defp elements(:f64, data), do: for(<<value::float-64-native <- data>>, do: value)
   defp elements(:f32, data), do: for(<<value::float-32-native <- data>>, do: value)
+  defp elements(:i64, data), do: for(<<value::signed-64-native <- data>>, do: value)
   defp elements(:i32, data), do: for(<<value::signed-32-native <- data>>, do: value)
   defp elements(:u8, data), do: for(<<value::unsigned-8 <- data>>, do: value)
 

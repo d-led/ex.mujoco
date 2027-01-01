@@ -243,17 +243,21 @@ defmodule ExMujoco.Gen.Header do
     end)
   end
 
-  @integer_types ~w(mjtSize int size_t uintptr_t mjtBool mjtByte unsigned short long)
+  @integer_types ~w(mjtSize int size_t uintptr_t uint64_t mjtBool mjtByte unsigned short long)
   @float_types ~w(mjtNum float double)
   # What a binary of elements can be, keyed by the C type of one element.
   @element_types %{
     "mjtNum" => {:f64, "mjtNum"},
     "double" => {:f64, "double"},
     "float" => {:f32, "float"},
+    "mjtSize" => {:i64, "mjtSize"},
     "int" => {:i32, "int"},
     "mjtBool" => {:u8, "mjtBool"},
     "mjtByte" => {:u8, "mjtByte"}
   }
+  # A `char` buffer is text: MuJoCo's names, paths and text tables are bytes in a
+  # row, 0-terminated, so it crosses as a binary rather than a tensor of numbers.
+  @text_types ~w(char)
 
   @doc "What an array of this element type is, as `{tag, cpp_type}`."
   def element_type(c_type), do: Map.get(@element_types, c_type)
@@ -270,6 +274,7 @@ defmodule ExMujoco.Gen.Header do
 
     * `:integer` and `:float` — one value of the struct, returned as is;
     * `:array` — a binary of elements plus its two extents;
+    * `:text` — a `char` buffer, a binary of the bytes MuJoCo wrote;
     * `:struct` — a struct by value, as a map of its fields;
     * `:struct_array` — an array of structs, as a list of such maps;
     * `:unsupported` — nothing a caller can name, with the reason why.
@@ -306,10 +311,20 @@ defmodule ExMujoco.Gen.Header do
   end
 
   defp classify_array(member, dims) do
-    if member.type.name in @struct_arrays do
-      Map.merge(member, %{kind: :struct_array, dims: dims, element: nil, struct: member.type.name})
-    else
-      %{member | kind: :array, dims: dims, element: element_type(member.type.name)}
+    cond do
+      member.type.name in @struct_arrays ->
+        Map.merge(member, %{
+          kind: :struct_array,
+          dims: dims,
+          element: nil,
+          struct: member.type.name
+        })
+
+      member.type.name in @text_types ->
+        %{member | kind: :text, dims: dims, element: nil}
+
+      true ->
+        %{member | kind: :array, dims: dims, element: element_type(member.type.name)}
     end
   end
 

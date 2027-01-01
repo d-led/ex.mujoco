@@ -886,6 +886,8 @@ defmodule ExMujoco.Native do
 
   def model_tex_nchannel(_model), do: :erlang.nif_error(:nif_not_loaded)
 
+  def model_tex_adr(_model), do: :erlang.nif_error(:nif_not_loaded)
+
   def model_tex_data(_model), do: :erlang.nif_error(:nif_not_loaded)
 
   def model_tex_pathadr(_model), do: :erlang.nif_error(:nif_not_loaded)
@@ -1132,6 +1134,8 @@ defmodule ExMujoco.Native do
 
   def model_plugin_statenum(_model), do: :erlang.nif_error(:nif_not_loaded)
 
+  def model_plugin_attr(_model), do: :erlang.nif_error(:nif_not_loaded)
+
   def model_plugin_attradr(_model), do: :erlang.nif_error(:nif_not_loaded)
 
   def model_numeric_adr(_model), do: :erlang.nif_error(:nif_not_loaded)
@@ -1143,6 +1147,8 @@ defmodule ExMujoco.Native do
   def model_text_adr(_model), do: :erlang.nif_error(:nif_not_loaded)
 
   def model_text_size(_model), do: :erlang.nif_error(:nif_not_loaded)
+
+  def model_text_data(_model), do: :erlang.nif_error(:nif_not_loaded)
 
   def model_tuple_adr(_model), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1214,7 +1220,11 @@ defmodule ExMujoco.Native do
 
   def model_name_pluginadr(_model), do: :erlang.nif_error(:nif_not_loaded)
 
+  def model_names(_model), do: :erlang.nif_error(:nif_not_loaded)
+
   def model_names_map(_model), do: :erlang.nif_error(:nif_not_loaded)
+
+  def model_paths(_model), do: :erlang.nif_error(:nif_not_loaded)
 
   def model_b_rownnz(_model), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1241,6 +1251,8 @@ defmodule ExMujoco.Native do
   def model_mapM2D(_model), do: :erlang.nif_error(:nif_not_loaded)
 
   def model_mapD2M(_model), do: :erlang.nif_error(:nif_not_loaded)
+
+  def model_signature(_model), do: :erlang.nif_error(:nif_not_loaded)
 
   def data_narena(_data), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -1671,6 +1683,8 @@ defmodule ExMujoco.Native do
   def data_efc_force(_data), do: :erlang.nif_error(:nif_not_loaded)
 
   def data_ifrc_constraint(_data), do: :erlang.nif_error(:nif_not_loaded)
+
+  def data_signature(_data), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_unmountVFS(_vfs, _filename), do: :erlang.nif_error(:nif_not_loaded)
 

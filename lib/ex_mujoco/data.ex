@@ -10,6 +10,8 @@ defmodule ExMujoco.Data do
       an integer;
     * an array answers an `ExMujoco.Tensor`, with the element type and the
       shape, because a bare binary would have lost both;
+    * a `char` buffer — `names`, `paths`, `pathadr`'s text — answers a binary
+      of the bytes MuJoCo wrote;
     * a field MuJoCo gives no extent to is not here at all, and
       `docs/coverage.md` says which, and why.
 
@@ -2698,4 +2700,14 @@ defmodule ExMujoco.Data do
     {data, rows, cols} = Native.data_ifrc_constraint(data)
     Tensor.new(:f64, {rows, cols}, data)
   end
+
+  @doc """
+  `signature` — also held by the mjSpec that compiled the model
+
+  `uint64_t` in C, read as an integer.
+  """
+  @doc group: "compilation signature"
+
+  @spec signature(t()) :: integer()
+  def signature(data), do: Native.data_signature(data)
 end

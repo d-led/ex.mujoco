@@ -302,6 +302,8 @@ defmodule ExMujoco.Coverage do
     {readable, unreadable} =
       Enum.split_with(members, &MapSet.member?(exposed, elixir_name(&1.name)))
 
+    {addresses, values} = Enum.split_with(unreadable, &address_only?/1)
+
     writable =
       if struct == "mjData" and surface.state_writer? do
         writable_members(members, surface.state_elements)
@@ -311,12 +313,25 @@ defmodule ExMujoco.Coverage do
 
     %{
       total: length(members),
-      readable: readable |> Enum.map(& &1.name) |> Enum.sort(),
-      unreadable: unreadable |> Enum.map(& &1.name) |> Enum.sort(),
+      readable: names(readable),
+      unreadable: names(values),
+      # The struct is part of the name: `buffer` is a field of both.
+      addresses: addresses |> Enum.map(&"#{struct}.#{&1.name}") |> Enum.sort(),
       writable: writable,
       unwritten_elements: Enum.sort(surface.state_elements -- Map.values(writable))
     }
   end
+
+  # A field whose type is a bare address — `void*`, `uintptr_t*` — is where MuJoCo
+  # keeps its own memory: the model's buffer, the data's arena and buffer, the
+  # pointers a plugin holds. There is nothing in one of those to read.
+  defp address_only?(%{type: %{spelling: spelling}}) do
+    String.match?(String.replace(spelling, " ", ""), ~r/^(void|uintptr_t)\*+$/u)
+  end
+
+  defp address_only?(_member), do: false
+
+  defp names(members), do: members |> Enum.map(& &1.name) |> Enum.sort()
 
   # The fields a `mjtState` element writes: the member of the same name when
   # there is one, the named member when the words differ, otherwise the single
@@ -928,16 +943,27 @@ defmodule ExMujoco.Coverage do
 
   defp field_access(model, data) do
     name = "read the top-level fields of `mjModel` and `mjData`"
+    addresses = model.addresses ++ data.addresses
 
-    if model.unreadable == [] and data.unreadable == [] do
-      capability(name, :yes, "every field has a getter")
-    else
-      capability(
-        name,
-        :partial,
-        "`mjModel` without a getter (#{length(model.unreadable)}): #{code(model.unreadable)}; " <>
-          "`mjData` without one (#{length(data.unreadable)}): #{code(data.unreadable)}"
-      )
+    cond do
+      model.unreadable == [] and data.unreadable == [] and addresses == [] ->
+        capability(name, :yes, "every field has a getter")
+
+      model.unreadable == [] and data.unreadable == [] ->
+        capability(
+          name,
+          :yes,
+          "every field that holds a value has a getter; the #{length(addresses)} that hold an " <>
+            "address inside MuJoCo's own memory are not values — #{code(addresses)}"
+        )
+
+      true ->
+        capability(
+          name,
+          :partial,
+          "`mjModel` without a getter (#{length(model.unreadable)}): #{code(model.unreadable)}; " <>
+            "`mjData` without one (#{length(data.unreadable)}): #{code(data.unreadable)}"
+        )
     end
   end
 
@@ -1013,6 +1039,8 @@ defmodule ExMujoco.Coverage do
     #{unreadable_paragraph("mjModel", model.unreadable)}
     #{unreadable_paragraph("mjData", data.unreadable)}
 
+    #{addresses_paragraph(model.addresses ++ data.addresses)}
+
     #{writable_paragraph(data)}
     """
   end
@@ -1021,6 +1049,13 @@ defmodule ExMujoco.Coverage do
 
   defp unreadable_paragraph(struct, unreadable) do
     "Not exposed on `#{struct}` (#{length(unreadable)}): #{code(unreadable)}"
+  end
+
+  defp addresses_paragraph([]), do: ""
+
+  defp addresses_paragraph(addresses) do
+    "Held as an address, not read (#{length(addresses)}): #{code(addresses)} — " <>
+      "where MuJoCo keeps its own memory, which is nothing a caller reads"
   end
 
   defp writable_paragraph(data) do

@@ -200,8 +200,8 @@ function and a signature does not state it.
 
 | struct | scalars | arrays | maps | not exposed |
 | --- | --- | --- | --- | --- |
-| `mjModel` | 101 | 482 | 3 | 7 |
-| `mjData` | 38 | 173 | 4 | 4 |
+| `mjModel` | 102 | 483 | 3 | 1 |
+| `mjData` | 39 | 173 | 4 | 3 |
 
 MuJoCo's own API reference describes each of them; the names and the units are
 MuJoCo's, and its documentation is the documentation for the field.

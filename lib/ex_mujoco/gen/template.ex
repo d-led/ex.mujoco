@@ -159,7 +159,7 @@ defmodule ExMujoco.Gen.Template do
     readers =
       members
       |> Enum.filter(
-        &(exposed?(&1) and &1.kind in [:integer, :float, :array, :struct, :struct_array])
+        &(exposed?(&1) and &1.kind in [:integer, :float, :array, :text, :struct, :struct_array])
       )
       |> Enum.map(&field_reader(scope, &1))
 
@@ -176,6 +176,8 @@ defmodule ExMujoco.Gen.Template do
           #{example_scalar_kind(members)};
         * an array answers an `ExMujoco.Tensor`, with the element type and the
           shape, because a bare binary would have lost both;
+        * a `char` buffer — `names`, `paths`, `pathadr`'s text — answers a binary
+          of the bytes MuJoCo wrote;
         * a field MuJoCo gives no extent to is not here at all, and
           `docs/coverage.md` says which, and why.
 
@@ -238,6 +240,16 @@ defmodule ExMujoco.Gen.Template do
       {data, rows, cols} = Native.#{scope}_#{safe_name(member.name)}(#{scope})
       Tensor.new(#{inspect(tag)}, {rows, cols}, data)
     end
+    """
+  end
+
+  defp field_reader(scope, %{kind: :text} = member) do
+    {rows, cols} = member.dims
+
+    """
+    #{doc(member, "`#{member.c_type}` in C, `#{rows}` × `#{cols}`: the bytes MuJoCo wrote, as a binary — the names, paths and text tables are 0-terminated strings in one.")}
+    @spec #{safe_name(member.name)}(t()) :: binary()
+    def #{safe_name(member.name)}(#{scope}), do: Native.#{scope}_#{safe_name(member.name)}(#{scope})
     """
   end
 
@@ -313,11 +325,16 @@ defmodule ExMujoco.Gen.Template do
   defp owner(%{scope: "model"}), do: "m"
   defp owner(%{scope: "data"}), do: "d"
 
+  # A field MuJoCo declares unsigned 64-bit — `signature`, the hash a compile
+  # leaves — answers as the number it is, not as its sign-extended twin.
+  defp integer_answer(%{c_type: "uint64_t"}), do: "uint64_t"
+  defp integer_answer(_field), do: "int64_t"
+
   defp field_nif(%{kind: :integer} = field, _names) do
     """
-    int64_t #{nif_name(field)}(ErlNifEnv *, fine::ResourcePtr<exmujoco::#{field.entity}> #{field.scope}) {
+    #{integer_answer(field)} #{nif_name(field)}(ErlNifEnv *, fine::ResourcePtr<exmujoco::#{field.entity}> #{field.scope}) {
       #{locals(field)}
-      return static_cast<int64_t>(#{owner(field)}->#{field.name});
+      return static_cast<#{integer_answer(field)}>(#{owner(field)}->#{field.name});
     }
     FINE_NIF(#{nif_name(field)}, 0);
     """
@@ -345,6 +362,20 @@ defmodule ExMujoco.Gen.Template do
       return {fine::make_new_binary(env, reinterpret_cast<const char *>(#{owner(field)}->#{field.name}),
                 sizeof(#{c_type}) * rows * cols),
               static_cast<int64_t>(rows), static_cast<int64_t>(cols)};
+    }
+    FINE_NIF(#{nif_name(field)}, 0);
+    """
+  end
+
+  defp field_nif(%{kind: :text} = field, names) do
+    {rows, cols} = field.dims
+
+    """
+    // #{one_line(field.doc)}
+    fine::Term #{nif_name(field)}(ErlNifEnv *env, fine::ResourcePtr<exmujoco::#{field.entity}> #{field.scope}) {
+      #{locals(field)}
+      const size_t bytes = #{dim(field, rows, names)} * #{dim(field, cols, names)};
+      return fine::make_new_binary(env, reinterpret_cast<const char *>(#{owner(field)}->#{field.name}), bytes);
     }
     FINE_NIF(#{nif_name(field)}, 0);
     """
@@ -1590,7 +1621,7 @@ defmodule ExMujoco.Gen.Template do
     for struct <- ["mjModel", "mjData"],
         member <- Map.fetch!(structs, struct),
         exposed?(member),
-        member.kind in [:integer, :float, :array, :struct, :struct_array] do
+        member.kind in [:integer, :float, :array, :text, :struct, :struct_array] do
       %{
         entity: entity_for(struct),
         scope: scope_for(struct),

@@ -125,6 +125,53 @@ defmodule ExMujoco.CoverageTest do
       assert report.fields["mjData"].readable == ["M"]
     end
 
+    test "that holds an address is counted apart from the fields without a getter" do
+      report =
+        Coverage.judge(
+          %{
+            functions: [],
+            enums: [],
+            structs: %{
+              "mjModel" => [field("nq", "int"), field("buffer", "void *")],
+              "mjData" => [field("arena", "void *"), field("plugin_data", "uintptr_t *")]
+            }
+          },
+          surface!(fields: %{"mjModel" => ["nq"], "mjData" => []})
+        )
+
+      assert report.fields["mjModel"].unreadable == []
+      assert report.fields["mjData"].unreadable == []
+      assert report.fields["mjModel"].addresses == ["mjModel.buffer"]
+      assert report.fields["mjData"].addresses == ["mjData.arena", "mjData.plugin_data"]
+    end
+
+    test "and a field that holds a value is still one without a getter when it lacks one" do
+      report =
+        judge_structs(%{"mjModel" => ["nq", "opt"], "mjData" => []},
+          fields: %{"mjModel" => ["nq"], "mjData" => []}
+        )
+
+      assert verdict(report, "read the top-level fields of `mjModel` and `mjData`") == :partial
+    end
+
+    test "every value read and only addresses left is yes, naming the addresses" do
+      report =
+        Coverage.judge(
+          %{
+            functions: [],
+            enums: [],
+            structs: %{
+              "mjModel" => [field("nq", "int"), field("buffer", "void *")],
+              "mjData" => [field("arena", "void *")]
+            }
+          },
+          surface!(fields: %{"mjModel" => ["nq"], "mjData" => []})
+        )
+
+      assert verdict(report, "read the top-level fields of `mjModel` and `mjData`") == :yes
+      assert Enum.find(report.capabilities, &(&1.name =~ "top-level")).how =~ "mjModel.buffer"
+    end
+
     test "is writable when a mjtState element names it" do
       report =
         judge_structs(
@@ -626,5 +673,6 @@ defmodule ExMujoco.CoverageTest do
   defp type(spelling), do: type(spelling, spelling)
   defp type(spelling, desugared), do: %{spelling: spelling, desugared: desugared}
 
-  defp field(name), do: %{name: name, type: type("mjtNum *")}
+  defp field(name), do: field(name, "mjtNum *")
+  defp field(name, spelling), do: %{name: name, type: type(spelling)}
 end

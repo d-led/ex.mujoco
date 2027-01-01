@@ -64,6 +64,40 @@ defmodule ExMujoco.FieldsTest do
       assert ExMujoco.Tensor.to_list(held) == [start]
       refute ExMujoco.Tensor.to_list(ExMujoco.Data.qpos(data)) == [start]
     end
+
+    test "an int64 array is i64", %{model: model} do
+      tex_adr = ExMujoco.Model.tex_adr(model)
+
+      assert tex_adr.type == :i64
+      assert tex_adr.shape == {ExMujoco.Model.ntex(model)}
+    end
+  end
+
+  describe "a char buffer" do
+    test "answers the names MuJoCo wrote, one binary of 0-terminated strings", %{model: model} do
+      names = ExMujoco.Model.names(model)
+
+      assert byte_size(names) == ExMujoco.Model.nnames(model)
+      assert "pendulum" in String.split(names, <<0>>, trim: true)
+    end
+
+    test "an empty table is an empty binary", %{model: model} do
+      assert byte_size(ExMujoco.Model.text_data(model)) == ExMujoco.Model.ntextdata(model)
+      assert ExMujoco.Model.text_data(model) == <<>>
+    end
+  end
+
+  describe "a 64-bit unsigned field" do
+    test "answers the hash the compile left, the same on the model and its data", %{
+      model: model,
+      data: data
+    } do
+      signature = ExMujoco.Model.signature(model)
+
+      # A `uint64_t`: an unsigned number, so the answer is never negative.
+      assert signature >= 0 and signature < 0x1_0000_0000_0000_0000
+      assert ExMujoco.Data.signature(data) == signature
+    end
   end
 
   describe "a struct-valued field" do
