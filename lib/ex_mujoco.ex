@@ -128,9 +128,9 @@ defmodule ExMujoco do
 
   The list is the file itself, the files it `<include>`s or names as `<model>`s,
   and the meshes, textures and height fields its assets name, resolved against
-  the model's directory and in name order. It is how a caller sees what a model
-  needs to be complete — and what to put into an `ExMujoco.Vfs` to load the
-  same model with no disk at all.
+  the model's directory and in the order of their own file names. It is how a
+  caller sees what a model needs to be complete — and what to put into an
+  `ExMujoco.Vfs` to load the same model with no disk at all.
 
       {:ok, files} = ExMujoco.xml_dependencies("model/scene.xml")
 

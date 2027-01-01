@@ -263,14 +263,20 @@ FINE_NIF(load_xml_string, 0);
 // `mju_getXMLDependencies`: the files an MJCF or URDF names — itself, the files
 // it `<include>`s, and the meshes, textures and height fields its assets name,
 // resolved against the model's directory. MuJoCo fills an `mjStringVec`, which
-// in C++ is a `std::vector<std::string>`; the answer is sorted here, because
-// the set it collects into has no order of its own.
+// in C++ is a `std::vector<std::string>`, out of an unordered set: the answer is
+// sorted here, by the file's own name, because the directory part is spelled two
+// ways on Windows — as the caller gave it, and as MuJoCo resolved it.
 fine::Term xml_dependencies(ErlNifEnv *env, std::string path) {
   std::vector<std::string> dependencies;
 
   exmujoco::call([&] { ::mju_getXMLDependencies(path.c_str(), &dependencies); });
 
-  std::sort(dependencies.begin(), dependencies.end());
+  std::sort(dependencies.begin(), dependencies.end(),
+            [](const std::string &left, const std::string &right) {
+              const auto l = std::filesystem::path(left).filename().string();
+              const auto r = std::filesystem::path(right).filename().string();
+              return l == r ? left < right : l < r;
+            });
 
   return fine::Term(fine::encode(env, dependencies));
 }
