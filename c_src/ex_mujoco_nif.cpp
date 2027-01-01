@@ -260,6 +260,22 @@ fine::ResourcePtr<Model> load_xml_string(ErlNifEnv *, std::string xml,
 }
 FINE_NIF(load_xml_string, 0);
 
+// `mju_getXMLDependencies`: the files an MJCF or URDF names — itself, the files
+// it `<include>`s, and the meshes, textures and height fields its assets name,
+// resolved against the model's directory. MuJoCo fills an `mjStringVec`, which
+// in C++ is a `std::vector<std::string>`; the answer is sorted here, because
+// the set it collects into has no order of its own.
+fine::Term xml_dependencies(ErlNifEnv *env, std::string path) {
+  std::vector<std::string> dependencies;
+
+  exmujoco::call([&] { ::mju_getXMLDependencies(path.c_str(), &dependencies); });
+
+  std::sort(dependencies.begin(), dependencies.end());
+
+  return fine::Term(fine::encode(env, dependencies));
+}
+FINE_NIF(xml_dependencies, 0);
+
 // ---------------------------------------------------------------------- vfs
 
 // An empty `mjVFS`. `mj_defaultVFS` is the resource's constructor — it fills a

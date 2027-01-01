@@ -2616,6 +2616,8 @@ defmodule ExMujoco.Native do
 
   def load_xml_string(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 
+  def xml_dependencies(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
   def data(_argument1), do: :erlang.nif_error(:nif_not_loaded)
 
   def reset(_argument1), do: :erlang.nif_error(:nif_not_loaded)

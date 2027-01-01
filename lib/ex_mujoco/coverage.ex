@@ -444,6 +444,7 @@ defmodule ExMujoco.Coverage do
       sdf_plugin_of_geom(bound),
       plugin_libraries_loaded(bound),
       vary_by_xml(bound),
+      xml_dependencies(bound),
       mesh_from_memory(bound),
       image_from_bytes(spec_edit?),
       renderer_identity(bound),
@@ -912,6 +913,22 @@ defmodule ExMujoco.Coverage do
       )
     else
       capability(name, :no, "`mjr_findRect` is not bound")
+    end
+  end
+
+  defp xml_dependencies(bound) do
+    name = "know which files a model needs"
+
+    if bound?(bound, "mju_getXMLDependencies") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.xml_dependencies/1` — the XML itself, what it includes or names as a " <>
+          "`<model>`, and the meshes, textures and height fields its assets name, resolved " <>
+          "against the model's directory: what to put in an `ExMujoco.Vfs` to load it from memory"
+      )
+    else
+      capability(name, :no, "`mju_getXMLDependencies` is not bound")
     end
   end
 

@@ -21,6 +21,11 @@ The coverage report's _a mesh built in memory_ is a yes for the same reason: a
 built-in shape through `mjs_makeMesh`, and any mesh from its own bytes through
 a VFS.
 
+`ExMujoco.xml_dependencies/1` is `mju_getXMLDependencies`: the files a model
+names — itself, what it `<include>`s, the meshes, textures and height fields
+its assets name — resolved against its directory. It is the list a VFS needs to
+load the same model with no disk at all.
+
 Every field of `mjModel` and `mjData` that holds a value now has a getter. A
 `char` buffer is text and answers a binary: `ExMujoco.Model.names/1`, `paths/1`,
 `text_data/1`, `plugin_attr/1` — the 0-terminated tables MuJoCo keeps names and

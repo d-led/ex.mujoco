@@ -530,6 +530,18 @@ defmodule ExMujoco.CoverageTest do
       assert verdict(report, "a mesh built in memory") == :partial
     end
 
+    test "the files a model needs is yes when mju_getXMLDependencies is bound" do
+      report =
+        judge(
+          [
+            declaration("mju_getXMLDependencies", ["const char *", "mjStringVec *"])
+          ],
+          hand_written: ["mju_getXMLDependencies"]
+        )
+
+      assert verdict(report, "know which files a model needs") == :yes
+    end
+
     test "simulation options are no when mjOption is a by-value member no function takes" do
       report =
         judge([], structs: %{"mjModel" => [], "mjData" => [], "mjOption" => ["timestep"]})

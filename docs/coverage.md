@@ -11,10 +11,10 @@ disagrees with the headers.
 | MuJoCo functions | 539 |
 | --- | --- |
 | bound 1:1 by the generator | 412 |
-| bound by hand | 52 |
-| not bound | 75 |
+| bound by hand | 53 |
+| not bound | 74 |
 | not bound, a signature a NIF can carry — held back by an override | 14 |
-| not bound, a signature a NIF cannot — a decision per function | 61 |
+| not bound, a signature a NIF cannot — a decision per function | 60 |
 
 
 ### Bound by hand
@@ -29,6 +29,7 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 
 * `load_xml/2` — the error is a caller-sized char buffer; here it is our buffer and an exception
 * `load_xml_string/2` — a parsed spec has to be compiled and freed around the model, which is a lifetime question
+* `xml_dependencies/1` — it fills an mjStringVec — a std::vector<std::string> in C++, which a NIF can build and answer as the list of files
 * `data/1` — the data block belongs to a model, so the handle holds both
 * `reset/1` — the step surface is `(data)`, because the handle carries its model
 * `forward/1` — same: `ExMujoco.forward/1` takes the data, not model and data
@@ -154,7 +155,6 @@ why.
 | Decompositions / Solvers | 1 |
 | Miscellaneous | 1 |
 | OpenGL rendering | 1 |
-| Parse and compile | 1 |
 | Virtual file system | 1 |
 
 
@@ -163,9 +163,11 @@ Decisions worth naming:
 * `mj_copyData` — it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`
 * `mj_copyModel` — it answers the destination it was given, as `mj_copyData` does: a handle to a model you already hold is not a useful answer — `load_xml/1` and `mj_loadModelBuffer` make models
 * `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/2` and `load_string/2` compile straight to a model; `ExMujoco.Spec.parse_xml/2` and `parse_string/2` keep the spec, which is what an in-memory edit starts from. Each takes the `mjVFS` the C call takes — `nil` for the disk
+* `mj_mountVFS` — it mounts a resource provider at a path in a VFS, and a provider is a plugin's: a stock MuJoCo registers none, as `resource_providers/0` answers. A file goes into a VFS with `mj_addBufferVFS` or `mj_addFileVFS`
 * `mj_stackAllocByte` — it allocates from the mjData stack, which only MuJoCo's own calls do — as with `mj_markStack` and `mj_freeStack`
 * `mj_stackAllocInt` — it allocates from the mjData stack, which only MuJoCo's own calls do
 * `mj_stackAllocNum` — it allocates from the mjData stack, which only MuJoCo's own calls do
+* `mjc_distance, mjc_gradient` — they take the `mjSDF` the collision engine builds for a geom — a bundle of pointers into a plugin's data that no call hands a caller; `mjc_getSDF` (the plugin a geom carries) is bound, and the distance itself is what a step computes
 * `mjp_defaultPlugin, mjp_registerPlugin, mjp_defaultDecoder, mjp_registerDecoder, mjp_findDecoder, mjp_defaultEncoder, mjp_registerEncoder, mjp_defaultResourceProvider, mjp_registerResourceProvider` — a plugin, decoder, encoder or resource provider is a C struct of function pointers, filled in C: an Elixir value cannot be one, so registering is out. Reading the tables is bound — `ExMujoco.plugins/0`, `plugin/1`, `resource_providers/0`, `resource_provider/1` and `encoder/2` answer the readable half of each as a map. `mj_loadPluginLibrary/1` and `mj_loadAllPluginLibraries` are bound too: a library registers what it exports. `mjp_findDecoder` takes an `mjResource`, which exists only inside a resource provider's own open callback
 * `mjs element handles` — an element of a spec crosses as a reference: `mjs_findBody/2` or `mjs_addGeom/2` answers one, `mjs_asBody/1` turns the base `mjsElement` into a body, and the handle keeps the spec it came from alive. `mjs_delete/2` frees an element a handle still points at — MuJoCo's own rule, whose Python bindings hand out the same borrowed pointers — which is why `ExMujoco.Spec`, addressing elements by kind and name, stays the safer way to edit a spec
 * `mjs_getPluginAttributes, mjs_setPluginAttributes, mjs_setUserValue, mjs_setUserValueWithCleanup, mjs_getUserValue, mjv_initGeom, mjv_connector, mjv_defaultFigure, mjr_figure` — each takes or answers a C struct by pointer whose address nothing here can make up — `mjsPlugin`'s attribute pointers, a user value behind an element, an `mjvGeom` inside a scene's array, an `mjvFigure` — and what a struct means here is its fields: the options are `ExMujoco.Spec.set_option/2`, an element's fields are `ExMujoco.Spec.set/4`. The structs that do cross are maps, both ways (see `c_src/struct_maps.cpp`): `mjOption`, `mjVisual`, `mjLROpt`, `mjsOrientation`, `mjLogConfig`, `mjContact`, `mjsCompiler`, `mjvGLCamera`, `mjRendererInfo`, the UI themes and the plugin tables, and `mjrRect` alone crosses as the tuple of its fields, because the viewport calls take it by value
@@ -174,7 +176,7 @@ Decisions worth naming:
 * `mju_error, mju_info, mju_warning` — variadic `printf`-style, and a NIF has a fixed arity. MuJoCo's own errors arrive as `ExMujoco.Error`, through the log handler the NIF installs, and the text a warning number names is `mju_warningText/2`
 * `mju_free` — the pair of `mju_malloc`: the BEAM owns the memory a NIF answers
 * `mju_malloc` — a C allocator: a NIF answers binaries and the BEAM owns its memory
-* `mju_openResource, mju_closeResource, mju_readResource, mju_getResourceDir, mju_isModifiedResource, mju_decodeResource, mju_message, mju_getXMLDependencies` — they take an `mjResource` — the handle a resource provider makes when it opens a name — and the providers are plugins. A model or spec is read through a VFS or a file, which is what `mj_loadModel`, `mj_parse` and `ExMujoco.Vfs` do
+* `mju_openResource, mju_closeResource, mju_readResource, mju_getResourceDir, mju_isModifiedResource, mju_decodeResource, mju_message` — they take an `mjResource` — the handle a resource provider makes when it opens a name — and the providers are plugins. A model or spec is read through a VFS or a file, which is what `mj_loadModel`, `mj_parse` and `ExMujoco.Vfs` do
 * `mju_printMatSparse, mju_sparse2dense, mju_sym2dense` — a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored
 * `mju_setLogHandler` — it installs a log handler from C: the NIF installs its own to catch MuJoCo errors, and Elixir's loggers are the way to hear them
 * `mju_strncpy` — a C string copy: strings cross as binaries and Elixir copies them
