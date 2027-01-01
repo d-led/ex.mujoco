@@ -5,6 +5,24 @@ Every version below is a real change, but not every one reached Hex: 0.1.2,
 patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
 contains everything these notes describe.
 
+## 0.4.0
+
+`ExMujoco.Spec` writes and reads the variable-length fields of a `mjSpec`: a
+keyframe's `qpos`, a body's `userdata`, a flex's `node`, a texture's `data` as
+raw bytes, and a list of strings (`vertbody`, `cubefiles`). A field MuJoCo has
+no getter for — an int or float vector such as a mesh's `userface`, or a list of
+strings — is written and refused on read with a sentence saying so.
+
+Three more calls are bound, and the goal they serve is a model in memory: a
+built-in mesh filled in through `mjs_makeMesh`, a VFS file added from a binary
+with `mj_addBufferVFS`, and a model loaded from a buffer with `mj_loadModelBuffer`
+— saved back to bytes with `mj_saveModel`. A `void*` buffer a function writes is
+a binding the generator now makes when `c_src/overrides.json` states its extent.
+
+`docs/coverage.md` says what a caller can do and what the wall is, and every
+function it does not bind is one of: a signature a NIF cannot carry, one of the
+calls held back on purpose, or a decision named with its reason.
+
 ## 0.3.2
 
 A source build installs everything MuJoCo's configure step added. Upstream `main`

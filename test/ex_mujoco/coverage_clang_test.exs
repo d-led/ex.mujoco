@@ -57,12 +57,15 @@ defmodule ExMujoco.CoverageClangTest do
     assert verdict(report, "read sensor data") == :yes
     assert verdict(report, "read contacts") == :partial
 
-    # The `mjs_*` calls that are bound are the spec's diagnostics; what writes a
-    # parameter is `mjs_setDouble` over an element pointer, so the verdict stays.
     assert verdict(
              report,
              "change a model parameter in memory (friction, mass, payload)"
-           ) == :no
+           ) == :yes
+
+    # A built-in shape is `mjs_makeMesh`; a mesh of arbitrary vertices is not
+    # something MuJoCo 3.13 compiles from memory.
+    assert verdict(report, "a mesh built in memory") == :partial
+    assert verdict(report, "an image from raw bytes in memory") == :yes
 
     assert verdict(
              report,

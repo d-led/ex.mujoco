@@ -381,7 +381,8 @@ defmodule ExMujoco.CoverageTest do
       state_elements: [],
       state_writer?: true,
       enums: MapSet.new(),
-      renderer?: false
+      renderer?: false,
+      spec_edit?: false
     }
 
     Enum.reduce(overrides, base, fn
@@ -392,6 +393,7 @@ defmodule ExMujoco.CoverageTest do
       {:state_writer?, flag}, surface -> %{surface | state_writer?: flag}
       {:types, modules}, surface -> %{surface | enums: MapSet.new(modules)}
       {:renderer?, flag}, surface -> %{surface | renderer?: flag}
+      {:spec_edit?, flag}, surface -> %{surface | spec_edit?: flag}
     end)
   end
 

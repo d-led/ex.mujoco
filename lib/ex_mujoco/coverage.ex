@@ -51,7 +51,8 @@ defmodule ExMujoco.Coverage do
           state_elements: [String.t()],
           state_writer?: boolean(),
           enums: MapSet.t(module()),
-          renderer?: boolean()
+          renderer?: boolean(),
+          spec_edit?: boolean()
         }
 
   @doc """
@@ -76,7 +77,8 @@ defmodule ExMujoco.Coverage do
       state_elements: state_elements(),
       state_writer?: exported?(ExMujoco, :put_state, 3),
       enums: types_modules(),
-      renderer?: exported?(ExMujoco.Renderer, :read, 4)
+      renderer?: exported?(ExMujoco.Renderer, :read, 4),
+      spec_edit?: exported?(ExMujoco.Spec, :set, 4)
     }
   end
 
@@ -95,7 +97,8 @@ defmodule ExMujoco.Coverage do
       fields: fields,
       structs: structs,
       mjs: mjs_facts(declarations.functions, functions),
-      renderer: surface.renderer?
+      renderer: surface.renderer?,
+      spec_edit: surface.spec_edit?
     }
 
     %{
@@ -393,8 +396,14 @@ defmodule ExMujoco.Coverage do
   # ------------------------------------------------------------------ capabilities
 
   defp capabilities(facts) do
-    %{functions: functions, fields: fields, structs: structs, mjs: mjs, renderer: renderer?} =
-      facts
+    %{
+      functions: functions,
+      fields: fields,
+      structs: structs,
+      mjs: mjs,
+      renderer: renderer?,
+      spec_edit: spec_edit?
+    } = facts
 
     bound = MapSet.new(functions.generated ++ functions.by_hand)
     model = fields["mjModel"]
@@ -409,8 +418,10 @@ defmodule ExMujoco.Coverage do
       sensors(model, data),
       contacts(bound, data),
       options(structs, model),
-      in_memory_edit(bound, mjs, model),
+      in_memory_edit(bound, mjs, model, spec_edit?),
       vary_by_xml(bound),
+      mesh_from_memory(bound),
+      image_from_bytes(spec_edit?),
       render(bound, renderer?),
       field_access(model, data)
     ]
@@ -569,16 +580,26 @@ defmodule ExMujoco.Coverage do
     end
   end
 
-  defp in_memory_edit(bound, mjs, model) do
+  defp in_memory_edit(bound, mjs, model, spec_edit?) do
     name = "change a model parameter in memory (friction, mass, payload)"
 
     # What writes a field is a call over an element: `mjs_setDouble` on the
     # `mjsElement*` a `mjs_find*` answered, or a field of the element struct.
-    # A NIF cannot make that pointer up, so binding the spec's own diagnostics
-    # is not binding the edit.
+    # A NIF cannot make that pointer up, so `ExMujoco.Spec` does it its own way:
+    # the field tables built from `mjspecmacro.h`, addressed by kind and name.
     cond do
       bound?(bound, "mjs_setDouble") ->
         capability(name, :yes, "`mjs_setDouble` over the `mjsElement*` a `mjs_find*` answers")
+
+      spec_edit? ->
+        capability(
+          name,
+          :yes,
+          "`ExMujoco.Spec.set/4` — a field of an element found by kind and name, written through " <>
+            "the table built from `mjspecmacro.h`: numbers, fixed arrays, variable-length vectors, " <>
+            "strings and raw bytes; `ExMujoco.Spec.recompile/3` carries the change into the model " <>
+            "and data in hand"
+        )
 
       mjs.bound == [] ->
         capability(
@@ -594,6 +615,39 @@ defmodule ExMujoco.Coverage do
           "a parameter is written by `mjs_setDouble` over an `mjsElement*` a NIF cannot make up; " <>
             "what is bound of the #{mjs.total} `mjs_*` functions is the spec's diagnostics: #{code(mjs.bound)}"
         )
+    end
+  end
+
+  defp mesh_from_memory(bound) do
+    name = "a mesh built in memory"
+
+    if bound?(bound, "mjs_makeMesh") do
+      capability(
+        name,
+        :partial,
+        "a built-in shape: `ExMujoco.Api.mjs_makeMesh/4` fills the `mjsMesh` an `mjs_addMesh` " <>
+          "answered with a `mjtMeshBuiltin` — sphere, hemisphere, cone, supersphere, supertorus. " <>
+          "A mesh from arbitrary vertices is not compiled from the spec's `uservert`/`userface` by " <>
+          "MuJoCo 3.13: `mjCMesh::TryCompile` reads a file unless a decoder plugin filled the arrays"
+      )
+    else
+      capability(name, :no, "`mjs_makeMesh` is not bound")
+    end
+  end
+
+  defp image_from_bytes(spec_edit?) do
+    name = "an image from raw bytes in memory"
+
+    if spec_edit? do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.Spec.set(spec, :texture, name, data: <<bytes>>)` with `width`, `height` and " <>
+          "`nchannel`: the `mjByteVec` field `data` is copied with `mjs_setBuffer` and MuJoCo " <>
+          "compiles the texture from it"
+      )
+    else
+      capability(name, :no, "no route to a texture's `data` field")
     end
   end
 

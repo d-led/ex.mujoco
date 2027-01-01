@@ -11,11 +11,10 @@ through CGL on macOS, EGL on Linux and WGL on Windows. This is the remainder.
   but on a big model it is milliseconds, and milliseconds inside a normal NIF block a
   scheduler. `step/1` is documented as such; a `step_async/1` backed by a dirty-IO NIF or a
   `Task`-per-episode pool is the next thing a caller will want.
-* **Meshes from memory.** `ExMujoco.Spec` takes numeric and string fields and MJCF assets;
-  `mjs_addMesh` with `vert`/`face` filled in, or `mj_addBufferVFS` for assets that are not
-  files, is not exposed — a mesh is still a file the compilation can read.
-* **Variable-length vector fields** (`mjDoubleVec*`: a keyframe's `qpos`, a body's `userdata`)
-  are not settable through `ExMujoco.Spec`; the fixed-size arrays are.
+* **A mesh of arbitrary vertices.** A built-in shape is `ExMujoco.Api.mjs_makeMesh/4`, and a
+  VFS file from a binary is `mj_addBufferVFS`; `uservert` and `userface` are settable fields, but
+  MuJoCo 3.13 compiles a mesh only from a file or a decoder plugin, so vertices written straight
+  into the spec do not become a mesh. A decoder plugin is what would close that.
 * **`Nx`.** `ExMujoco.Tensor` is `{type, shape, binary}`, which is `Nx.from_binary/2` plus a
   shape. A dependency on Nx in a physics package would be a dependency on a numerical
   ecosystem the caller may not have, so the conversion is theirs to make and one line long.

@@ -88,6 +88,25 @@ defmodule ExMujoco.ElementTest do
       assert ExMujoco.Model.ngeom(model) == 0
     end
 
+    test "a mesh filled in memory with a built-in shape compiles into one", %{spec: spec} do
+      mesh = Api.mjs_addMesh(spec, nil)
+      assert Api.mjs_setName(mesh, "ball") == 0
+
+      # `mjs_makeMesh` fills the mesh with a `mjtMeshBuiltin` and its parameters:
+      # a sphere takes the subdivision level, and nothing else.
+      assert Api.mjs_makeMesh(
+               mesh,
+               Types.MeshBuiltin.builtin_sphere(),
+               <<2.0::float-64-native>>,
+               1
+             ) == 0
+
+      {:ok, model} = Spec.compile(spec)
+      assert ExMujoco.Model.nmesh(model) == 1
+      assert ExMujoco.Model.mesh_vertnum(model) |> ExMujoco.Tensor.to_list() == [162]
+      assert ExMujoco.Model.mesh_facenum(model) |> ExMujoco.Tensor.to_list() == [320]
+    end
+
     test "the handle keeps the spec alive after the caller drops it" do
       parent = self()
 

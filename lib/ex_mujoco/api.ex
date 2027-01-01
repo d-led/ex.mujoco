@@ -40,6 +40,18 @@ defmodule ExMujoco.Api do
   def mj_addFileVFS(vfs, directory, filename), do: Native.mj_addFileVFS(vfs, directory, filename)
 
   @doc """
+  `mj_addBufferVFS` — Add file to VFS from buffer; return 0: success, 2: repeated name, -1: failed to load.
+
+  `int mj_addBufferVFS(mjVFS* vfs, char* name, void* buffer, int nbuffer)` in C.
+  """
+  @doc group: "Virtual file system"
+
+  def mj_addBufferVFS(vfs, name, buffer, nbuffer) do
+    expect_buffer!(buffer, "buffer: void[nbuffer]", nbuffer * 1)
+    Native.mj_addBufferVFS(vfs, name, buffer, nbuffer)
+  end
+
+  @doc """
   `mj_deleteFileVFS` — Delete file from VFS; return 0: success, -1: not found in VFS.
 
   `int mj_deleteFileVFS(mjVFS* vfs, char* filename)` in C.
@@ -234,6 +246,15 @@ defmodule ExMujoco.Api do
   def mj_defaultSolRefImp(), do: Native.mj_defaultSolRefImp()
 
   @doc """
+  `mj_saveModel` — Save model to binary MJB file or memory buffer; buffer has precedence when given. Nullable: filename, buffer
+
+  `void mj_saveModel(mjModel* m, char* filename, void* buffer, int buffer_sz)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_saveModel(m, filename, buffer_sz), do: Native.mj_saveModel(m, filename, buffer_sz)
+
+  @doc """
   `mj_loadModel` — Load model from binary MJB file. If vfs is not NULL, look up file in vfs before reading from disk. Nullable: vfs
 
   `mjModel* mj_loadModel(char* filename, mjVFS* vfs)` in C.
@@ -241,6 +262,18 @@ defmodule ExMujoco.Api do
   @doc group: "Initialization"
 
   def mj_loadModel(filename, vfs), do: Native.mj_loadModel(filename, vfs)
+
+  @doc """
+  `mj_loadModelBuffer` — Load model from memory buffer.
+
+  `mjModel* mj_loadModelBuffer(void* buffer, int buffer_sz)` in C.
+  """
+  @doc group: "Initialization"
+
+  def mj_loadModelBuffer(buffer, buffer_sz) do
+    expect_buffer!(buffer, "buffer: void[buffer_sz]", buffer_sz * 1)
+    Native.mj_loadModelBuffer(buffer, buffer_sz)
+  end
 
   @doc """
   `mj_sizeModel` — Return size of buffer needed to hold model.
@@ -3686,6 +3719,18 @@ defmodule ExMujoco.Api do
   @doc group: "Assets"
 
   def mjs_addMaterial(s, def), do: Native.mjs_addMaterial(s, def)
+
+  @doc """
+  `mjs_makeMesh` — Sets the vertices and normals of a mesh.
+
+  `int mjs_makeMesh(mjsMesh* mesh, mjtMeshBuiltin builtin, double* params, int nparams)` in C.
+  """
+  @doc group: "Assets"
+
+  def mjs_makeMesh(mesh, builtin, params, nparams) do
+    expect_buffer!(params, "params: double[nparams]", nparams * 8)
+    Native.mjs_makeMesh(mesh, builtin, params, nparams)
+  end
 
   @doc """
   `mjs_findBody` — Find body in spec by name.

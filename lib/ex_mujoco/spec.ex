@@ -18,10 +18,12 @@ defmodule ExMujoco.Spec do
   dangle at the next delete or re-parent, and the names are what the caller
   already has.
 
-  A field is numeric — a scalar or a fixed-size array of numbers (`pos`,
-  `quat`, `size`, `friction`, `range`, gains, …) — or a string (`target`,
-  `objname`, `material`, `childclass`, …). A nested struct or a variable-length
-  vector is refused by name rather than guessed at.
+  A field is numeric — a scalar, a fixed-size array of numbers (`pos`,
+  `quat`, `size`, `friction`, `range`, gains, …) or a variable-length vector of
+  them (a keyframe's `qpos`, a body's `userdata`, a flex's `node`) — or text:
+  one string (`target`, `objname`, `material`, `childclass`, …), a list of
+  strings (`vertbody`, `cubefiles`) or raw bytes (a texture's `data`, given as a
+  binary). A nested struct is refused by name rather than guessed at.
   """
 
   alias ExMujoco.{Error, Loader, Native, Types}
@@ -136,9 +138,10 @@ defmodule ExMujoco.Spec do
   ```
 
   A scalar field takes a number, a fixed-size array a list of that many
-  numbers, and a string field a string. A field that is neither numeric nor a
-  string, a wrong length, or a name the spec has no element for raises
-  `ArgumentError` naming it.
+  numbers, a vector field a list of any length, a string field a string, a
+  string vector a list of strings, and a field of raw bytes (a texture's
+  `data`) a binary. A field that is neither numeric nor text, a wrong length, or
+  a name the spec has no element for raises `ArgumentError` naming it.
   """
   @spec set(t(), kind(), name(), changes()) :: :ok
   def set(spec, kind, name, changes) do
@@ -148,8 +151,10 @@ defmodule ExMujoco.Spec do
   @doc """
   Reads one numeric field of the element of `kind` named `name`.
 
-  A scalar answers a number, an array a list of numbers. A string field is
-  read with `get_string/4`; `get/4` refuses it by name.
+  A scalar answers a number, an array or a numeric vector a list of numbers.
+  A string field is read with `get_string/4`; `get/4` refuses it by name. An
+  integer or float vector — a mesh's `userface`, a skin's `face` — and a list of
+  strings have no getter in MuJoCo, and both are refused as such.
   """
   @spec get(t(), kind(), name(), atom() | String.t()) :: number() | [number()]
   def get(spec, kind, name, field) do
@@ -256,6 +261,9 @@ defmodule ExMujoco.Spec do
       is_number(value) ->
         Native.spec_set_number(spec, type, name, field, value * 1.0)
 
+      is_list(value) and Enum.all?(value, &is_binary/1) ->
+        Native.spec_set_strings(spec, type, name, field, value)
+
       is_list(value) ->
         Native.spec_set_numbers(spec, type, name, field, floats!(value, field))
 
@@ -264,7 +272,7 @@ defmodule ExMujoco.Spec do
 
       true ->
         raise ArgumentError,
-              "field #{field} takes a number, a list of numbers or a string, got: #{inspect(value)}"
+              "field #{field} takes a number, a list of numbers, a list of strings or a string, got: #{inspect(value)}"
     end
   end
 

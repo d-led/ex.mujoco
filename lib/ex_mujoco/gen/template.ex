@@ -27,7 +27,8 @@ defmodule ExMujoco.Gen.Template do
     "mjtBool" => 1,
     "mjtByte" => 1,
     "char" => 1,
-    "unsigned char" => 1
+    "unsigned char" => 1,
+    "void" => 1
   }
 
   # ------------------------------------------------------------------ Elixir
@@ -587,8 +588,7 @@ defmodule ExMujoco.Gen.Template do
     {extent, _bytes} = buffer_length(parameter, function, manifest)
     name = cpp_name(parameter)
 
-    size =
-      "static_cast<size_t>(#{cpp_extent(extent, function)}) * sizeof(#{parameter.type.name})"
+    size = "static_cast<size_t>(#{cpp_extent(extent, function)}) * #{element_size(parameter)}"
 
     if MapSet.member?(manifest.reads, "#{function.name}.#{parameter.name}") do
       """
@@ -714,6 +714,10 @@ defmodule ExMujoco.Gen.Template do
   end
 
   defp cpp_name(parameter), do: parameter.name |> safe_name()
+
+  # C++ has no `sizeof(void)`: a `void*` buffer is counted in bytes.
+  defp element_size(%{type: %{name: "void"}}), do: "1"
+  defp element_size(parameter), do: "sizeof(#{parameter.type.name})"
 
   defp cpp_argument(%{kind: :integer, type: type, name: name}, _function, _manifest),
     do: "static_cast<#{type.name}>(#{safe_name(name)})"
@@ -1345,6 +1349,17 @@ defmodule ExMujoco.Gen.Template do
       )
   end
 
+  @doc """
+  Whether a parameter crosses as a buffer under the rule and the overrides.
+
+  The length check asks this rather than the scanner's own word, because a
+  `const void*` a `lengths` entry names is a byte buffer and the scanner calls
+  it an opaque pointer.
+  """
+  def buffer?(parameter, function, manifest \\ @no_overrides) do
+    parameter_kind(parameter, function, manifest) == :buffer
+  end
+
   @doc "Why a function cannot be bound, in a sentence."
   def unexpressible_reason(function, manifest \\ @no_overrides) do
     cond do
@@ -1453,6 +1468,18 @@ defmodule ExMujoco.Gen.Template do
   # binding can check a binary against it, and a write into it has no size to
   # allocate.
   defp parameter_kind(%{kind: :buffer} = parameter, function, manifest) do
+    if buffer_length(parameter, function, manifest), do: :buffer, else: :opaque
+  end
+
+  # `const void*` says only that MuJoCo reads it — `mj_loadModelBuffer`'s MJB
+  # bytes, `mj_addBufferVFS`'s asset — and a `lengths` entry is what gives it an
+  # extent, so it is a buffer once it has one: `void` is a byte and the rest of
+  # the generator treats it as any other byte buffer.
+  defp parameter_kind(
+         %{kind: :opaque, type: %{name: "void", pointers: 1, const: true}} = parameter,
+         function,
+         manifest
+       ) do
     if buffer_length(parameter, function, manifest), do: :buffer, else: :opaque
   end
 

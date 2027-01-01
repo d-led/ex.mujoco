@@ -132,6 +132,72 @@ defmodule ExMujoco.SpecTest do
     end
   end
 
+  describe "a vector field" do
+    test "a keyframe's qpos is a list of as many numbers as the model has degrees of freedom" do
+      spec = spec!()
+      :ok = Spec.add(spec, :key, nil, "home")
+
+      :ok = Spec.set(spec, :key, "home", qpos: [0.0, 0.0, 2.0, 1.0, 0.0, 0.0, 0.0])
+
+      assert Spec.get(spec, :key, "home", :qpos) == [0.0, 0.0, 2.0, 1.0, 0.0, 0.0, 0.0]
+
+      {:ok, model} = Spec.compile(spec)
+      assert Model.key_qpos(model) |> Tensor.to_list() == [[0.0, 0.0, 2.0, 1.0, 0.0, 0.0, 0.0]]
+    end
+
+    test "a body's userdata is a list of any length" do
+      spec = spec!()
+      :ok = Spec.set(spec, :body, "box", userdata: [1.5, -2.5, 3.5])
+
+      assert Spec.get(spec, :body, "box", :userdata) == [1.5, -2.5, 3.5]
+    end
+
+    test "a texture's data is raw bytes, and MuJoCo compiles a picture out of them" do
+      spec = Spec.new()
+
+      :ok =
+        Spec.add(spec, :texture, nil, "pixels",
+          type: Types.Texture.mjtexture_2d(),
+          width: 2,
+          height: 2,
+          nchannel: 3,
+          data: <<255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255>>
+        )
+
+      {:ok, model} = Spec.compile(spec)
+      assert Model.ntex(model) == 1
+      assert Model.tex_width(model) |> Tensor.to_list() == [2]
+    end
+
+    test "a vector MuJoCo offers no getter for is written, and refused by name on read" do
+      spec = spec!()
+      :ok = Spec.add(spec, :mesh, nil, "ball")
+      :ok = Spec.set(spec, :mesh, "ball", userface: [0, 1, 2])
+
+      assert_raise ArgumentError,
+                   ~r/'userface' of a mesh is a vector MuJoCo offers no getter for/,
+                   fn ->
+                     Spec.get(spec, :mesh, "ball", :userface)
+                   end
+    end
+
+    test "a list of strings is written, and neither read nor given one string" do
+      spec = spec!()
+      :ok = Spec.add(spec, :flex, "world", "soft")
+      :ok = Spec.set(spec, :flex, "soft", nodebody: ["a", "b"])
+
+      assert_raise ArgumentError,
+                   ~r/is a list of strings, and MuJoCo offers no getter for it/,
+                   fn ->
+                     Spec.get_string(spec, :flex, "soft", :nodebody)
+                   end
+
+      assert_raise ArgumentError, ~r/is a list of strings, not one string/, fn ->
+        Spec.set(spec, :flex, "soft", nodebody: "a")
+      end
+    end
+  end
+
   describe "adding and deleting" do
     test "a body and a geom are in the next compiled model" do
       spec = spec!()

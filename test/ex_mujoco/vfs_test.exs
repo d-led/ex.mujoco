@@ -31,6 +31,26 @@ defmodule ExMujoco.VfsTest do
       assert Api.mj_containsBufferVFS(ExMujoco.Vfs.new(), "nothing.bin") == 0
     end
 
+    test "a file added from a buffer is found, and a model loaded out of it compiles" do
+      {:ok, model} = ExMujoco.load_xml(Path.join(__DIR__, "../fixtures/pendulum.xml"))
+      size = Api.mj_sizeModel(model)
+      bytes = Api.mj_saveModel(model, "", size)
+      vfs = ExMujoco.Vfs.new()
+
+      assert Api.mj_addBufferVFS(vfs, "pendulum.mjb", bytes, byte_size(bytes)) == 0
+      assert Api.mj_containsBufferVFS(vfs, "pendulum.mjb") == 1
+
+      loaded = Api.mj_loadModel("pendulum.mjb", vfs)
+      assert ExMujoco.Model.njnt(loaded) == ExMujoco.Model.njnt(model)
+    end
+
+    test "the same name twice is MuJoCo's answer 2, not a second file" do
+      vfs = ExMujoco.Vfs.new()
+
+      assert Api.mj_addBufferVFS(vfs, "one.bin", <<1, 2, 3>>, 3) == 0
+      assert Api.mj_addBufferVFS(vfs, "one.bin", <<4, 5, 6>>, 3) == 2
+    end
+
     test "the reference lives as long as a process holds it, not the one that made it", %{
       dir: dir
     } do

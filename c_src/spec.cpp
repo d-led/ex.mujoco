@@ -12,10 +12,13 @@
 // `mjOption`. Nothing here is a hand-kept list of field names, so a field
 // MuJoCo adds or renames arrives with the next regeneration.
 //
-// A field is numeric — a scalar or a fixed-size array of numbers (`pos`,
-// `quat`, `friction`, `gainprm` …) — or a string (`target`, `objname`,
-// `childclass`). A nested struct or a variable-length vector keeps its entry
-// and answers "not a numeric field" rather than guessing at what was meant.
+// A field is numeric — a scalar, a fixed-size array of numbers (`pos`, `quat`,
+// `friction`, `gainprm` …) or a variable-length vector of them (a flex's
+// `node`, a keyframe's `qpos`, a body's `userdata`) — or text: one string
+// (`target`, `objname`, `childclass`), a list of strings (`vertbody`,
+// `cubefiles`) or raw bytes (a texture's `data`). A nested struct keeps its
+// entry and answers "not a numeric field" rather than guessing at what was
+// meant.
 
 #include <algorithm>
 #include <cmath>
@@ -48,9 +51,10 @@ inline fine::Atom spec_ok() { return fine::Atom("ok"); }
 // --------------------------------------------------------------------- fields
 
 // One member of a spec struct: where it sits, how many numbers it holds, and how
-// to read or write them. A member that is neither numeric nor a string keeps
-// its entry with null functions, so "this field exists and is not a number"
-// can be told apart from "there is no such field".
+// to read or write them. `dims` is the count for a fixed-size member and -1 for
+// a variable-length vector one. A member that is none of these keeps its entry
+// with null functions, so "this field exists and is not a number" can be told
+// apart from "there is no such field".
 struct Field {
   const char *name;
   std::size_t offset;
@@ -59,6 +63,7 @@ struct Field {
   bool (*read)(const void *addr, int dims, std::vector<double> &values);
   bool (*write_string)(void *addr, const std::string &value);
   bool (*read_string)(const void *addr, std::string &value);
+  bool (*write_strings)(void *addr, const std::vector<std::string> &values);
 };
 
 template <typename T>
@@ -123,14 +128,122 @@ bool get_string(const void *addr, std::string &value) {
   return true;
 }
 
+// A variable-length member is a pointer to one of MuJoCo's vector types —
+// `mjDoubleVec` is the library's own `std::vector`, with the library's own
+// layout and its own standard library — so nothing here reads or writes through
+// the pointer: MuJoCo's exported `mjs_set*` and `mjs_get*` do the copying, and
+// this side only hands them the address the element names. `mjIntVec` and
+// `mjFloatVec` are written the same way; MuJoCo exports no getter for either, so
+// those are fields a caller sets and does not read back.
+bool set_double_vec(void *addr, int, const std::vector<double> &values) {
+  auto *slot = static_cast<mjDoubleVec **>(addr);
+
+  if (slot == nullptr || *slot == nullptr) {
+    return false;
+  }
+
+  ::mjs_setDouble(*slot, values.data(), static_cast<int>(values.size()));
+  return true;
+}
+
+bool get_double_vec(const void *addr, int, std::vector<double> &values) {
+  auto *slot = static_cast<mjDoubleVec *const *>(addr);
+
+  if (slot == nullptr || *slot == nullptr) {
+    return false;
+  }
+
+  int size = 0;
+  const double *data = ::mjs_getDouble(*slot, &size);
+
+  if (size > 0 && data != nullptr) {
+    values.assign(data, data + size);
+  } else {
+    values.clear();
+  }
+
+  return true;
+}
+
+bool set_int_vec(void *addr, int, const std::vector<double> &values) {
+  auto *slot = static_cast<mjIntVec **>(addr);
+
+  if (slot == nullptr || *slot == nullptr) {
+    return false;
+  }
+
+  std::vector<int> ints(values.size());
+  std::transform(values.begin(), values.end(), ints.begin(),
+                 [](double value) { return static_cast<int>(value); });
+  ::mjs_setInt(*slot, ints.data(), static_cast<int>(ints.size()));
+  return true;
+}
+
+bool set_float_vec(void *addr, int, const std::vector<double> &values) {
+  auto *slot = static_cast<mjFloatVec **>(addr);
+
+  if (slot == nullptr || *slot == nullptr) {
+    return false;
+  }
+
+  std::vector<float> floats(values.size());
+  std::transform(values.begin(), values.end(), floats.begin(),
+                 [](double value) { return static_cast<float>(value); });
+  ::mjs_setFloat(*slot, floats.data(), static_cast<int>(floats.size()));
+  return true;
+}
+
+// A string vector is written and not read back: MuJoCo 3.13 exports
+// `mjs_setStringVec` and `mjs_appendString` and no getter at all.
+// `mjs_setStringVec` splits a text on whitespace, which is how MJCF writes one,
+// and is used here only to empty the vector so that an entry may hold a space.
+bool set_string_vec(void *addr, const std::vector<std::string> &values) {
+  auto *slot = static_cast<mjStringVec **>(addr);
+
+  if (slot == nullptr || *slot == nullptr) {
+    return false;
+  }
+
+  ::mjs_setStringVec(*slot, "");
+
+  for (const std::string &value : values) {
+    ::mjs_appendString(*slot, value.c_str());
+  }
+
+  return true;
+}
+
+// A texture's pixels: raw bytes, set as one string from Elixir. MuJoCo exports
+// no getter for them.
+bool set_byte_vec(void *addr, const std::string &value) {
+  auto *slot = static_cast<mjByteVec **>(addr);
+
+  if (slot == nullptr || *slot == nullptr) {
+    return false;
+  }
+
+  ::mjs_setBuffer(*slot, value.data(), static_cast<int>(value.size()));
+  return true;
+}
+
 template <typename S, typename T>
 Field field(const char *name, std::size_t offset, int dims) {
   if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>) {
-    return Field{name, offset, dims, &write_values<T>, &read_values<T>, nullptr, nullptr};
+    return Field{name, offset, dims, &write_values<T>, &read_values<T>, nullptr, nullptr, nullptr};
   } else if constexpr (std::is_same_v<T, mjString *>) {
-    return Field{name, offset, dims, nullptr, nullptr, &set_string, &get_string};
+    return Field{name, offset, dims, nullptr, nullptr, &set_string, &get_string, nullptr};
+  } else if constexpr (std::is_same_v<T, mjDoubleVec *>) {
+    return Field{name, offset, -1, &set_double_vec, &get_double_vec, nullptr, nullptr, nullptr};
+  } else if constexpr (std::is_same_v<T, mjIntVec *>) {
+    return Field{name, offset, -1, &set_int_vec, nullptr, nullptr, nullptr, nullptr};
+  } else if constexpr (std::is_same_v<T, mjFloatVec *>) {
+    return Field{name, offset, -1, &set_float_vec, nullptr, nullptr, nullptr, nullptr};
+  } else if constexpr (std::is_same_v<T, mjStringVec *>) {
+    return Field{name, offset, -1, nullptr, nullptr, nullptr, nullptr, &set_string_vec};
+  } else if constexpr (std::is_same_v<T, mjByteVec *>) {
+    return Field{name, offset, -1, nullptr, nullptr, &set_byte_vec, nullptr, nullptr};
   } else {
-    return Field{name, offset, dims, nullptr, nullptr, nullptr, nullptr};
+    return Field{name, offset, dims, nullptr, nullptr, nullptr, nullptr, nullptr};
   }
 }
 
@@ -215,13 +328,18 @@ void set_typed(S *element, const std::vector<Field> &fields, const char *owner,
     throw std::invalid_argument("'" + name + "' of a " + owner + " is not a numeric field");
   }
 
-  if (static_cast<int>(values.size()) != member.dims) {
+  if (member.dims >= 0 && static_cast<int>(values.size()) != member.dims) {
     throw std::invalid_argument("'" + name + "' of a " + owner + " holds " +
                                 std::to_string(member.dims) + " number(s), got " +
                                 std::to_string(values.size()));
   }
 
-  member.write(reinterpret_cast<char *>(element) + member.offset, member.dims, values);
+  bool written =
+      member.write(reinterpret_cast<char *>(element) + member.offset, member.dims, values);
+
+  if (!written) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " has no number storage");
+  }
 }
 
 template <typename S>
@@ -230,6 +348,11 @@ std::vector<double> get_typed(const S *element, const std::vector<Field> &fields
   const Field &member = find_field(fields, owner, name);
 
   if (member.read == nullptr) {
+    if (member.write != nullptr) {
+      throw std::invalid_argument("'" + name + "' of a " + owner +
+                                  " is a vector MuJoCo offers no getter for");
+    }
+
     throw std::invalid_argument("'" + name + "' of a " + owner + " is not a numeric field");
   }
 
@@ -245,6 +368,11 @@ void set_string_typed(S *element, const std::vector<Field> &fields, const char *
   const Field &member = find_field(fields, owner, name);
 
   if (member.write_string == nullptr) {
+    if (member.write_strings != nullptr) {
+      throw std::invalid_argument("'" + name + "' of a " + owner +
+                                  " is a list of strings, not one string");
+    }
+
     throw std::invalid_argument("'" + name + "' of a " + owner + " is not a string field");
   }
 
@@ -261,6 +389,16 @@ std::string get_string_typed(const S *element, const std::vector<Field> &fields,
   const Field &member = find_field(fields, owner, name);
 
   if (member.read_string == nullptr) {
+    if (member.write_string != nullptr) {
+      throw std::invalid_argument("'" + name + "' of a " + owner +
+                                  " cannot be read back: MuJoCo offers no getter for it");
+    }
+
+    if (member.write_strings != nullptr) {
+      throw std::invalid_argument("'" + name + "' of a " + owner +
+                                  " is a list of strings, and MuJoCo offers no getter for it");
+    }
+
     throw std::invalid_argument("'" + name + "' of a " + owner + " is not a string field");
   }
 
@@ -272,6 +410,23 @@ std::string get_string_typed(const S *element, const std::vector<Field> &fields,
   }
 
   return value;
+}
+
+template <typename S>
+void set_strings_typed(S *element, const std::vector<Field> &fields, const char *owner,
+                       const std::string &name, const std::vector<std::string> &values) {
+  const Field &member = find_field(fields, owner, name);
+
+  if (member.write_strings == nullptr) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " is not a list of strings");
+  }
+
+  bool written =
+      member.write_strings(reinterpret_cast<char *>(element) + member.offset, values);
+
+  if (!written) {
+    throw std::invalid_argument("'" + name + "' of a " + owner + " has no storage for strings");
+  }
 }
 
 // -------------------------------------------------------------------- elements
@@ -428,6 +583,26 @@ std::string get_element_string(mjSpec *spec, int type, const std::string &name,
   }
 
 #undef GET_STRING_CASE
+}
+
+void set_element_strings(mjSpec *spec, int type, const std::string &name,
+                         const std::string &field_name, const std::vector<std::string> &values) {
+  mjsElement *element = find_element(spec, type, name);
+
+#define SET_STRINGS_CASE(OBJ, AS, TABLE, OWNER)                          \
+  case OBJ:                                                              \
+    set_strings_typed(AS(element), TABLE(), OWNER, field_name, values);  \
+    break;
+
+  switch (element->elemtype) {
+    FOR_EACH_ELEMENT(SET_STRINGS_CASE)
+
+    default:
+      throw std::invalid_argument(std::string("a ") + kind_name(type) +
+                                  " has no editable fields here");
+  }
+
+#undef SET_STRINGS_CASE
 }
 
 #undef FOR_EACH_ELEMENT
@@ -673,6 +848,16 @@ std::string spec_get_string(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_
   });
 }
 FINE_NIF(spec_get_string, 0);
+
+fine::Atom spec_set_strings(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t type,
+                            std::string name, std::string field,
+                            std::vector<std::string> values) {
+  return exmujoco::argument_errors(env, [&] {
+    set_element_strings(spec->spec, static_cast<int>(type), name, field, values);
+    return spec_ok();
+  });
+}
+FINE_NIF(spec_set_strings, 0);
 
 fine::Atom spec_option_set_number(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, std::string field,
                                   double value) {

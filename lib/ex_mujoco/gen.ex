@@ -88,6 +88,13 @@ defmodule ExMujoco.Gen do
 
     overrides = overrides!(project_dir)
 
+    # A `void*` a `lengths` entry gives an extent is a byte buffer:
+    # `mj_loadModelBuffer`'s MJB bytes, `mj_addBufferVFS`'s asset, `mj_saveModel`'s
+    # output. The scanner calls every `void*` opaque because the type alone says
+    # nothing about length; the extent is what makes it a buffer, so the kind is
+    # settled here, once, and every reader of the metadata sees the same word.
+    functions = Enum.map(functions, &promote_void_buffers(&1, overrides))
+
     structs =
       Map.new(reading.structs, fn {name, members} -> {name, Enum.map(members, &member!/1)} end)
 
@@ -315,7 +322,8 @@ defmodule ExMujoco.Gen do
               function_name,
               parameter,
               expression,
-              structs
+              structs,
+              overrides
             ),
           message != nil do
         message
@@ -334,11 +342,14 @@ defmodule ExMujoco.Gen do
     end
   end
 
-  defp length_problem(nil, function_name, _parameter, _expression, _structs),
+  defp length_problem(nil, function_name, _parameter, _expression, _structs, _overrides),
     do: "#{function_name}: MuJoCo declares no such function"
 
-  defp length_problem(function, function_name, parameter, expression, structs) do
-    buffers = function.parameters |> Enum.filter(&(&1.kind == :buffer)) |> Enum.map(& &1.name)
+  defp length_problem(function, function_name, parameter, expression, structs, overrides) do
+    buffers =
+      function.parameters
+      |> Enum.filter(&Template.buffer?(&1, function, overrides))
+      |> Enum.map(& &1.name)
 
     names =
       ~r/[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?/u
@@ -465,6 +476,29 @@ defmodule ExMujoco.Gen do
       true ->
         nil
     end
+  end
+
+  # A `void*` that `lengths` gives an extent is a byte buffer — see where it is
+  # called: the kind every later rule reads is `:buffer`. `const void*` is
+  # bytes read, `void*` bytes written, and the rule over written buffers says
+  # which of the two it is.
+  defp promote_void_buffers(function, overrides) do
+    lengths = Map.get(overrides.lengths, function.name, %{})
+
+    parameters =
+      Enum.map(function.parameters, fn
+        %{kind: :opaque, type: %{name: "void", pointers: 1}} = parameter ->
+          if Map.has_key?(lengths, parameter.name) do
+            %{parameter | kind: :buffer}
+          else
+            parameter
+          end
+
+        parameter ->
+          parameter
+      end)
+
+    %{function | parameters: parameters}
   end
 
   defp overrides!(project_dir) do

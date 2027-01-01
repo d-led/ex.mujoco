@@ -30,7 +30,7 @@ The phases were physics first, then scene building, then rendering, and all thre
 
 ```elixir
 def deps do
-  [{:ex_mujoco, "~> 0.3.2"}]
+  [{:ex_mujoco, "~> 0.4.0"}]
 end
 ```
 

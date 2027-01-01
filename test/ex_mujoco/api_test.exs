@@ -261,6 +261,30 @@ defmodule ExMujoco.ApiTest do
     end
   end
 
+  describe "a model in a binary buffer" do
+    setup do
+      {:ok, model} = ExMujoco.load_xml(Path.join(__DIR__, "../fixtures/pendulum.xml"))
+      %{model: model}
+    end
+
+    test "saved with a buffer to write into, it loads back as the model it was", %{model: model} do
+      # The filename is unused when a buffer is given: the bytes that come back
+      # are a model, and `mj_sizeModel` is how many there are.
+      saved = Api.mj_saveModel(model, "", Api.mj_sizeModel(model))
+
+      loaded = Api.mj_loadModelBuffer(saved, byte_size(saved))
+
+      assert ExMujoco.Model.njnt(loaded) == ExMujoco.Model.njnt(model)
+      assert bodies(loaded) == bodies(model)
+    end
+
+    test "bytes that are not a model are nil, not an exception" do
+      assert Api.mj_loadModelBuffer("not a model, just some text", 27) == nil
+    end
+  end
+
+  defp bodies(model), do: ExMujoco.Model.body_mass(model) |> ExMujoco.Tensor.to_list()
+
   describe "a buffer whose length a model count gives" do
     setup do
       {:ok, model} = ExMujoco.load_xml(Path.join(__DIR__, "../fixtures/pendulum.xml"))

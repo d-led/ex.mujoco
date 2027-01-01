@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 407 |
+| bound 1:1 by the generator | 411 |
 | bound by hand | 18 |
-| not bound | 114 |
+| not bound | 110 |
 | not bound, a signature a NIF can carry — held back by an override | 14 |
-| not bound, a signature a NIF cannot — a decision per function | 100 |
+| not bound, a signature a NIF cannot — a decision per function | 96 |
 
 
 ### Bound by hand
@@ -54,6 +54,7 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `spec_get/4` — reads a numeric field of an element found by kind and name
 * `spec_set_string/5` — one string field (an `mjString*` MuJoCo owns) of a named element: an actuator's target, a sensor's objname, a geom's material
 * `spec_get_string/4` — reads a string field of a named element
+* `spec_set_strings/5` — the same for a variable-length list of strings — a flex's nodebody, a texture's cubefiles
 * `spec_option_set_number/3` — a numeric mjOption field of the spec, from MJOPTION_FIELDS
 * `spec_option_set_numbers/3` — the same for an mjOption array
 * `spec_option_get/2` — reads an mjOption field
@@ -107,9 +108,9 @@ why.
 | MuJoCo's heading | functions |
 | --- | --- |
 | Plugins | 14 |
-| Initialization | 12 |
 | Attribute setters | 11 |
 | Error and memory | 10 |
+| Initialization | 10 |
 | UI framework | 8 |
 | Resources | 7 |
 | Support | 6 |
@@ -120,20 +121,32 @@ why.
 | Signed Distance Functions | 3 |
 | Visualization | 3 |
 | Interaction | 2 |
-| Virtual file system | 2 |
-| Assets | 1 |
 | Decompositions / Solvers | 1 |
 | Element initialization | 1 |
 | Miscellaneous | 1 |
 | Parse and compile | 1 |
+| Virtual file system | 1 |
 
 
 Decisions worth naming:
 
 * `mj_copyData` — it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`
+* `mj_copyModel` — it answers the destination it was given, as `mj_copyData` does: a handle to a model you already hold is not a useful answer — `load_xml/1` and `mj_loadModelBuffer` make models
+* `mj_initCtrlHistory` — its times and values buffers are sized by the model's per-actuator history array (`actuator_history[2*id]`), a length no signature and no count of the model states
+* `mj_initSensorHistory` — its times and values buffers are sized by the model's per-sensor history array (`sensor_history[2*id]`) and `sensor_dim`, lengths no signature states
 * `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from
+* `mj_stackAllocByte` — it allocates from the mjData stack, which only MuJoCo's own calls do — as with `mj_markStack` and `mj_freeStack`
+* `mj_stackAllocInt` — it allocates from the mjData stack, which only MuJoCo's own calls do
+* `mj_stackAllocNum` — it allocates from the mjData stack, which only MuJoCo's own calls do
 * `mjs element handles` — an element of a spec crosses as a reference: `mjs_findBody/2` or `mjs_addGeom/2` answers one, `mjs_asBody/1` turns the base `mjsElement` into a body, and the handle keeps the spec it came from alive. `mjs_delete/2` frees an element a handle still points at — MuJoCo's own rule, whose Python bindings hand out the same borrowed pointers — which is why `ExMujoco.Spec`, addressing elements by kind and name, stays the safer way to edit a spec
+* `mjs_findSpec` — an attached spec is its parent's, the same ownership as `mjs_getOriginSpec`
+* `mjs_getOriginSpec` — it answers the spec that originally defined an attached element, which its parent owns: handed out as a `Spec` handle it would free the parent's child — a borrowed-spec handle is a change to the resource model, not a binding
+* `mjs_getSpec` — the element handle already holds the spec it came from — `ExMujoco.Api.mjs_findBody(spec, name)` — so the getter would hand back what the caller passed, and `ExMujoco.Spec` addresses elements by kind and name
+* `mju_malloc` — a C allocator: a NIF answers binaries and the BEAM owns its memory
 * `mju_printMatSparse, mju_sparse2dense, mju_sym2dense` — a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored
+* `mju_setLogHandler` — it installs a log handler from C: the NIF installs its own to catch MuJoCo errors, and Elixir's loggers are the way to hear them
+* `mju_strncpy` — a C string copy: strings cross as binaries and Elixir copies them
+* `mjv_copyData` — the same as `mj_copyData`: it answers the destination it was given; the data belongs to a model here (`data/1`), and copying state is `state/2` and `put_state/3`
 
 ## Answered as a reference
 
@@ -146,6 +159,7 @@ function and a signature does not state it.
 * `mj_copySpec` — a spec copied out of the one given; the handle owns the copy.
 * `mj_getCache` — MuJoCo's asset cache is a static of the library, the same pointer at every call; the handle borrows it and frees nothing.
 * `mj_loadModel` — a model compiled from a binary file; the handle owns it and is what frees it.
+* `mj_loadModelBuffer` — a model compiled from a buffer of binary MJB bytes; the handle owns it and is what frees it.
 * `mj_parse` — a spec parsed from a file; the handle owns it and borrows nothing from the vfs it was read through.
 
 

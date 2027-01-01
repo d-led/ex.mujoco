@@ -15,6 +15,12 @@ int64_t mj_addFileVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs, std:
 }
 FINE_NIF(mj_addFileVFS, 0);
 
+// Add file to VFS from buffer; return 0: success, 2: repeated name, -1: failed to load.
+int64_t mj_addBufferVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs, std::string name, ErlNifBinary buffer, int64_t nbuffer) {
+  return exmujoco::call([&] { return ::mj_addBufferVFS(vfs->vfs, name.c_str(), reinterpret_cast<const void *>(buffer.data), static_cast<int>(nbuffer)); });
+}
+FINE_NIF(mj_addBufferVFS, 0);
+
 // Delete file from VFS; return 0: success, -1: not found in VFS.
 int64_t mj_deleteFileVFS(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Vfs> vfs, std::string filename) {
   return exmujoco::call([&] { return ::mj_deleteFileVFS(vfs->vfs, filename.c_str()); });
@@ -162,11 +168,25 @@ std::tuple<ErlNifBinary, ErlNifBinary> mj_defaultSolRefImp(ErlNifEnv *env) {
 }
 FINE_NIF(mj_defaultSolRefImp, 0);
 
+// Save model to binary MJB file or memory buffer; buffer has precedence when given. Nullable: filename, buffer
+ErlNifBinary mj_saveModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m, std::string filename, int64_t buffer_sz) {
+  exmujoco::OutBuffer buffer_out(static_cast<size_t>((buffer_sz)) * 1);
+  exmujoco::call([&] { ::mj_saveModel(m->model, filename.c_str(), reinterpret_cast<void *>(buffer_out.data()), static_cast<int>(buffer_sz)); });
+  return buffer_out.release();
+}
+FINE_NIF(mj_saveModel, 0);
+
 // Load model from binary MJB file. If vfs is not NULL, look up file in vfs before reading from disk. Nullable: vfs
 std::variant<fine::ResourcePtr<exmujoco::Model>, fine::Atom> mj_loadModel(ErlNifEnv *env, std::string filename, fine::ResourcePtr<exmujoco::Vfs> vfs) {
   return exmujoco::hold<exmujoco::Model>(exmujoco::call([&] { return ::mj_loadModel(filename.c_str(), vfs->vfs); }));
 }
 FINE_NIF(mj_loadModel, 0);
+
+// Load model from memory buffer.
+std::variant<fine::ResourcePtr<exmujoco::Model>, fine::Atom> mj_loadModelBuffer(ErlNifEnv *env, ErlNifBinary buffer, int64_t buffer_sz) {
+  return exmujoco::hold<exmujoco::Model>(exmujoco::call([&] { return ::mj_loadModelBuffer(reinterpret_cast<const void *>(buffer.data), static_cast<int>(buffer_sz)); }));
+}
+FINE_NIF(mj_loadModelBuffer, 0);
 
 // Return size of buffer needed to hold model.
 int64_t mj_sizeModel(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Model> m) {
@@ -2541,6 +2561,12 @@ std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_addMaterial(E
   return exmujoco::hold_element(exmujoco::call([&] { return ::mjs_addMaterial(s->spec, exmujoco::element_or_null<mjsDefault>(def, "mjsDefault", env)); }), s, "mjsMaterial");
 }
 FINE_NIF(mjs_addMaterial, 0);
+
+// Sets the vertices and normals of a mesh.
+int64_t mjs_makeMesh(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> mesh, int64_t builtin, ErlNifBinary params, int64_t nparams) {
+  return exmujoco::call([&] { return ::mjs_makeMesh(exmujoco::element_as<mjsMesh>(mesh, "mjsMesh", env), static_cast<mjtMeshBuiltin>(builtin), reinterpret_cast<double *>(params.data), static_cast<int>(nparams)); });
+}
+FINE_NIF(mjs_makeMesh, 0);
 
 // Find body in spec by name.
 std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> mjs_findBody(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Spec> s, std::string name) {

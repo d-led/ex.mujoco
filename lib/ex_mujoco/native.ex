@@ -1662,6 +1662,8 @@ defmodule ExMujoco.Native do
 
   def mj_addFileVFS(_vfs, _directory, _filename), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_addBufferVFS(_vfs, _name, _buffer, _nbuffer), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_deleteFileVFS(_vfs, _filename), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_containsBufferVFS(_vfs, _name), do: :erlang.nif_error(:nif_not_loaded)
@@ -1705,7 +1707,11 @@ defmodule ExMujoco.Native do
 
   def mj_defaultSolRefImp(), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mj_saveModel(_m, _filename, _buffer_sz), do: :erlang.nif_error(:nif_not_loaded)
+
   def mj_loadModel(_filename, _vfs), do: :erlang.nif_error(:nif_not_loaded)
+
+  def mj_loadModelBuffer(_buffer, _buffer_sz), do: :erlang.nif_error(:nif_not_loaded)
 
   def mj_sizeModel(_m), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -2429,6 +2435,8 @@ defmodule ExMujoco.Native do
 
   def mjs_addMaterial(_s, _def), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mjs_makeMesh(_mesh, _builtin, _params, _nparams), do: :erlang.nif_error(:nif_not_loaded)
+
   def mjs_findBody(_s, _name), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjs_findElement(_s, _type, _name), do: :erlang.nif_error(:nif_not_loaded)
@@ -2631,6 +2639,9 @@ defmodule ExMujoco.Native do
     do: :erlang.nif_error(:nif_not_loaded)
 
   def spec_get_string(_argument1, _argument2, _argument3, _argument4),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def spec_set_strings(_argument1, _argument2, _argument3, _argument4, _argument5),
     do: :erlang.nif_error(:nif_not_loaded)
 
   def spec_option_set_number(_argument1, _argument2, _argument3),
