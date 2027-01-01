@@ -47,6 +47,7 @@ namespace {
 using exmujoco::Data;
 using exmujoco::Model;
 using exmujoco::Spec;
+using exmujoco::Vfs;
 
 inline fine::Atom spec_ok() { return fine::Atom("ok"); }
 
@@ -731,11 +732,13 @@ fine::ResourcePtr<Spec> spec_new(ErlNifEnv *) {
 }
 FINE_NIF(spec_new, 0);
 
-fine::ResourcePtr<Spec> spec_parse_xml(ErlNifEnv *, std::string path) {
+fine::ResourcePtr<Spec> spec_parse_xml(ErlNifEnv *, std::string path,
+                                       std::optional<fine::ResourcePtr<Vfs>> vfs) {
   char error[1024] = {0};
 
-  mjSpec *spec = exmujoco::call(
-      [&] { return ::mj_parseXML(path.c_str(), nullptr, error, sizeof(error)); });
+  mjSpec *spec = exmujoco::call([&] {
+    return ::mj_parseXML(path.c_str(), exmujoco::vfs_or_null(vfs), error, sizeof(error));
+  });
 
   if (spec == nullptr) {
     throw std::runtime_error(error[0] != '\0' ? error : "MuJoCo could not read " + path);
@@ -745,11 +748,13 @@ fine::ResourcePtr<Spec> spec_parse_xml(ErlNifEnv *, std::string path) {
 }
 FINE_NIF(spec_parse_xml, 0);
 
-fine::ResourcePtr<Spec> spec_parse_string(ErlNifEnv *, std::string xml) {
+fine::ResourcePtr<Spec> spec_parse_string(ErlNifEnv *, std::string xml,
+                                          std::optional<fine::ResourcePtr<Vfs>> vfs) {
   char error[1024] = {0};
 
-  mjSpec *spec = exmujoco::call(
-      [&] { return ::mj_parseXMLString(xml.c_str(), nullptr, error, sizeof(error)); });
+  mjSpec *spec = exmujoco::call([&] {
+    return ::mj_parseXMLString(xml.c_str(), exmujoco::vfs_or_null(vfs), error, sizeof(error));
+  });
 
   if (spec == nullptr) {
     throw std::runtime_error(error[0] != '\0' ? error : "MuJoCo could not parse the model");
@@ -759,8 +764,10 @@ fine::ResourcePtr<Spec> spec_parse_string(ErlNifEnv *, std::string xml) {
 }
 FINE_NIF(spec_parse_string, 0);
 
-fine::ResourcePtr<Model> spec_compile(ErlNifEnv *, fine::ResourcePtr<Spec> spec) {
-  mjModel *model = exmujoco::call([&] { return ::mj_compile(spec->spec, nullptr); });
+fine::ResourcePtr<Model> spec_compile(ErlNifEnv *, fine::ResourcePtr<Spec> spec,
+                                     std::optional<fine::ResourcePtr<Vfs>> vfs) {
+  mjModel *model = exmujoco::call(
+      [&] { return ::mj_compile(spec->spec, exmujoco::vfs_or_null(vfs)); });
 
   if (model == nullptr) {
     const char *message = ::mjs_getError(spec->spec);
@@ -779,7 +786,8 @@ FINE_NIF(spec_compile, 0);
 // would be a double free. On failure the resources are left empty and the spec
 // still compiles afresh with `compile/1`.
 fine::Atom spec_recompile(ErlNifEnv *env, fine::ResourcePtr<Spec> spec,
-                          fine::ResourcePtr<Model> model, fine::ResourcePtr<Data> data) {
+                          fine::ResourcePtr<Model> model, fine::ResourcePtr<Data> data,
+                          std::optional<fine::ResourcePtr<Vfs>> vfs) {
   return exmujoco::argument_errors(env, [&] {
     if (data->model.get() != model.get()) {
       throw std::invalid_argument("the data was not made from this model");
@@ -791,7 +799,8 @@ fine::Atom spec_recompile(ErlNifEnv *env, fine::ResourcePtr<Spec> spec,
     model->model = nullptr;
     data->data = nullptr;
 
-    int status = exmujoco::call([&] { return ::mj_recompile(spec->spec, nullptr, m, d); });
+    int status = exmujoco::call(
+        [&] { return ::mj_recompile(spec->spec, exmujoco::vfs_or_null(vfs), m, d); });
 
     if (status != 0) {
       const char *message = ::mjs_getError(spec->spec);

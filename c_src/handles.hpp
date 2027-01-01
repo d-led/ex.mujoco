@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -136,6 +137,13 @@ struct Vfs {
     }
   }
 };
+
+// The `mjVFS` a call is given, or the null pointer MuJoCo's signatures call
+// `Nullable: vfs` — a null one reads from disk, a VFS is looked in first. `nil`
+// decodes to an empty optional, so the call sites read the same either way.
+inline const mjVFS *vfs_or_null(const std::optional<fine::ResourcePtr<Vfs>> &vfs) {
+  return vfs.has_value() ? (*vfs)->vfs : nullptr;
+}
 
 // MuJoCo's asset cache, borrowed: `mj_getCache` answers a pointer to a static
 // MuJoCo owns for the life of the process, the same pointer at every call, so

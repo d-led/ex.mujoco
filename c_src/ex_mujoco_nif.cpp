@@ -169,11 +169,11 @@ std::runtime_error failure(const char *error,
                                                                  : fallback);
 }
 
-mjModel *model_from_file(const std::string &path) {
+mjModel *model_from_file(const std::string &path, const mjVFS *vfs) {
   char error[1024] = {0};
 
   mjModel *model = call([&] {
-    return ::mj_loadXML(path.c_str(), nullptr, error, sizeof(error));
+    return ::mj_loadXML(path.c_str(), vfs, error, sizeof(error));
   });
 
   if (model == nullptr) {
@@ -183,11 +183,11 @@ mjModel *model_from_file(const std::string &path) {
   return model;
 }
 
-mjModel *model_from_string(const std::string &xml) {
+mjModel *model_from_string(const std::string &xml, const mjVFS *vfs) {
   char error[1024] = {0};
 
   mjSpec *spec = call([&] {
-    return ::mj_parseXMLString(xml.c_str(), nullptr, error, sizeof(error));
+    return ::mj_parseXMLString(xml.c_str(), vfs, error, sizeof(error));
   });
 
   if (spec == nullptr) {
@@ -197,7 +197,7 @@ mjModel *model_from_string(const std::string &xml) {
   mjModel *model = nullptr;
 
   try {
-    model = call([&] { return ::mj_compile(spec, nullptr); });
+    model = call([&] { return ::mj_compile(spec, vfs); });
   } catch (...) {
     mj_deleteSpec(spec);
     throw;
@@ -244,14 +244,19 @@ namespace {
 
 using exmujoco::Data;
 using exmujoco::Model;
+using exmujoco::Vfs;
 
-fine::ResourcePtr<Model> load_xml(ErlNifEnv *, std::string path) {
-  return fine::make_resource<Model>(exmujoco::model_from_file(path));
+fine::ResourcePtr<Model> load_xml(ErlNifEnv *, std::string path,
+                                  std::optional<fine::ResourcePtr<Vfs>> vfs) {
+  return fine::make_resource<Model>(
+      exmujoco::model_from_file(path, exmujoco::vfs_or_null(vfs)));
 }
 FINE_NIF(load_xml, 0);
 
-fine::ResourcePtr<Model> load_xml_string(ErlNifEnv *, std::string xml) {
-  return fine::make_resource<Model>(exmujoco::model_from_string(xml));
+fine::ResourcePtr<Model> load_xml_string(ErlNifEnv *, std::string xml,
+                                         std::optional<fine::ResourcePtr<Vfs>> vfs) {
+  return fine::make_resource<Model>(
+      exmujoco::model_from_string(xml, exmujoco::vfs_or_null(vfs)));
 }
 FINE_NIF(load_xml_string, 0);
 

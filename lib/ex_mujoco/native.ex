@@ -2598,9 +2598,9 @@ defmodule ExMujoco.Native do
 
   def mjs_asPlugin(_element), do: :erlang.nif_error(:nif_not_loaded)
 
-  def load_xml(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+  def load_xml(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 
-  def load_xml_string(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+  def load_xml_string(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 
   def data(_argument1), do: :erlang.nif_error(:nif_not_loaded)
 
@@ -2647,13 +2647,14 @@ defmodule ExMujoco.Native do
 
   def spec_new(), do: :erlang.nif_error(:nif_not_loaded)
 
-  def spec_parse_xml(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+  def spec_parse_xml(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 
-  def spec_parse_string(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+  def spec_parse_string(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 
-  def spec_compile(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+  def spec_compile(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 
-  def spec_recompile(_argument1, _argument2, _argument3), do: :erlang.nif_error(:nif_not_loaded)
+  def spec_recompile(_argument1, _argument2, _argument3, _argument4),
+    do: :erlang.nif_error(:nif_not_loaded)
 
   def spec_set_number(_argument1, _argument2, _argument3, _argument4, _argument5),
     do: :erlang.nif_error(:nif_not_loaded)

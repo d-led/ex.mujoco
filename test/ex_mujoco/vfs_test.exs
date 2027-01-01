@@ -106,4 +106,95 @@ defmodule ExMujoco.VfsTest do
       refute function_exported?(Api, :mj_deleteVFS, 1)
     end
   end
+
+  describe "a model whose assets are in memory" do
+    test "a spec naming a mesh compiles against the VFS that holds it" do
+      vfs = mesh_vfs("tet.stl")
+      {:ok, spec} = ExMujoco.Spec.parse_string(mesh_mjcf())
+
+      assert {:ok, model} = ExMujoco.Spec.compile(spec, vfs)
+      assert ExMujoco.Model.nmesh(model) == 1
+      assert ExMujoco.Model.ngeom(model) == 1
+    end
+
+    test "the same spec without the VFS fails, naming the file it could not read" do
+      {:ok, spec} = ExMujoco.Spec.parse_string(mesh_mjcf())
+
+      assert {:error, error} = ExMujoco.Spec.compile(spec)
+      assert error.message =~ "tet.stl"
+    end
+
+    test "a model compiled from MJCF in memory takes the VFS too" do
+      assert {:ok, model} = ExMujoco.load_string(mesh_mjcf(), mesh_vfs("tet.stl"))
+
+      assert ExMujoco.Model.nmesh(model) == 1
+    end
+
+    test "the MJCF itself may live in the VFS, with its mesh beside it" do
+      vfs = mesh_vfs("tet.stl")
+      xml = mesh_mjcf()
+      0 = Api.mj_addBufferVFS(vfs, "scene.xml", xml, byte_size(xml))
+
+      assert {:ok, model} = ExMujoco.load_xml("scene.xml", vfs)
+      assert ExMujoco.Model.nmesh(model) == 1
+
+      assert {:ok, spec} = ExMujoco.Spec.parse_xml("scene.xml", vfs)
+      assert {:ok, _model} = ExMujoco.Spec.compile(spec, vfs)
+    end
+
+    test "a recompile reads the assets the spec names out of the VFS as well" do
+      vfs = mesh_vfs("tet.stl")
+      {:ok, spec} = ExMujoco.Spec.parse_string(mesh_mjcf())
+      {:ok, model} = ExMujoco.Spec.compile(spec, vfs)
+      data = ExMujoco.data(model)
+
+      assert :ok = ExMujoco.Spec.recompile(spec, model, data, vfs)
+      assert ExMujoco.Model.nmesh(model) == 1
+    end
+  end
+
+  # A tetrahedron as binary STL — the flavour MuJoCo's decoder reads: a facet
+  # per face, a normal, three vertices, and the two bytes of attribute.
+  defp tetrahedron do
+    faces = [
+      {{0.0, 0.0, -1.0}, [{0.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {1.0, 0.0, 0.0}]},
+      {{0.0, -1.0, 0.0}, [{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.0, 0.0, 1.0}]},
+      {{-1.0, 0.0, 0.0}, [{0.0, 0.0, 0.0}, {0.0, 0.0, 1.0}, {0.0, 1.0, 0.0}]},
+      {{1.0, 1.0, 1.0}, [{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}]}
+    ]
+
+    header = String.pad_trailing("ex_mujoco tetrahedron", 80, <<0>>)
+
+    facets =
+      Enum.map(faces, fn {normal, vertices} ->
+        points =
+          Enum.map([normal | vertices], fn {x, y, z} ->
+            <<x::float-little-32, y::float-little-32, z::float-little-32>>
+          end)
+
+        Enum.join(points) <> <<0::16>>
+      end)
+
+    header <> <<length(faces)::little-32>> <> Enum.join(facets)
+  end
+
+  defp mesh_vfs(name) do
+    vfs = ExMujoco.Vfs.new()
+    stl = tetrahedron()
+    0 = Api.mj_addBufferVFS(vfs, name, stl, byte_size(stl))
+    vfs
+  end
+
+  defp mesh_mjcf do
+    """
+    <mujoco>
+      <asset>
+        <mesh name="tet" file="tet.stl"/>
+      </asset>
+      <worldbody>
+        <geom type="mesh" mesh="tet" pos="0 0 5"/>
+      </worldbody>
+    </mujoco>
+    """
+  end
 end

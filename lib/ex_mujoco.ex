@@ -91,11 +91,19 @@ defmodule ExMujoco do
 
   Every file it includes is resolved relative to its own directory, as MuJoCo
   does.
+
+  A `vfs` is looked in before the disk: the meshes and textures the MJCF names
+  can live in memory, and so can the MJCF itself — `load_string/2` takes the
+  same one.
+
+      vfs = ExMujoco.Vfs.new()
+      0 = ExMujoco.Api.mj_addBufferVFS(vfs, "arm.stl", stl, byte_size(stl))
+      {:ok, model} = ExMujoco.load_xml("scene.xml", vfs)
   """
-  @spec load_xml(Path.t()) :: {:ok, model()} | {:error, Error.t()}
-  def load_xml(path) when is_binary(path) do
+  @spec load_xml(Path.t(), ExMujoco.Vfs.t() | nil) :: {:ok, model()} | {:error, Error.t()}
+  def load_xml(path, vfs \\ nil) when is_binary(path) do
     ensure_compatible!()
-    {:ok, guarded(fn -> Native.load_xml(path) end)}
+    {:ok, guarded(fn -> Native.load_xml(path, vfs) end)}
   rescue
     error in Error -> {:error, error}
   end
@@ -104,12 +112,13 @@ defmodule ExMujoco do
   Compiles a model from MJCF in memory.
 
   `load_xml/1` is the better choice when the model can name its own files; this
-  one has no directory to resolve includes against.
+  one has no directory to resolve includes against. A `vfs` is how it names a
+  file all the same: what the MJCF lists is looked up there before the disk.
   """
-  @spec load_string(String.t()) :: {:ok, model()} | {:error, Error.t()}
-  def load_string(xml) when is_binary(xml) do
+  @spec load_string(String.t(), ExMujoco.Vfs.t() | nil) :: {:ok, model()} | {:error, Error.t()}
+  def load_string(xml, vfs \\ nil) when is_binary(xml) do
     ensure_compatible!()
-    {:ok, guarded(fn -> Native.load_xml_string(xml) end)}
+    {:ok, guarded(fn -> Native.load_xml_string(xml, vfs) end)}
   rescue
     error in Error -> {:error, error}
   end

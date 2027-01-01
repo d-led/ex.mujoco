@@ -1,9 +1,25 @@
 # Changelog
 
-Every version below is a real change, but not every one reached Hex: 0.1.2,
-0.1.3, 0.1.5, 0.1.6 and 0.1.7 were staged for approval, superseded by the next
-patch, and expired. What Hex serves is 0.1.0, 0.1.1, 0.1.4 and 0.1.8, and 0.1.8
-contains everything these notes describe.
+Every version below is a real change, but a version reaches Hex only when its
+staged release is approved: 0.1.2, 0.1.3, 0.1.5, 0.1.6 and 0.1.7 were staged,
+superseded by the next patch, and expired.
+
+## 0.5.2
+
+A model's assets can live in memory. `ExMujoco.load_xml/2`, `load_string/2`,
+`ExMujoco.Spec.parse_xml/2`, `parse_string/2`, `compile/2` and `recompile/4`
+take an `ExMujoco.Vfs` — the `mjVFS` the C calls take — and look in it before
+the disk: the MJCF itself, the files it `<include>`s, and the meshes and
+textures a compile reads can all be buffers added with
+`ExMujoco.Api.mj_addBufferVFS/4`. `nil`, the default, is the disk, as before.
+
+    vfs = ExMujoco.Vfs.new()
+    0 = ExMujoco.Api.mj_addBufferVFS(vfs, "tet.stl", stl, byte_size(stl))
+    {:ok, model} = ExMujoco.load_string(mjcf_naming_tet_stl, vfs)
+
+The coverage report's _a mesh built in memory_ is a yes for the same reason: a
+built-in shape through `mjs_makeMesh`, and any mesh from its own bytes through
+a VFS.
 
 ## 0.5.1
 

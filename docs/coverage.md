@@ -27,8 +27,8 @@ answers a constant in the header rather than a call, and the rendering
 entries are this package's own questions rather than MuJoCo's (`renderer_new/3`
 and `renderer_render/4` name the two MuJoCo calls they rest on).
 
-* `load_xml/1` — the error is a caller-sized char buffer; here it is our buffer and an exception
-* `load_xml_string/1` — a parsed spec has to be compiled and freed around the model, which is a lifetime question
+* `load_xml/2` — the error is a caller-sized char buffer; here it is our buffer and an exception
+* `load_xml_string/2` — a parsed spec has to be compiled and freed around the model, which is a lifetime question
 * `data/1` — the data block belongs to a model, so the handle holds both
 * `reset/1` — the step surface is `(data)`, because the handle carries its model
 * `forward/1` — same: `ExMujoco.forward/1` takes the data, not model and data
@@ -49,10 +49,10 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `renderer_new/3` — a render context uploads the model's meshes and textures into GL objects, so it is a resource that holds its model and needs an OpenGL context of this package's own
 * `renderer_render/4` — one scene update, then a draw per frame the asked passes need and a read per pass, answering this pass's bytes rather than a caller-sized buffer — the depth conversion and the vertical flip belong to the answer
 * `spec_new/0` — a spec is a resource of its own, freed when its last reference goes
-* `spec_parse_xml/1` — an mjSpec instead of a model: the result is editable, and a parse failure is MuJoCo's own message
-* `spec_parse_string/1` — the same, from XML in memory
-* `spec_compile/1` — compiles a spec into a model; a failure is the spec's own message, not a buffer
-* `spec_recompile/3` — replaces the model and data in place, which is a pointer swap inside two resources
+* `spec_parse_xml/2` — an mjSpec instead of a model: the result is editable, and a parse failure is MuJoCo's own message
+* `spec_parse_string/2` — the same, from XML in memory
+* `spec_compile/2` — compiles a spec into a model; a failure is the spec's own message, not a buffer
+* `spec_recompile/4` — replaces the model and data in place, which is a pointer swap inside two resources
 * `spec_set_number/5` — one numeric field of an element found by kind and name; the field table is built from mjspecmacro.h
 * `spec_set_numbers/5` — the same for a fixed-size numeric array
 * `spec_get/4` — reads a numeric field of an element found by kind and name
@@ -162,7 +162,7 @@ Decisions worth naming:
 
 * `mj_copyData` — it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`
 * `mj_copyModel` — it answers the destination it was given, as `mj_copyData` does: a handle to a model you already hold is not a useful answer — `load_xml/1` and `mj_loadModelBuffer` make models
-* `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from
+* `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/2` and `load_string/2` compile straight to a model; `ExMujoco.Spec.parse_xml/2` and `parse_string/2` keep the spec, which is what an in-memory edit starts from. Each takes the `mjVFS` the C call takes — `nil` for the disk
 * `mj_stackAllocByte` — it allocates from the mjData stack, which only MuJoCo's own calls do — as with `mj_markStack` and `mj_freeStack`
 * `mj_stackAllocInt` — it allocates from the mjData stack, which only MuJoCo's own calls do
 * `mj_stackAllocNum` — it allocates from the mjData stack, which only MuJoCo's own calls do

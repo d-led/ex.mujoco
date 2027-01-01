@@ -463,6 +463,26 @@ defmodule ExMujoco.CoverageTest do
       assert verdict(report, "the colours of MuJoCo's own UI themes") == :no
     end
 
+    test "a mesh in memory is yes when a built-in shape and a compile against a VFS are bound" do
+      report =
+        judge(
+          [
+            declaration("mjs_makeMesh", ["mjsMesh *"]),
+            declaration("mj_compile", ["mjSpec *", "const mjVFS *"], returns: "mjModel *")
+          ],
+          hand_written: ["mjs_makeMesh", "mj_compile"]
+        )
+
+      assert verdict(report, "a mesh built in memory") == :yes
+    end
+
+    test "a mesh in memory is partial while only the built-in shape can be made" do
+      report =
+        judge([declaration("mjs_makeMesh", ["mjsMesh *"])], hand_written: ["mjs_makeMesh"])
+
+      assert verdict(report, "a mesh built in memory") == :partial
+    end
+
     test "simulation options are no when mjOption is a by-value member no function takes" do
       report =
         judge([], structs: %{"mjModel" => [], "mjData" => [], "mjOption" => ["timestep"]})

@@ -13,6 +13,15 @@ defmodule ExMujoco.Vfs do
   live one would drop the files it carries. Adding, finding, deleting and
   unmounting an entry are `ExMujoco.Api`'s, one for one with the C calls.
 
+  A VFS is what `ExMujoco.load_xml/2`, `load_string/2` and
+  `ExMujoco.Spec.parse_xml/2`, `parse_string/2`, `compile/2`, `recompile/4` are
+  looked in before the disk, so an MJCF and the meshes it names can all be
+  buffers:
+
+      vfs = ExMujoco.Vfs.new()
+      0 = ExMujoco.Api.mj_addBufferVFS(vfs, "tet.stl", stl, byte_size(stl))
+      {:ok, model} = ExMujoco.load_string(mjcf, vfs)
+
   An `mjVFS` is not synchronised. Two processes may hold the same reference, and
   they must not add to it at the same time.
   """

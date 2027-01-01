@@ -828,17 +828,30 @@ defmodule ExMujoco.Coverage do
   defp mesh_from_memory(bound) do
     name = "a mesh built in memory"
 
-    if bound?(bound, "mjs_makeMesh") do
-      capability(
-        name,
-        :partial,
-        "a built-in shape: `ExMujoco.Api.mjs_makeMesh/4` fills the `mjsMesh` an `mjs_addMesh` " <>
-          "answered with a `mjtMeshBuiltin` — sphere, hemisphere, cone, supersphere, supertorus. " <>
-          "A mesh from arbitrary vertices is not compiled from the spec's `uservert`/`userface` by " <>
-          "MuJoCo 3.13: `mjCMesh::TryCompile` reads a file unless a decoder plugin filled the arrays"
-      )
-    else
-      capability(name, :no, "`mjs_makeMesh` is not bound")
+    builtin =
+      "a built-in shape: `ExMujoco.Api.mjs_makeMesh/4` fills the `mjsMesh` an `mjs_addMesh` " <>
+        "answered with a `mjtMeshBuiltin` — sphere, hemisphere, cone, supersphere, supertorus"
+
+    cond do
+      bound?(bound, "mjs_makeMesh") and bound?(bound, "mj_compile") ->
+        capability(
+          name,
+          :yes,
+          builtin <>
+            "; any mesh from its own bytes: an `ExMujoco.Vfs` holds the file, and " <>
+            "`ExMujoco.Spec.compile/2` — or `ExMujoco.load_string/2` — compiles the MJCF that names it"
+        )
+
+      bound?(bound, "mjs_makeMesh") ->
+        capability(
+          name,
+          :partial,
+          builtin <>
+            ", and nothing compiles a mesh file held in memory: `mj_compile` is not bound with a VFS"
+        )
+
+      true ->
+        capability(name, :no, "`mjs_makeMesh` is not bound")
     end
   end
 

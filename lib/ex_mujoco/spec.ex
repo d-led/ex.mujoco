@@ -75,20 +75,31 @@ defmodule ExMujoco.Spec do
     Error.wrap(fn -> Native.spec_new() end)
   end
 
-  @doc "Parses MJCF from a file into an editable spec."
-  @spec parse_xml(Path.t()) :: {:ok, t()} | {:error, Error.t()}
-  def parse_xml(path) when is_binary(path) do
+  @doc """
+  Parses MJCF from a file into an editable spec.
+
+  A `vfs` is looked in before the disk — the file itself, the files it
+  `<include>`s, and the meshes, textures and includes the compile after it
+  reads.
+  """
+  @spec parse_xml(Path.t(), ExMujoco.Vfs.t() | nil) :: {:ok, t()} | {:error, Error.t()}
+  def parse_xml(path, vfs \\ nil) when is_binary(path) do
     Loader.ensure_compatible!()
-    {:ok, Error.wrap(fn -> Native.spec_parse_xml(path) end)}
+    {:ok, Error.wrap(fn -> Native.spec_parse_xml(path, vfs) end)}
   rescue
     error in Error -> {:error, error}
   end
 
-  @doc "Parses MJCF from a string into an editable spec."
-  @spec parse_string(String.t()) :: {:ok, t()} | {:error, Error.t()}
-  def parse_string(xml) when is_binary(xml) do
+  @doc """
+  Parses MJCF from a string into an editable spec.
+
+  Includes and assets are resolved against the disk, or against `vfs` first
+  when one is given — `compile/2` takes the same one.
+  """
+  @spec parse_string(String.t(), ExMujoco.Vfs.t() | nil) :: {:ok, t()} | {:error, Error.t()}
+  def parse_string(xml, vfs \\ nil) when is_binary(xml) do
     Loader.ensure_compatible!()
-    {:ok, Error.wrap(fn -> Native.spec_parse_string(xml) end)}
+    {:ok, Error.wrap(fn -> Native.spec_parse_string(xml, vfs) end)}
   rescue
     error in Error -> {:error, error}
   end
@@ -99,11 +110,19 @@ defmodule ExMujoco.Spec do
   The spec stays usable: a model is a snapshot, and a later compile makes
   another. An error is MuJoCo's own message for the spec — `mjs_getError` —
   returned as `{:error, %ExMujoco.Error{}}`.
+
+  A `vfs` is where the compile looks for the assets the spec names — a mesh or
+  a texture held in memory — before the disk:
+
+      vfs = ExMujoco.Vfs.new()
+      0 = ExMujoco.Api.mj_addBufferVFS(vfs, "arm.stl", stl, byte_size(stl))
+      {:ok, spec} = ExMujoco.Spec.parse_string(mjcf)
+      {:ok, model} = ExMujoco.Spec.compile(spec, vfs)
   """
-  @spec compile(t()) :: {:ok, ExMujoco.model()} | {:error, Error.t()}
-  def compile(spec) do
+  @spec compile(t(), ExMujoco.Vfs.t() | nil) :: {:ok, ExMujoco.model()} | {:error, Error.t()}
+  def compile(spec, vfs \\ nil) do
     Loader.ensure_compatible!()
-    {:ok, Error.wrap(fn -> Native.spec_compile(spec) end)}
+    {:ok, Error.wrap(fn -> Native.spec_compile(spec, vfs) end)}
   rescue
     error in Error -> {:error, error}
   end
@@ -120,11 +139,15 @@ defmodule ExMujoco.Spec do
   given whether it succeeds or fails, so a failed call leaves them empty. The
   spec is still there, and `compile/1` makes a fresh pair from it. Other `Data`
   blocks of the same model are not tracked here and must be made again.
+
+  A `vfs` is where the compile looks for the assets the spec names, as
+  `compile/2`'s is.
   """
-  @spec recompile(t(), ExMujoco.model(), ExMujoco.data()) :: :ok | {:error, Error.t()}
-  def recompile(spec, model, data) do
+  @spec recompile(t(), ExMujoco.model(), ExMujoco.data(), ExMujoco.Vfs.t() | nil) ::
+          :ok | {:error, Error.t()}
+  def recompile(spec, model, data, vfs \\ nil) do
     Loader.ensure_compatible!()
-    Error.wrap(fn -> Native.spec_recompile(spec, model, data) end)
+    Error.wrap(fn -> Native.spec_recompile(spec, model, data, vfs) end)
   rescue
     error in Error -> {:error, error}
   end

@@ -69,9 +69,9 @@ defmodule ExMujoco.CoverageClangTest do
              "change a model parameter in memory (friction, mass, payload)"
            ) == :yes
 
-    # A built-in shape is `mjs_makeMesh`; a mesh of arbitrary vertices is not
-    # something MuJoCo 3.13 compiles from memory.
-    assert verdict(report, "a mesh built in memory") == :partial
+    # A built-in shape is `mjs_makeMesh`; a mesh of arbitrary vertices goes
+    # through a VFS the compile looks in, so both roads are bound.
+    assert verdict(report, "a mesh built in memory") == :yes
     assert verdict(report, "an image from raw bytes in memory") == :yes
 
     assert verdict(
