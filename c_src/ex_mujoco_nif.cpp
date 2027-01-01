@@ -10,7 +10,9 @@
 // MuJoCo through `exmujoco::call`, which is what keeps a MuJoCo error from
 // aborting the VM. See `mj_call.hpp`.
 
+#include <algorithm>
 #include <cstring>
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -782,57 +784,70 @@ FINE_NIF(encoder, 0);
 
 namespace {
 
-// What one library in a directory registered, as MuJoCo's callback reports it:
-// the file, the first slot it filled — -1 when it registered none — and how
-// many plugins it registered.
-thread_local std::vector<std::tuple<std::string, int, int>> *loaded_libraries = nullptr;
+// The plugin libraries a directory holds: the files whose name ends in the
+// platform's suffix — `.dylib`, `.so`, `.dll` — and that are regular files once
+// a symlink is followed, which is the scan `mj_loadAllPluginLibraries` makes.
+// A directory that is not there holds none.
+std::vector<std::string> library_files(const std::string &directory) {
+#if defined(_WIN32) || defined(__CYGWIN__)
+  const std::string suffix = ".dll";
+#elif defined(__APPLE__)
+  const std::string suffix = ".dylib";
+#else
+  const std::string suffix = ".so";
+#endif
 
-// The callback `mj_loadAllPluginLibraries` takes is a plain C function pointer,
-// which can hold no environment: it writes into the vector the call it runs
-// under put here, on this thread.
-void library_loaded(const char *library, int first, int count) {
-  if (loaded_libraries != nullptr && library != nullptr) {
-    loaded_libraries->emplace_back(library, first, count);
+  std::vector<std::string> names;
+  std::error_code error;
+
+  for (const auto &entry : std::filesystem::directory_iterator(directory, error)) {
+    const std::string name = entry.path().filename().string();
+
+    if (name.size() > suffix.size() &&
+        name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0 &&
+        entry.is_regular_file(error)) {
+      names.push_back(name);
+    }
   }
+
+  // MuJoCo reports them in whatever order the directory has them; a name order
+  // is the same set, and an answer that can be read twice.
+  std::sort(names.begin(), names.end());
+
+  return names;
 }
 
 }  // namespace
 
-// `mj_loadAllPluginLibraries(directory, callback)`: MuJoCo loads every plugin
-// library the directory holds — by the platform's suffix, `.dylib`, `.so` or
-// `.dll` — and reports each one to the callback it is given. That report is
-// the answer; on macOS and Linux a file that will not load is MuJoCo's error
-// and fails the call. On Windows MuJoCo checks neither what `LoadLibraryA`
-// answers nor the handle `FindFirstFile` gives it, so a file that will not
-// load is reported as one that registered nothing and a directory with no
-// library in it reports an entry of uninitialised stack — MuJoCo's behaviour,
-// and the doc says so.
+// Loading every plugin library a directory holds — `mj_loadAllPluginLibraries`,
+// with its scan written out here instead of called.
+//
+// MuJoCo's own holds the plugin table's mutex for as long as it loads, and the
+// `dlopen` of a file that is not a library is a `mju_error` inside that lock.
+// MuJoCo's own call cannot survive an error — it does not return — but this
+// package's turns one into an exception, and the `longjmp` that does it leaves
+// the mutex locked until the process ends: the next load, on another thread,
+// would wait for it forever. `mj_loadPluginLibrary` takes no lock, so the scan
+// is made here with `std::filesystem` and each library is loaded on its own:
+// the same answer, and a library that will not load is an error a caller can
+// recover from. On Windows `mj_loadPluginLibrary` ignores what `LoadLibraryA`
+// answers, so there a file that is not a library is reported as one that
+// registered nothing.
 fine::Term load_plugin_libraries(ErlNifEnv *env, std::string directory) {
-  std::vector<std::tuple<std::string, int, int>> loads;
-
-  // The pointer is set for the length of the call, on this thread only: the
-  // callback runs inside it. A MuJoCo error leaves by `longjmp` to where the
-  // call started, so the destructor here runs as the exception unwinds.
-  struct Collector {
-    explicit Collector(std::vector<std::tuple<std::string, int, int>> *into) {
-      loaded_libraries = into;
-    }
-
-    ~Collector() { loaded_libraries = nullptr; }
-  } collector(&loads);
-
-  exmujoco::call([&] {
-    ::mj_loadAllPluginLibraries(directory.c_str(), &library_loaded);
-  });
-
   std::vector<std::map<fine::Atom, fine::Term>> report;
-  report.reserve(loads.size());
 
-  for (const auto &[library, first, count] : loads) {
+  for (const std::string &name : library_files(directory)) {
+    const std::string path = (std::filesystem::path(directory) / name).string();
+
+    const int before = ::mjp_pluginCount();
+    exmujoco::call([&] { ::mj_loadPluginLibrary(path.c_str()); });
+    const int registered = ::mjp_pluginCount() - before;
+
     report.push_back({
-        {fine::Atom("library"), fine::Term(fine::encode(env, library))},
-        {fine::Atom("first"), fine::Term(fine::encode(env, static_cast<int64_t>(first)))},
-        {fine::Atom("count"), fine::Term(fine::encode(env, static_cast<int64_t>(count)))},
+        {fine::Atom("library"), fine::Term(fine::encode(env, name))},
+        {fine::Atom("first"),
+         fine::Term(fine::encode(env, static_cast<int64_t>(registered == 0 ? -1 : before)))},
+        {fine::Atom("count"), fine::Term(fine::encode(env, static_cast<int64_t>(registered)))},
     });
   }
 
@@ -860,6 +875,120 @@ fine::Term default_renderer_info(ErlNifEnv *env) {
   return exmujoco::renderer_info_map(env, info);
 }
 FINE_NIF(default_renderer_info, 0);
+
+// ------------------------------------------------- what the renderer draws with
+
+// `mjv_camera2GLCamera(model, data, camera)`: the camera the renderer draws
+// with for an `mjvCamera` — the eye, its axes and the frustum MuJoCo computed
+// from the model and the data, as a map of `mjvGLCamera`. Its `pos`,
+// `forward`, `up` and the six `frustum_*` numbers are what a projection needs.
+fine::Term camera_gl(ErlNifEnv *env, fine::ResourcePtr<Model> model,
+                     fine::ResourcePtr<Data> data,
+                     fine::ResourcePtr<exmujoco::Camera> camera) {
+  mjvGLCamera gl;
+  exmujoco::call([&] {
+    gl = ::mjv_camera2GLCamera(model->model, data->data, camera->camera);
+  });
+
+  return exmujoco::gl_camera_map(env, gl);
+}
+FINE_NIF(camera_gl, 0);
+
+// `mjv_averageCamera(cam1, cam2)`: the camera between two — what a stereo pair
+// is summed into. Each is a map of `mjvGLCamera`'s fields, the shape
+// `camera_gl/3` answers; the answer is the same shape.
+fine::Term average_camera(ErlNifEnv *env, exmujoco::FieldMap one,
+                          exmujoco::FieldMap two) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjvGLCamera first = exmujoco::gl_camera(one);
+    const mjvGLCamera second = exmujoco::gl_camera(two);
+
+    mjvGLCamera gl;
+    exmujoco::call([&] { gl = ::mjv_averageCamera(&first, &second); });
+
+    return exmujoco::gl_camera_map(env, gl);
+  });
+}
+FINE_NIF(average_camera, 0);
+
+// `mjr_findRect(x, y, nrect, rects)`: which of the viewports a point falls in,
+// or -1 for none. The viewports are the `{left, bottom, width, height}` tuples
+// the viewport calls take, in the order the caller laid them out.
+int64_t find_rect(ErlNifEnv *env, int64_t x, int64_t y,
+                  std::vector<std::tuple<int64_t, int64_t, int64_t, int64_t>> views) {
+  std::vector<mjrRect> rects;
+  rects.reserve(views.size());
+
+  for (const auto &[left, bottom, width, height] : views) {
+    rects.push_back(mjrRect{static_cast<int>(left), static_cast<int>(bottom),
+                            static_cast<int>(width), static_cast<int>(height)});
+  }
+
+  return exmujoco::call([&] {
+    return static_cast<int64_t>(::mjr_findRect(static_cast<int>(x), static_cast<int>(y),
+                                               static_cast<int>(rects.size()),
+                                               rects.data()));
+  });
+}
+FINE_NIF(find_rect, 0);
+
+// ------------------------------------------------------------ MuJoCo's own UI
+
+// `mjui_themeColor(ind)`: one of the four themes MuJoCo's built-in window draws
+// with, as a map of its colours. This package renders offscreen and has no
+// window, so these are the constants they are.
+fine::Term ui_theme_color(ErlNifEnv *env, int64_t ind) {
+  mjuiThemeColor theme;
+  exmujoco::call([&] { theme = ::mjui_themeColor(static_cast<int>(ind)); });
+  return exmujoco::ui_theme_color_map(env, theme);
+}
+FINE_NIF(ui_theme_color, 0);
+
+// `mjui_themeSpacing(ind)`: the spacing of one of its two themes.
+fine::Term ui_theme_spacing(ErlNifEnv *env, int64_t ind) {
+  mjuiThemeSpacing theme;
+  exmujoco::call([&] { theme = ::mjui_themeSpacing(static_cast<int>(ind)); });
+  return exmujoco::ui_theme_spacing_map(env, theme);
+}
+FINE_NIF(ui_theme_spacing, 0);
+
+// ---------------------------------------------------------- the SDF plugin of a geom
+
+// `mjc_getSDF(model, id)`: the signed-distance-field plugin instance a geom
+// carries, as the plugin map `plugin/1` answers, or `nil` when the geom has
+// none — which is every geom whose collision MuJoCo computes itself.
+//
+// MuJoCo's own function reads its plugin table at the instance the geom holds
+// without checking it first, so a geom with no plugin is answered here rather
+// than asked about.
+fine::Term sdf_plugin(ErlNifEnv *env, fine::ResourcePtr<Model> model, int64_t id) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjModel *m = model->model;
+    int geom = static_cast<int>(id);
+
+    if (geom < 0 || geom >= m->ngeom) {
+      throw std::invalid_argument("geom " + std::to_string(geom) +
+                                  " is not in this model: it has " +
+                                  std::to_string(m->ngeom) + " geom(s)");
+    }
+
+    int instance = m->geom_plugin[geom];
+
+    if (instance < 0) {
+      return fine::Term(fine::encode(env, exmujoco::nil()));
+    }
+
+    const mjpPlugin *found =
+        exmujoco::call([&] { return ::mjc_getSDF(m, geom); });
+
+    if (found == nullptr) {
+      return fine::Term(fine::encode(env, exmujoco::nil()));
+    }
+
+    return exmujoco::plugin_map(env, m->plugin[instance], *found);
+  });
+}
+FINE_NIF(sdf_plugin, 0);
 
 }  // namespace
 

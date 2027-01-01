@@ -43,6 +43,11 @@ fine::Term length_range_option_map(ErlNifEnv *env, const mjLROpt &value);
 fine::Term orientation_map(ErlNifEnv *env, const mjsOrientation &value);
 fine::Term log_config_map(ErlNifEnv *env, const mjLogConfig &value);
 
+fine::Term compiler_map(ErlNifEnv *env, const mjsCompiler &value);
+fine::Term gl_camera_map(ErlNifEnv *env, const mjvGLCamera &value);
+fine::Term ui_theme_color_map(ErlNifEnv *env, const mjuiThemeColor &value);
+fine::Term ui_theme_spacing_map(ErlNifEnv *env, const mjuiThemeSpacing &value);
+
 // ---- the library's own tables: what is registered, and on which renderer ----
 
 // `slot` is the slot MuJoCo gave the entry: a plugin's is counted from zero, a
@@ -101,5 +106,6 @@ mjLROpt length_range_option(const FieldMap &fields);   // from mj_defaultLROpt
 mjsOrientation orientation(const FieldMap &fields);    // from mjs_defaultOrientation
 mjLogConfig log_config(const FieldMap &fields);        // from mju_getLogConfig
 mjContact contact(const FieldMap &fields);             // from zero
+mjvGLCamera gl_camera(const FieldMap &fields);         // from zero
 
 }  // namespace exmujoco

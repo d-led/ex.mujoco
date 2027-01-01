@@ -439,27 +439,73 @@ defmodule ExMujoco do
   end
 
   @doc """
-  Loads every plugin library a directory holds — `mj_loadAllPluginLibraries`.
+  Loads every plugin library a directory holds — what `mj_loadAllPluginLibraries`
+  does.
 
-  MuJoCo scans the directory for the platform's library suffix (`.dylib`,
-  `.so`, `.dll`) and loads each one it finds, which runs the registration the
-  library carries. Answers one map per library loaded: `library` its file name,
+  The directory is scanned for the platform's library suffix (`.dylib`, `.so`,
+  `.dll`) and each library found is loaded, which runs the registration it
+  carries. Answers one map per library, in name order: `library` its file name,
   `first` the slot of its first plugin and `count` how many it registered —
-  `first: -1, count: 0` for a library that registers none.
+  `first: -1, count: 0` for a library that registers none. A directory holding
+  no library, or one that is not there, answers `[]`.
 
   A file that will not load fails the call with MuJoCo's own error
-  (`ExMujoco.Error`), and a directory holding no library answers `[]` — on
-  macOS and Linux. On Windows MuJoCo's loader ignores what `LoadLibraryA`
-  answers, so a file that is not a library is reported as one that registered
-  nothing rather than failing the call, and its scan does not check the handle
-  `FindFirstFile` answers: a directory with no library in it, or not there at
-  all, reports one entry whose name is no file.
+  (`ExMujoco.Error`) — on macOS and Linux; on Windows MuJoCo's loader ignores
+  what `LoadLibraryA` answers, so there a file that is not a library is
+  reported as one that registered nothing.
+
+  The scan is this package's rather than MuJoCo's own call: that one holds its
+  plugin table's lock while it loads, and an error inside the lock is one this
+  package reports as an exception without being able to release it. The same
+  libraries are loaded, one `mj_loadPluginLibrary` at a time, which takes no
+  lock.
   """
   @spec load_plugin_libraries(Path.t()) :: [
           %{library: String.t(), first: integer(), count: integer()}
         ]
   def load_plugin_libraries(directory) when is_binary(directory) do
     guarded(fn -> Native.load_plugin_libraries(directory) end)
+  end
+
+  @doc """
+  The signed-distance-field plugin a geom carries — `mjc_getSDF`; `nil` when it
+  carries none.
+
+  A geom whose collision is a plugin's signed distance field names a plugin
+  instance in the model; the answer is that instance's plugin, the map
+  `plugin/1` answers. Every geom of a model with no plugins answers `nil` — and
+  is answered here rather than asked about, because MuJoCo's own call reads its
+  plugin table at the instance the geom holds without checking it first.
+  """
+  @spec sdf_plugin(model(), non_neg_integer()) :: map() | nil
+  def sdf_plugin(model, geom) when is_integer(geom) do
+    guarded(fn -> Native.sdf_plugin(model, geom) end)
+  end
+
+  @doc """
+  One of MuJoCo's four UI themes — `mjui_themeColor`; `ind` is 0 to 3.
+
+  MuJoCo's own interactive window draws with these: a map of colours, each an
+  `[r, g, b]` triple, `master` the background and `fontactive` the text. This
+  package renders offscreen through `ExMujoco.Renderer` and has no window, so
+  the map is the constants the theme is.
+  """
+  @spec ui_theme_color(0..3) :: map()
+  def ui_theme_color(ind) when is_integer(ind) do
+    guarded(fn -> Native.ui_theme_color(ind) end)
+  end
+
+  @doc """
+  The spacing of one of MuJoCo's two UI themes — `mjui_themeSpacing`; `ind` is 0
+  or 1 (anything else is the second).
+
+  A map of widths and gaps in pixels: `total`, `scroll`, `label`, `section`,
+  the two corner radii, the four gaps a row is laid out with, `linescroll` and
+  `samples`.
+  """
+  @spec ui_theme_spacing(0 | 1) :: map()
+  def ui_theme_spacing(ind) when is_integer(ind) do
+    guarded(fn -> Native.ui_theme_spacing(ind) end)
   end
 
   @doc """
@@ -496,11 +542,13 @@ defmodule ExMujoco do
   defp slots(_first, 0), do: []
   defp slots(first, count), do: first..(first + count - 1)
 
+  @doc false
   # A struct a caller writes is the map a struct read is: keyed by the field
   # names MuJoCo's headers give, as atoms. A keyword list is the same map, and a
   # name that is not an atom is refused here rather than as a decode failure
-  # inside the NIF.
-  defp field_map(changes) do
+  # inside the NIF. `ExMujoco.Spec` and `ExMujoco.Renderer` write structs the
+  # same way.
+  def field_map(changes) do
     Map.new(changes, fn
       {field, value} when is_atom(field) ->
         {field, value}

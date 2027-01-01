@@ -170,6 +170,57 @@ defmodule ExMujoco.ElementTest do
     end
   end
 
+  describe "a body turned into a frame" do
+    @nested """
+    <mujoco>
+      <worldbody>
+        <body name="holder" pos="0 0 1">
+          <geom name="holder_geom" size="0.1" mass="1"/>
+          <body name="arm">
+            <joint name="hinge" type="hinge"/>
+            <geom name="arm_geom" size="0.1" mass="1"/>
+          </body>
+        </body>
+      </worldbody>
+    </mujoco>
+    """
+
+    test "the body is out of the tree and its children are the frame's" do
+      spec = spec!(@nested)
+
+      frame = ExMujoco.Element.to_frame(Api.mjs_findBody(spec, "arm"))
+
+      # The frame has no name — the body's went with the body — and the body
+      # itself is one MuJoCo detached.
+      assert ExMujoco.Element.name(frame) == ""
+      assert Api.mjs_findBody(spec, "arm") == nil
+
+      {:ok, model} = Spec.compile(spec)
+
+      # The world and the holder are the bodies left; the joint and both geoms
+      # are still there, the arm's now under the frame.
+      assert ExMujoco.Model.nbody(model) == 2
+      assert ExMujoco.Model.njnt(model) == 1
+      assert ExMujoco.Model.ngeom(model) == 2
+    end
+
+    test "the world body has no parent for a frame to hang off", %{spec: spec} do
+      assert_raise ArgumentError, "the world body cannot become a frame: it has no parent", fn ->
+        ExMujoco.Element.to_frame(Api.mjs_findBody(spec, "world"))
+      end
+    end
+
+    test "an element that is not a body is refused by its type", %{spec: spec} do
+      # A geom found by name comes as the base `mjsElement`, as every generic
+      # finder answers: not a body, and the sentence names what came.
+      geom = Api.mjs_findElement(spec, Types.Obj.geom(), "arm_geom")
+
+      assert_raise ArgumentError, "expected a mjsBody, got a mjsElement", fn ->
+        ExMujoco.Element.to_frame(geom)
+      end
+    end
+  end
+
   defp spec!(xml) do
     {:ok, spec} = Spec.parse_string(xml)
     spec

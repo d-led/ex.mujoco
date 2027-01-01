@@ -2742,4 +2742,20 @@ defmodule ExMujoco.Native do
   def renderer_info(), do: :erlang.nif_error(:nif_not_loaded)
 
   def default_renderer_info(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def spec_compiler(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def body_to_frame(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def camera_gl(_argument1, _argument2, _argument3), do: :erlang.nif_error(:nif_not_loaded)
+
+  def average_camera(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def find_rect(_argument1, _argument2, _argument3), do: :erlang.nif_error(:nif_not_loaded)
+
+  def ui_theme_color(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def ui_theme_spacing(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def sdf_plugin(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 end

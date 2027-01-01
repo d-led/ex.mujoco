@@ -246,6 +246,29 @@ defmodule ExMujoco.Spec do
   end
 
   @doc """
+  The settings this spec is compiled with — `mjs_getCompiler`.
+
+  A map of `mjsCompiler`'s fields: `degree` (`1` when the angles the spec spells
+  are degrees — the MJCF default — and `0` for radians, which is `<compiler
+  angle="radian"/>`), `eulerseq` (the three axes an Euler orientation turns
+  about), `autolimits`, the directories `meshdir` and `texturedir`, the
+  inertia bounds `boundmass`, `boundinertia`, `settotalmass`, `balanceinertia`,
+  `fitaabb`, `inertiafromgeom` and `inertiagrouprange`, the parser's
+  `discardvisual`, `fusestatic`, `saveinertial`, `alignfree`, `conflict`,
+  `usethread`, the `LRopt` a length range is computed with, and `authored` —
+  the bitmask of the fields the MJCF set itself.
+
+  `degree` is not only something to read: the spec holds the numbers a field was
+  set with, and the compiler converts the angles of a joint or an orientation by
+  this flag. `ExMujoco.Spec.resolve_orientation/3` takes the same flag.
+  """
+  @spec compiler(t()) :: map()
+  def compiler(spec) do
+    Loader.ensure_compatible!()
+    Error.wrap(fn -> Native.spec_compiler(spec) end)
+  end
+
+  @doc """
   An orientation with nothing set — `mjs_defaultOrientation`.
 
   A map of `mjsOrientation`'s fields: `type` (`ExMujoco.Types.Orientation`),
@@ -285,7 +308,7 @@ defmodule ExMujoco.Spec do
           {:ok, [float()]} | {:error, String.t()}
   def resolve_orientation(orientation, degree \\ false, sequence \\ "xyz") do
     Loader.ensure_compatible!()
-    fields = orientation_fields(orientation)
+    fields = ExMujoco.field_map(orientation)
     degree = if degree, do: 1, else: 0
 
     Error.wrap(fn -> Native.resolve_orientation(fields, degree, sequence) end)
@@ -399,21 +422,6 @@ defmodule ExMujoco.Spec do
 
   defp field_name!(field) do
     raise ArgumentError, "a field name is an atom or a string, got: #{inspect(field)}"
-  end
-
-  # An orientation is named by its fields as atoms — the map
-  # `default_orientation/0` answers is the map `resolve_orientation/3` takes. A
-  # keyword list is that map, and a name that is not an atom is refused here
-  # rather than as a decode failure inside the NIF.
-  defp orientation_fields(orientation) do
-    Map.new(orientation, fn
-      {field, value} when is_atom(field) ->
-        {field, value}
-
-      {field, _value} ->
-        raise ArgumentError,
-              "the fields of an orientation are atoms, not #{inspect(field)}"
-    end)
   end
 
   defp single_or_list([value]), do: value

@@ -20,15 +20,29 @@ registers none of them.
 library a directory holds is loaded, and each is reported with the slot its
 first plugin took and how many it registered — `first: -1, count: 0` for a
 library that registered none. Together with `plugin/1` it is how a caller sees
-what a loaded library brought. On Windows MuJoCo checks neither what
-`LoadLibraryA` answers nor the handle its directory search gives it: there a
-file that is not a library is reported as one that registered nothing, and a
-directory with no library in it reports one entry whose name is no file. That
-is MuJoCo's own behaviour and `load_plugin_libraries/1` says so.
+what a loaded library brought. The scan is the package's own, not MuJoCo's
+call: that one holds its plugin table's lock while it loads, so the error it
+raises for a file that is not a library would leave the lock held for the life
+of the process. On Windows `mj_loadPluginLibrary` ignores what `LoadLibraryA`
+answers, so there a file that is not a library is reported as one that
+registered nothing.
 
 `ExMujoco.Renderer.info/0` and `default_info/0` are `mjr_getRendererInfo` and
 `mjr_defaultRendererInfo`: the renderer's family — `"classic"` — and the
 graphics backend it draws through, `"opengl"` once a context exists.
+
+The last signatures a hand NIF can carry are bound too, each a struct read as
+its fields. `ExMujoco.Spec.compiler/1` is `mjs_getCompiler`: the `mjsCompiler`
+a spec is compiled with — `degree` (are its angles degrees or radians?),
+`eulerseq`, the mesh and texture directories, the `LRopt` a length range is
+computed with. `ExMujoco.Renderer.gl_camera/3` and `average_camera/2` are
+`mjv_camera2GLCamera` and `mjv_averageCamera`: the eye, its axes and the frustum
+the renderer draws through, as a map of `mjvGLCamera`. `ExMujoco.Element.to_frame/1`
+is `mjs_bodyToFrame` — a body becomes a frame, and the handle answers the frame.
+`ExMujoco.sdf_plugin/2` is `mjc_getSDF`, answered `nil` for the geoms of a model
+without plugins rather than asked about. `ExMujoco.ui_theme_color/1` and
+`ui_theme_spacing/1` are MuJoCo's UI theme constants, and
+`ExMujoco.Renderer.find_rect/3` is `mjr_findRect`.
 
 ## 0.5.0
 

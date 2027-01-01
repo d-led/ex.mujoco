@@ -4,7 +4,7 @@ defmodule ExMujoco.CameraTest do
   # read through `mjv_cameraFrame`, which needs no scene.
   use ExUnit.Case, async: true
 
-  alias ExMujoco.{Api, Camera, Perturb, Types}
+  alias ExMujoco.{Api, Camera, Perturb, Renderer, Types}
 
   @scene """
   <mujoco>
@@ -83,9 +83,89 @@ defmodule ExMujoco.CameraTest do
     end
   end
 
+  describe "the camera a renderer draws through" do
+    test "its eye and axes are the frame mjv_cameraFrame answers", %{
+      model: model,
+      data: data
+    } do
+      camera = Camera.new()
+      gl = Renderer.gl_camera(model, data, camera)
+
+      {head, forward, up, _right} = Api.mjv_cameraFrame(data, camera)
+
+      assert close?(gl.pos, numbers(head))
+      assert close?(gl.forward, numbers(forward))
+      assert close?(gl.up, numbers(up))
+    end
+
+    test "its frustum is the one mjv_cameraFrustum answers, read as the picture is", %{
+      model: model,
+      data: data
+    } do
+      gl = Renderer.gl_camera(model, data, Camera.new())
+
+      {vertical, _horizontal, clip} = Api.mjv_cameraFrustum(model, Camera.new())
+      [top, bottom] = floats(vertical)
+      [znear, zfar] = floats(clip)
+
+      assert_in_delta gl.frustum_top, top, 1.0e-6
+      assert_in_delta gl.frustum_bottom, -bottom, 1.0e-6
+      assert_in_delta gl.frustum_near, znear, 1.0e-6
+      assert_in_delta gl.frustum_far, zfar, 1.0e-6
+      assert gl.orthographic == 0
+    end
+
+    test "the average of a camera with itself is that camera", %{
+      model: model,
+      data: data
+    } do
+      gl = Renderer.gl_camera(model, data, Camera.new())
+
+      assert Renderer.average_camera(gl, gl) == gl
+    end
+
+    test "a perspective and an orthographic camera have no average", %{
+      model: model,
+      data: data
+    } do
+      perspective = Renderer.gl_camera(model, data, Camera.new())
+      orthographic = %{perspective | orthographic: 1}
+
+      assert_raise ExMujoco.Error, ~r/cannot average perspective and orthographic/, fn ->
+        Renderer.average_camera(perspective, orthographic)
+      end
+    end
+
+    test "a name that is not a field of mjvGLCamera is an argument error", %{
+      model: model,
+      data: data
+    } do
+      gl = Renderer.gl_camera(model, data, Camera.new())
+
+      assert_raise ArgumentError, "mjvGLCamera has no field eye", fn ->
+        Renderer.average_camera(Map.put(gl, :eye, [0.0, 0.0, 0.0]), gl)
+      end
+    end
+  end
+
+  describe "which viewport a point is in" do
+    test "is the index of the first rect that holds it, or -1" do
+      viewports = [{0, 0, 10, 10}, {10, 0, 10, 10}]
+
+      assert Renderer.find_rect(viewports, 5, 5) == 0
+      assert Renderer.find_rect(viewports, 15, 5) == 1
+      assert Renderer.find_rect(viewports, 99, 5) == -1
+    end
+  end
+
   defp numbers(binary) do
     for <<value::float-native-64 <- binary>>, do: Float.round(value, 6)
   end
 
   defp floats(binary), do: for(<<value::float-native-32 <- binary>>, do: value)
+
+  defp close?(values, expected) do
+    Enum.zip(values, expected)
+    |> Enum.all?(fn {value, want} -> abs(value - want) < 1.0e-6 end)
+  end
 end

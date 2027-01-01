@@ -421,6 +421,7 @@ defmodule ExMujoco.Coverage do
       contact_by_hand(bound),
       options(structs, model),
       in_memory_edit(bound, mjs, model, spec_edit?),
+      spec_compiler(bound),
       orientation_resolving(bound),
       log_config(bound),
       plugins_registered(bound),
@@ -429,6 +430,7 @@ defmodule ExMujoco.Coverage do
       mesh_from_memory(bound),
       image_from_bytes(spec_edit?),
       renderer_identity(bound),
+      gl_camera(bound),
       render(bound, renderer?),
       field_access(model, data)
     ]
@@ -677,6 +679,21 @@ defmodule ExMujoco.Coverage do
     end
   end
 
+  defp spec_compiler(bound) do
+    name = "read what a spec is compiled with"
+
+    if bound?(bound, "mjs_getCompiler") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.Spec.compiler/1` — `mjsCompiler`'s fields as a map: `degree` (are its " <>
+          "angles degrees or radians?), `eulerseq`, the mesh and texture directories, `LRopt`"
+      )
+    else
+      capability(name, :no, "`mjs_getCompiler` is not bound")
+    end
+  end
+
   defp orientation_resolving(bound) do
     name = "resolve an MJCF orientation to a quaternion"
 
@@ -756,6 +773,21 @@ defmodule ExMujoco.Coverage do
       )
     else
       capability(name, :no, "`mjr_getRendererInfo` is not bound")
+    end
+  end
+
+  defp gl_camera(bound) do
+    name = "the camera a renderer draws through"
+
+    if bound?(bound, "mjv_camera2GLCamera") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.Renderer.gl_camera/3` — the eye, its axes and the frustum of an " <>
+          "`mjvCamera`, as a map; `ExMujoco.Renderer.average_camera/2` is the camera between two"
+      )
+    else
+      capability(name, :no, "`mjv_camera2GLCamera` is not bound")
     end
   end
 

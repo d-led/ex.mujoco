@@ -104,6 +104,52 @@ defmodule ExMujoco.Renderer do
   def default_info, do: guarded(fn -> Native.default_renderer_info() end)
 
   @doc """
+  The camera a renderer of `model` draws through for `camera` —
+  `mjv_camera2GLCamera`.
+
+  `camera` is an `ExMujoco.Camera` — free, fixed on a camera of the model, or
+  tracking a body — and `data` is where its frame is read from. The answer is
+  `mjvGLCamera`'s fields as a map: the eye `pos`, its axes `forward` and `up`,
+  the frustum MuJoCo computed — `frustum_top`, `frustum_bottom`,
+  `frustum_center`, `frustum_width`, `frustum_near`, `frustum_far` — and
+  `orthographic`.
+
+  A point's place in the image is these numbers: the eye and the axes give the
+  ray, the frustum its scale. `read/4` draws through the camera it is given and
+  answers pixels; this is that camera, as numbers.
+  """
+  @spec gl_camera(ExMujoco.model(), ExMujoco.data(), ExMujoco.Camera.t()) :: map()
+  def gl_camera(model, data, camera) do
+    guarded(fn -> Native.camera_gl(model, data, camera) end)
+  end
+
+  @doc """
+  The camera halfway between two — `mjv_averageCamera`.
+
+  Each is a map of `mjvGLCamera`'s fields, the shape `gl_camera/3` answers: the
+  eye is the mean of the two, the axes are averaged and squared up, and each
+  frustum number is the mean of its pair. A perspective camera and an
+  orthographic one have no average — MuJoCo's own error.
+  """
+  @spec average_camera(map() | Enumerable.t(), map() | Enumerable.t()) :: map()
+  def average_camera(one, two) do
+    guarded(fn -> Native.average_camera(ExMujoco.field_map(one), ExMujoco.field_map(two)) end)
+  end
+
+  @doc """
+  Which of `rects` the point `(x, y)` falls in — `mjr_findRect`; `-1` for none.
+
+  The rectangles are the `{left, bottom, width, height}` tuples the viewport
+  calls take, in the order the caller laid them out, and the answer is the index
+  of the first one that holds the point.
+  """
+  @spec find_rect([{integer(), integer(), integer(), integer()}], integer(), integer()) ::
+          integer()
+  def find_rect(rects, x, y) do
+    guarded(fn -> Native.find_rect(x, y, rects) end)
+  end
+
+  @doc """
   A renderer for `model`, drawing `width` by `height` images.
 
   Raises `ExMujoco.Error` when the machine has no OpenGL context, or when the

@@ -376,6 +376,34 @@ defmodule ExMujoco.CoverageTest do
       assert verdict(report, "know which renderer and backend draw") == :yes
     end
 
+    test "what a spec compiles with is yes when mjs_getCompiler is bound" do
+      report =
+        judge(
+          [
+            declaration("mjs_getCompiler", ["const mjsElement *"], returns: "mjsCompiler *")
+          ],
+          hand_written: ["mjs_getCompiler"]
+        )
+
+      assert verdict(report, "read what a spec is compiled with") == :yes
+    end
+
+    test "the camera a renderer draws through is yes when mjv_camera2GLCamera is bound" do
+      report =
+        judge(
+          [
+            declaration("mjv_camera2GLCamera", [
+              "const mjModel *",
+              "const mjData *",
+              "const mjvCamera *"
+            ])
+          ],
+          hand_written: ["mjv_camera2GLCamera"]
+        )
+
+      assert verdict(report, "the camera a renderer draws through") == :yes
+    end
+
     test "simulation options are no when mjOption is a by-value member no function takes" do
       report =
         judge([], structs: %{"mjModel" => [], "mjData" => [], "mjOption" => ["timestep"]})

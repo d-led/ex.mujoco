@@ -8,6 +8,7 @@
 
 #include "struct_maps.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <map>
@@ -39,12 +40,15 @@ fine::Term number_term(ErlNifEnv *env, const T &value) {
 }
 
 // One field: a number, or a list of `Count` of them when the member is an
-// array — which is what the X-macro's extent says. A `char` array is text: the
-// path in `mjLogConfig.logfile`, ending where its NUL is.
+// array — which is what the X-macro's extent says. A `char` array is text: up
+// to its NUL, and no further than its own extent — `mjLogConfig.logfile` is a
+// path that ends there, `mjsCompiler.eulerseq` three characters with no
+// terminator at all.
 template <int Count, typename T>
 fine::Term value_term(ErlNifEnv *env, const T &value) {
   if constexpr (std::is_array_v<T> && std::is_same_v<std::remove_extent_t<T>, char>) {
-    return fine::Term(fine::encode(env, std::string(value)));
+    const char *end = std::find(value, value + Count, '\0');
+    return fine::Term(fine::encode(env, std::string(value, end)));
   } else if constexpr (std::is_array_v<T>) {
     std::vector<ERL_NIF_TERM> terms;
     terms.reserve(static_cast<size_t>(Count));
@@ -357,6 +361,144 @@ fine::Term log_config_map(ErlNifEnv *env, const mjLogConfig &value) {
   return fine::Term(fine::encode(env, fields));
 }
 
+// ------------------------------------------------- what a spec compiles with
+
+namespace {
+
+// A `mjString` MuJoCo owns, read through the library — its layout is the C++
+// library's, not this one's. An absent one is the empty string.
+fine::Term string_term(ErlNifEnv *env, const mjString *value) {
+  if (value == nullptr) {
+    return fine::Term(fine::encode(env, std::string()));
+  }
+
+  const char *text = exmujoco::call([&] { return ::mjs_getString(value); });
+  return fine::Term(fine::encode(env, text == nullptr ? std::string() : std::string(text)));
+}
+
+}  // namespace
+
+// `mjsCompiler`'s fields, from `mjspec.h`. MuJoCo lists them as
+// `MJSCOMPILER_FIELDS` in `mjspecmacro.h`; three are read by hand here because
+// the macro cannot say how — the nested `LRopt` is a map of its own, and the
+// two directories are `mjString`s, not strings.
+//
+// `eulerseq` is three characters and no terminator; `inertiagrouprange` two
+// numbers; `authored` the bitmask of the fields the MJCF wrote.
+fine::Term compiler_map(ErlNifEnv *env, const mjsCompiler &value) {
+  Fields fields;
+
+  fields.emplace(fine::Atom("autolimits"), value_term<1>(env, value.autolimits));
+  fields.emplace(fine::Atom("boundmass"), value_term<1>(env, value.boundmass));
+  fields.emplace(fine::Atom("boundinertia"), value_term<1>(env, value.boundinertia));
+  fields.emplace(fine::Atom("settotalmass"), value_term<1>(env, value.settotalmass));
+  fields.emplace(fine::Atom("balanceinertia"), value_term<1>(env, value.balanceinertia));
+  fields.emplace(fine::Atom("fitaabb"), value_term<1>(env, value.fitaabb));
+  fields.emplace(fine::Atom("degree"), value_term<1>(env, value.degree));
+  fields.emplace(fine::Atom("eulerseq"), value_term<3>(env, value.eulerseq));
+  fields.emplace(fine::Atom("discardvisual"), value_term<1>(env, value.discardvisual));
+  fields.emplace(fine::Atom("usethread"), value_term<1>(env, value.usethread));
+  fields.emplace(fine::Atom("fusestatic"), value_term<1>(env, value.fusestatic));
+  fields.emplace(fine::Atom("inertiafromgeom"), value_term<1>(env, value.inertiafromgeom));
+  fields.emplace(fine::Atom("inertiagrouprange"),
+                 value_term<2>(env, value.inertiagrouprange));
+  fields.emplace(fine::Atom("saveinertial"), value_term<1>(env, value.saveinertial));
+  fields.emplace(fine::Atom("alignfree"), value_term<1>(env, value.alignfree));
+  fields.emplace(fine::Atom("conflict"), value_term<1>(env, value.conflict));
+  fields.emplace(fine::Atom("LRopt"), length_range_option_map(env, value.LRopt));
+  fields.emplace(fine::Atom("meshdir"), string_term(env, value.meshdir));
+  fields.emplace(fine::Atom("texturedir"), string_term(env, value.texturedir));
+  fields.emplace(fine::Atom("authored"),
+                 fine::Term(fine::encode(env, static_cast<int64_t>(value.authored))));
+
+  return fine::Term(fine::encode(env, fields));
+}
+
+// The camera the renderer draws through — `mjv_camera2GLCamera` and
+// `mjv_averageCamera` answer this, and the two names are its two halves.
+
+#define MJVGLCAMERA_FIELDS        \
+  FIELD(float, pos, 3)            \
+  FIELD(float, forward, 3)        \
+  FIELD(float, up, 3)             \
+  FIELD(float, frustum_center, 1) \
+  FIELD(float, frustum_width, 1)  \
+  FIELD(float, frustum_bottom, 1) \
+  FIELD(float, frustum_top, 1)    \
+  FIELD(float, frustum_near, 1)   \
+  FIELD(float, frustum_far, 1)    \
+  FIELD(int, orthographic, 1)
+
+fine::Term gl_camera_map(ErlNifEnv *env, const mjvGLCamera &value) {
+  Fields fields;
+  MJVGLCAMERA_FIELDS
+  return fine::Term(fine::encode(env, fields));
+}
+
+// ----------------------------------------------------------------- MuJoCo's UI
+
+// What MuJoCo's own window draws with, from `mjui.h`: the theme the built-in
+// interface offers, as numbers. Nothing here draws it — this package renders
+// offscreen through `ExMujoco.Renderer` — so the two themes are the constants
+// they are.
+
+#define MJUITHEMECOLOR_FIELDS     \
+  FIELD(float, master, 3)         \
+  FIELD(float, thumb, 3)          \
+  FIELD(float, secttitle, 3)      \
+  FIELD(float, secttitle2, 3)     \
+  FIELD(float, secttitleuncheck, 3) \
+  FIELD(float, secttitleuncheck2, 3) \
+  FIELD(float, secttitlecheck, 3) \
+  FIELD(float, secttitlecheck2, 3) \
+  FIELD(float, sectfont, 3)       \
+  FIELD(float, sectsymbol, 3)     \
+  FIELD(float, sectpane, 3)       \
+  FIELD(float, separator, 3)      \
+  FIELD(float, separator2, 3)     \
+  FIELD(float, shortcut, 3)       \
+  FIELD(float, fontactive, 3)     \
+  FIELD(float, fontinactive, 3)   \
+  FIELD(float, decorinactive, 3)  \
+  FIELD(float, decorinactive2, 3) \
+  FIELD(float, button, 3)         \
+  FIELD(float, check, 3)          \
+  FIELD(float, radio, 3)          \
+  FIELD(float, select, 3)         \
+  FIELD(float, select2, 3)        \
+  FIELD(float, slider, 3)         \
+  FIELD(float, slider2, 3)        \
+  FIELD(float, edit, 3)           \
+  FIELD(float, edit2, 3)          \
+  FIELD(float, cursor, 3)
+
+#define MJUITHEMESPACING_FIELDS \
+  FIELD(int, total, 1)          \
+  FIELD(int, scroll, 1)         \
+  FIELD(int, label, 1)          \
+  FIELD(int, section, 1)        \
+  FIELD(int, cornersect, 1)     \
+  FIELD(int, cornersep, 1)      \
+  FIELD(int, itemside, 1)       \
+  FIELD(int, itemmid, 1)        \
+  FIELD(int, itemver, 1)        \
+  FIELD(int, texthor, 1)        \
+  FIELD(int, textver, 1)        \
+  FIELD(int, linescroll, 1)     \
+  FIELD(int, samples, 1)
+
+fine::Term ui_theme_color_map(ErlNifEnv *env, const mjuiThemeColor &value) {
+  Fields fields;
+  MJUITHEMECOLOR_FIELDS
+  return fine::Term(fine::encode(env, fields));
+}
+
+fine::Term ui_theme_spacing_map(ErlNifEnv *env, const mjuiThemeSpacing &value) {
+  Fields fields;
+  MJUITHEMESPACING_FIELDS
+  return fine::Term(fine::encode(env, fields));
+}
+
 namespace {
 
 // A member the map gives a number for, or a list of them for: the field lists
@@ -377,6 +519,10 @@ void decode_into(const FieldReader &fields, const char *name, E &dest) {
 
 void decode_into(const FieldReader &fields, const char *name, double &dest) {
   dest = fields.number(name, dest);
+}
+
+void decode_into(const FieldReader &fields, const char *name, float &dest) {
+  dest = static_cast<float>(fields.number(name, dest));
 }
 
 // A flag: `true` is the 1 `mjtBool` holds, and 0 is false.
@@ -590,6 +736,21 @@ mjContact contact(const FieldMap &fields) {
   return value;
 }
 
+// A camera to average — `mjv_averageCamera` takes two, from zero when a map
+// names nothing.
+mjvGLCamera gl_camera(const FieldMap &fields) {
+  mjvGLCamera value;
+  std::memset(&value, 0, sizeof value);
+
+  FieldReader reader(fields);
+#define FIELD(T, N, D) decode_into(reader, #N, value.N);
+  MJVGLCAMERA_FIELDS
+#undef FIELD
+  reader.refuse_unknown("mjvGLCamera");
+
+  return value;
+}
+
 // `mj_defaultLROpt` fills an `mjLROpt` the caller owns; as with the option and
 // the visualisation defaults, the fill is answered as a map of its fields.
 fine::Term default_length_range(ErlNifEnv *env) {
@@ -675,5 +836,8 @@ fine::Term renderer_info_map(ErlNifEnv *env, const mjrRendererInfo &value) {
 #undef MJLROPT_FIELDS
 #undef MJLOGCONFIG_FIELDS
 #undef MJCONTACT_FIELDS
+#undef MJVGLCAMERA_FIELDS
+#undef MJUITHEMECOLOR_FIELDS
+#undef MJUITHEMESPACING_FIELDS
 
 }  // namespace exmujoco

@@ -426,6 +426,34 @@ defmodule ExMujoco.SpecTest do
     end
   end
 
+  describe "the compiler" do
+    test "the defaults are degrees, the xyz sequence and the default length range" do
+      compiler = Spec.compiler(spec!())
+
+      assert compiler.degree == 1
+      assert compiler.eulerseq == "xyz"
+      assert compiler.autolimits == 1
+      assert compiler.meshdir == ""
+      assert compiler.texturedir == ""
+      assert Map.get(compiler, :LRopt) == ExMujoco.default_length_range_options()
+    end
+
+    test "what the MJCF's compiler element says is what it compiles with" do
+      compiler =
+        Spec.compiler(
+          spec!("""
+          <mujoco>
+            <compiler angle="radian" eulerseq="ZYX"/>
+            <worldbody><geom name="floor" type="plane" size="1 1 0.1"/></worldbody>
+          </mujoco>
+          """)
+        )
+
+      assert compiler.degree == 0
+      assert compiler.eulerseq == "ZYX"
+    end
+  end
+
   describe "an orientation" do
     test "nothing set is type quat with every axis zero" do
       assert Spec.default_orientation() == %{

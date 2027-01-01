@@ -951,6 +951,68 @@ std::variant<fine::ResourcePtr<Spec>, fine::Atom> spec_find_spec(
 }
 FINE_NIF(spec_find_spec, 0);
 
+// ---------------------------------------------------------- what a spec compiles with
+
+// `mjs_getCompiler(world->element)`: the settings this spec is compiled with —
+// `degree`, which says whether its angles are radians or degrees, `eulerseq`,
+// the mesh and texture directories, `autolimits`, the length-range options.
+//
+// The compiler belongs to the model, and an element is what names the model.
+// The spec's own element is the model itself, whose compiler pointer is
+// nothing; the world body is the element every spec has, and its compiler
+// pointer is the spec's.
+fine::Term spec_compiler(ErlNifEnv *env, fine::ResourcePtr<Spec> spec) {
+  const mjsCompiler *compiler = exmujoco::call([&] {
+    mjsBody *world = ::mjs_findBody(spec->spec, "world");
+    return world == nullptr ? nullptr : ::mjs_getCompiler(world->element);
+  });
+
+  if (compiler == nullptr) {
+    throw std::runtime_error("mjs_getCompiler answered nothing for a spec");
+  }
+
+  return exmujoco::compiler_map(env, *compiler);
+}
+FINE_NIF(spec_compiler, 0);
+
+namespace {
+
+// The concrete struct an element handle holds, refused by name when it is
+// another kind: `mjs_bodyToFrame` takes a body and nothing else.
+mjsBody *body_of(ErlNifEnv *env, const fine::ResourcePtr<exmujoco::Element> &handle) {
+  if (std::strcmp(handle->type, "mjsBody") != 0) {
+    exmujoco::raise_argument(env, std::string("expected a mjsBody, got a ") + handle->type);
+  }
+
+  return static_cast<mjsBody *>(handle->typed);
+}
+
+}  // namespace
+
+// `mjs_bodyToFrame(body)`: the body becomes a frame. Its children, its pose and
+// its place in the tree move to a frame the same parent now holds, and MuJoCo
+// detaches the body element itself — so the body's handle is spent, and what
+// the answer is a handle on is the frame. The world body has no parent for the
+// frame to hang off, and is refused.
+std::variant<fine::ResourcePtr<exmujoco::Element>, fine::Atom> body_to_frame(
+    ErlNifEnv *env, fine::ResourcePtr<exmujoco::Element> element) {
+  mjsBody *body = body_of(env, element);
+
+  if (body == ::mjs_findBody(element->spec->spec, "world")) {
+    exmujoco::raise_argument(env, "the world body cannot become a frame: it has no parent");
+  }
+
+  mjsFrame *frame = exmujoco::call([&] { return ::mjs_bodyToFrame(&body); });
+
+  if (frame == nullptr) {
+    return fine::Atom("nil");
+  }
+
+  return fine::make_resource<exmujoco::Element>(element->spec, frame->element, frame,
+                                                "mjsFrame");
+}
+FINE_NIF(body_to_frame, 0);
+
 // `mjs_getName(element)`: MuJoCo answers the element's `mjString`, which is its
 // own type across the library boundary, so `mjs_getString` is what reads it.
 std::variant<std::string, fine::Atom> element_name(ErlNifEnv *,

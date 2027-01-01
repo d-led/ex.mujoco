@@ -39,6 +39,30 @@ defmodule ExMujoco.PluginTest do
     end
   end
 
+  describe "the plugin a geom carries" do
+    @plain """
+    <mujoco>
+      <worldbody><geom name="floor" type="plane" size="1 1 0.1"/></worldbody>
+    </mujoco>
+    """
+
+    test "a geom of a model with no plugins carries none" do
+      {:ok, model} = ExMujoco.load_string(@plain)
+
+      # MuJoCo's own call reads its plugin table at the instance the geom holds
+      # without checking it: a geom with no plugin is answered here.
+      assert ExMujoco.sdf_plugin(model, 0) == nil
+    end
+
+    test "a geom that is not in the model is an argument error" do
+      {:ok, model} = ExMujoco.load_string(@plain)
+
+      assert_raise ArgumentError, "geom 7 is not in this model: it has 1 geom(s)", fn ->
+        ExMujoco.sdf_plugin(model, 7)
+      end
+    end
+  end
+
   describe "loading a directory of plugin libraries" do
     setup do
       directory =
@@ -59,23 +83,13 @@ defmodule ExMujoco.PluginTest do
     end
 
     test "a directory with no library in it registers nothing", %{directory: directory} do
-      reports = ExMujoco.load_plugin_libraries(directory)
-
-      # MuJoCo's scan does not check the handle `FindFirstFile` answers, and a
-      # failed search answers INVALID_HANDLE_VALUE rather than null: on Windows
-      # one uninitialised entry is read and reported, with a name that is no
-      # file. Nothing is registered either way.
-      if windows?(), do: assert(length(reports) == 1), else: assert(reports == [])
-      assert Enum.all?(reports, &(&1.count == 0 and &1.first == -1))
+      assert ExMujoco.load_plugin_libraries(directory) == []
     end
 
     test "a directory that is not there registers nothing" do
-      reports =
-        ExMujoco.load_plugin_libraries(
-          Path.join(System.tmp_dir!(), "ex_mujoco_no_such_directory")
-        )
-
-      assert Enum.all?(reports, &(&1.count == 0 and &1.first == -1))
+      assert ExMujoco.load_plugin_libraries(
+               Path.join(System.tmp_dir!(), "ex_mujoco_no_such_directory")
+             ) == []
     end
 
     test "a library that registers no plugin is reported as one that registered none",
@@ -91,7 +105,8 @@ defmodule ExMujoco.PluginTest do
       assert report.count == 0
     end
 
-    test "a file that is not a library is MuJoCo's own error", %{directory: directory} do
+    test "a file that is not a library is MuJoCo's own error, and loading goes on after it",
+         %{directory: directory} do
       # All three suffixes, so the case says the same thing on every platform:
       # the scan looks for the one its loader opens.
       for suffix <- ~w(.dylib .so .dll) do
@@ -110,6 +125,20 @@ defmodule ExMujoco.PluginTest do
           ExMujoco.load_plugin_libraries(directory)
         end
       end
+
+      # What failed left nothing behind: a library that is one loads and is
+      # reported. MuJoCo's own scan could not promise that — it holds its
+      # plugin table's lock while it loads, and an error inside the lock
+      # leaves the lock held for the life of the process.
+      for suffix <- ~w(.dylib .so .dll) do
+        File.rm!(Path.join(directory, "notalib" <> suffix))
+      end
+
+      name = "copied" <> suffix!()
+      File.cp!(mujoco_library(), Path.join(directory, name))
+
+      assert [%{library: ^name, first: -1, count: 0}] =
+               ExMujoco.load_plugin_libraries(directory)
     end
   end
 

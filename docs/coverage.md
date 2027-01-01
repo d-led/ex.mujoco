@@ -11,10 +11,10 @@ disagrees with the headers.
 | MuJoCo functions | 539 |
 | --- | --- |
 | bound 1:1 by the generator | 412 |
-| bound by hand | 44 |
-| not bound | 83 |
+| bound by hand | 52 |
+| not bound | 75 |
 | not bound, a signature a NIF can carry — held back by an override | 14 |
-| not bound, a signature a NIF cannot — a decision per function | 69 |
+| not bound, a signature a NIF cannot — a decision per function | 61 |
 
 
 ### Bound by hand
@@ -89,9 +89,17 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `resource_provider/1` — the same for a resource provider, matched by the prefix of a resource name; the slot it answers with is the one the by-slot lookup takes
 * `resource_provider_at_slot/1` — the provider lookup by slot, answered as the same map
 * `encoder/2` — it answers a pointer to an encoder — a struct of callbacks — of which content type and extension are the readable half
-* `load_plugin_libraries/1` — the callback it takes is a C function pointer the NIF installs, and what that callback is told — each library and what it registered — is the answer
+* `load_plugin_libraries/1` — MuJoCo's own scan holds its plugin table's lock while it loads, and the error it raises for a file that is not a library would leave that lock held for the life of the process: the NIF makes the same scan with std::filesystem and calls mj_loadPluginLibrary per library, which takes no lock — the same answer, and an error the caller can recover from
 * `renderer_info/0` — it fills an mjrRendererInfo the caller owns; the fill is answered as a map of its two strings
 * `default_renderer_info/0` — the same, for the default before any context exists
+* `spec_compiler/1` — it answers a pointer to the spec's mjsCompiler; the settings a caller needs are its fields, and the map reads the nested LRopt and the two mjString directories the way the library does
+* `body_to_frame/1` — the body is a pointer-to-pointer the call nulls and detaches; the handle answers the frame MuJoCo made in its place
+* `camera_gl/3` — it answers an mjvGLCamera by value; the answer is a map of its fields, the frustum a projection needs
+* `average_camera/2` — the two cameras it averages are that same map read into the struct, and the answer is the map
+* `find_rect/3` — the viewports it searches are the {left, bottom, width, height} tuples the viewport calls take, and the count is the length of the list
+* `ui_theme_color/1` — it answers an mjuiThemeColor by value: colours, which cross as a map of their fields
+* `ui_theme_spacing/1` — the same for the other theme struct, whose fields are numbers
+* `sdf_plugin/2` — it answers the mjpPlugin a geom carries — the map plugin/1 answers — and MuJoCo's own function reads its plugin table at the geom's instance without checking it, so a geom with no plugin is answered nil here rather than asked about
 
 
 ### Not bound
@@ -135,19 +143,17 @@ why.
 | --- | --- |
 | Attribute setters | 11 |
 | Plugins | 9 |
-| UI framework | 8 |
 | Error and memory | 7 |
 | Initialization | 6 |
 | Resources | 6 |
-| Spec utilities | 4 |
+| UI framework | 6 |
 | Attribute getters | 3 |
-| Signed Distance Functions | 3 |
+| Spec utilities | 3 |
 | Visualization | 3 |
-| Interaction | 2 |
-| OpenGL rendering | 2 |
+| Signed Distance Functions | 2 |
 | Decompositions / Solvers | 1 |
-| Find and get utilities | 1 |
 | Miscellaneous | 1 |
+| OpenGL rendering | 1 |
 | Parse and compile | 1 |
 | Virtual file system | 1 |
 
@@ -160,9 +166,9 @@ Decisions worth naming:
 * `mj_stackAllocByte` — it allocates from the mjData stack, which only MuJoCo's own calls do — as with `mj_markStack` and `mj_freeStack`
 * `mj_stackAllocInt` — it allocates from the mjData stack, which only MuJoCo's own calls do
 * `mj_stackAllocNum` — it allocates from the mjData stack, which only MuJoCo's own calls do
-* `mjp_defaultPlugin, mjp_registerPlugin, mjp_defaultDecoder, mjp_registerDecoder, mjp_findDecoder, mjp_defaultEncoder, mjp_registerEncoder, mjp_defaultResourceProvider, mjp_registerResourceProvider, mjc_getSDF` — a plugin, decoder, encoder or resource provider is a C struct of function pointers, filled in C: an Elixir value cannot be one, so registering is out. Reading the tables is bound — `ExMujoco.plugins/0`, `plugin/1`, `resource_providers/0`, `resource_provider/1` and `encoder/2` answer the readable half of each as a map. `mj_loadPluginLibrary/1` and `mj_loadAllPluginLibraries` are bound too: a library registers what it exports. `mjp_findDecoder` and `mjc_getSDF` take an `mjResource` and a model with an SDF plugin instance; neither exists without a plugin library this release does not ship
+* `mjp_defaultPlugin, mjp_registerPlugin, mjp_defaultDecoder, mjp_registerDecoder, mjp_findDecoder, mjp_defaultEncoder, mjp_registerEncoder, mjp_defaultResourceProvider, mjp_registerResourceProvider` — a plugin, decoder, encoder or resource provider is a C struct of function pointers, filled in C: an Elixir value cannot be one, so registering is out. Reading the tables is bound — `ExMujoco.plugins/0`, `plugin/1`, `resource_providers/0`, `resource_provider/1` and `encoder/2` answer the readable half of each as a map. `mj_loadPluginLibrary/1` and `mj_loadAllPluginLibraries` are bound too: a library registers what it exports. `mjp_findDecoder` takes an `mjResource`, which exists only inside a resource provider's own open callback
 * `mjs element handles` — an element of a spec crosses as a reference: `mjs_findBody/2` or `mjs_addGeom/2` answers one, `mjs_asBody/1` turns the base `mjsElement` into a body, and the handle keeps the spec it came from alive. `mjs_delete/2` frees an element a handle still points at — MuJoCo's own rule, whose Python bindings hand out the same borrowed pointers — which is why `ExMujoco.Spec`, addressing elements by kind and name, stays the safer way to edit a spec
-* `mjs_getCompiler, mjs_getPluginAttributes, mjs_setPluginAttributes, mjs_setUserValue, mjs_setUserValueWithCleanup, mjs_getUserValue, mjv_initGeom, mjv_connector, mjv_defaultFigure, mjv_averageCamera, mjv_camera2GLCamera, mjr_figure, mjr_findRect` — each takes or answers a C struct by pointer or by value — `mjsCompiler`, `mjvGeom`, `mjvFigure`, `mjvGLCamera`, `mjrRect` in an array — and what a struct means here is its fields: the options are `ExMujoco.Spec.set_option/2`, an element's fields are `ExMujoco.Spec.set/4`. The structs that do cross are maps, both ways (see `c_src/struct_maps.cpp`): `mjOption`, `mjVisual`, `mjLROpt`, `mjsOrientation`, `mjLogConfig`, `mjContact`, `mjRendererInfo` and the plugin tables, and `mjrRect` alone crosses as the tuple of its fields, because the viewport calls take it by value
+* `mjs_getPluginAttributes, mjs_setPluginAttributes, mjs_setUserValue, mjs_setUserValueWithCleanup, mjs_getUserValue, mjv_initGeom, mjv_connector, mjv_defaultFigure, mjr_figure` — each takes or answers a C struct by pointer whose address nothing here can make up — `mjsPlugin`'s attribute pointers, a user value behind an element, an `mjvGeom` inside a scene's array, an `mjvFigure` — and what a struct means here is its fields: the options are `ExMujoco.Spec.set_option/2`, an element's fields are `ExMujoco.Spec.set/4`. The structs that do cross are maps, both ways (see `c_src/struct_maps.cpp`): `mjOption`, `mjVisual`, `mjLROpt`, `mjsOrientation`, `mjLogConfig`, `mjContact`, `mjsCompiler`, `mjvGLCamera`, `mjRendererInfo`, the UI themes and the plugin tables, and `mjrRect` alone crosses as the tuple of its fields, because the viewport calls take it by value
 * `mjs_setDouble, mjs_setFloat, mjs_setInt, mjs_setBuffer, mjs_setString, mjs_setStringVec, mjs_setInStringVec, mjs_appendString, mjs_appendIntVec, mjs_appendFloatVec, mjs_getString, mjs_getDouble` — each takes a raw pointer to one field of one element — the address of a `mjString*`, a `mjDoubleVec*`, inside a struct the tree owns — which no NIF can make up. What they do is what `ExMujoco.Spec` does: a field addressed by element kind, element name and field name, through the tables built from `mjspecmacro.h`, and `c_src/spec.cpp` calls these very functions
 * `mju_boxQPmalloc` — it allocates `mju_boxQP`'s arrays with `mju_malloc`; `mju_boxQP` is bound and takes them from the caller
 * `mju_error, mju_info, mju_warning` — variadic `printf`-style, and a NIF has a fixed arity. MuJoCo's own errors arrive as `ExMujoco.Error`, through the log handler the NIF installs, and the text a warning number names is `mju_warningText/2`
@@ -172,7 +178,7 @@ Decisions worth naming:
 * `mju_printMatSparse, mju_sparse2dense, mju_sym2dense` — a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored
 * `mju_setLogHandler` — it installs a log handler from C: the NIF installs its own to catch MuJoCo errors, and Elixir's loggers are the way to hear them
 * `mju_strncpy` — a C string copy: strings cross as binaries and Elixir copies them
-* `mjui_add, mjui_addToSection, mjui_render, mjui_resize, mjui_update, mjui_event, mjui_themeColor, mjui_themeSpacing` — MuJoCo's simulation UI: an `mjUI` of `mjuiDef` items drawn in a GL window, driven by `mjuiState` from its event loop. This package draws offscreen through `ExMujoco.Renderer` and has no window for the UI to live in
+* `mjui_add, mjui_addToSection, mjui_render, mjui_resize, mjui_update, mjui_event` — MuJoCo's simulation UI: an `mjUI` of `mjuiDef` items drawn in a GL window, driven by `mjuiState` from its event loop. This package draws offscreen through `ExMujoco.Renderer` and has no window for the UI to live in. The two themes that UI draws with are constants and cross as maps — `ExMujoco.ui_theme_color/1` and `ui_theme_spacing/1`
 * `mjv_copyData` — the same as `mj_copyData`: it answers the destination it was given; the data belongs to a model here (`data/1`), and copying state is `state/2` and `put_state/3`
 
 ## Answered as a reference

@@ -51,4 +51,19 @@ defmodule ExMujoco.Element do
     Loader.ensure_compatible!()
     Error.wrap(fn -> Native.element_origin_spec(element) end)
   end
+
+  @doc """
+  Turns a body into a frame — `mjs_bodyToFrame`.
+
+  The body's children, its pose and its place in the tree move to a frame the
+  same parent now holds, and MuJoCo detaches the body element itself: the
+  answer is the handle on the frame, and the body's handle is spent. A handle on
+  anything but a body, and the world body — which has no parent for the frame to
+  hang off — are refused with `ArgumentError`.
+  """
+  @spec to_frame(t()) :: t()
+  def to_frame(element) do
+    Loader.ensure_compatible!()
+    Error.wrap(fn -> Native.body_to_frame(element) end)
+  end
 end
