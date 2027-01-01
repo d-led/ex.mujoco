@@ -13,11 +13,23 @@ raw bytes, and a list of strings (`vertbody`, `cubefiles`). A field MuJoCo has
 no getter for — an int or float vector such as a mesh's `userface`, or a list of
 strings — is written and refused on read with a sentence saying so.
 
-Three more calls are bound, and the goal they serve is a model in memory: a
-built-in mesh filled in through `mjs_makeMesh`, a VFS file added from a binary
-with `mj_addBufferVFS`, and a model loaded from a buffer with `mj_loadModelBuffer`
-— saved back to bytes with `mj_saveModel`. A `void*` buffer a function writes is
-a binding the generator now makes when `c_src/overrides.json` states its extent.
+A model in memory is the thread through the rest. `mjs_makeMesh` fills a mesh
+with a built-in shape, `mj_addBufferVFS` adds a VFS file from a binary,
+`mj_loadModelBuffer` loads a model from bytes and `mj_saveModel` writes one
+back; `mju_writeResource` writes bytes to a path through MuJoCo's resource
+provider. A `void*` buffer a function writes is a binding the generator now
+makes when `c_src/overrides.json` states its extent.
+
+The history buffers are reachable: `ExMujoco.read_sensor/4` reads a sensor at a
+past time with interpolation, `ExMujoco.init_ctrl_history/4` and
+`init_sensor_history/5` seed the buffers, and `ExMujoco.extract_state/4` picks
+the elements of one state signature out of another.
+
+`ExMujoco.Element` names what an element handle is: `name/1` is the element's
+name, `spec/1` the spec it is in and `origin_spec/1` the spec that defined it —
+a borrowed handle after an attach, which keeps its owner alive and frees
+nothing. `ExMujoco.Spec.find_spec/2` finds a spec attached into another, and
+`timers/1` answers the compiler's own timings.
 
 `docs/coverage.md` says what a caller can do and what the wall is, and every
 function it does not bind is one of: a signature a NIF cannot carry, one of the

@@ -214,6 +214,38 @@ defmodule ExMujoco.Spec do
   end
 
   @doc """
+  A spec attached into this one, by name — `mjs_findSpec`.
+
+  An attached spec is the parent's: the handle borrows it, keeps the parent
+  alive and frees nothing. `nil` when the name is not one attached here.
+
+      child = ExMujoco.Spec.find_spec(spec, "arm_subtree")
+  """
+  @spec find_spec(t(), name()) :: t() | nil
+  def find_spec(spec, name) do
+    Loader.ensure_compatible!()
+    name = element_name!(name)
+
+    Error.wrap(fn -> Native.spec_find_spec(spec, name) end)
+  end
+
+  @doc """
+  How long the last compile of the spec took, per stage — `mjs_getTimer`.
+
+  A `ExMujoco.Tensor` of float64 seconds, one per `ExMujoco.Types.CTimer`:
+  `total`, `assets`, and the asset sub-timers (`texture`, the mesh stages).
+  MuJoCo resets them at every compile; a spec that has not been compiled yet
+  answers zeroes.
+  """
+  @spec timers(t()) :: ExMujoco.Tensor.t()
+  def timers(spec) do
+    Loader.ensure_compatible!()
+    bytes = Error.wrap(fn -> Native.spec_timer(spec) end)
+
+    ExMujoco.Tensor.new(:f64, {div(byte_size(bytes), 8)}, bytes)
+  end
+
+  @doc """
   Sets fields of the spec's physics options — the `mjOption` struct.
 
   ```elixir

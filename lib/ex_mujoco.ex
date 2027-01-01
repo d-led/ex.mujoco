@@ -184,6 +184,62 @@ defmodule ExMujoco do
   end
 
   @doc """
+  The elements of one state signature out of a state read with another —
+  `mj_extractState`.
+
+  A state is a binary of `state_size/2` float64 for the signature it was read
+  with; `extract_state/4` picks the elements of `dst_signature` out of it, for a
+  signature the model has since stopped or started keeping.
+  """
+  @spec extract_state(data(), binary(), integer(), integer()) :: binary()
+  def extract_state(data, state, src_signature, dst_signature) when is_binary(state) do
+    guarded(fn -> Native.extract_state(data, state, src_signature, dst_signature) end)
+  end
+
+  @doc """
+  A sensor's reading at a time, from its history buffer — `mj_readSensor`.
+
+  A sensor with `nsample` set keeps that many readings; this answers the
+  sensor's `dim` numbers at `time` (the data's own clock), interpolated as
+  `interp` says: `0` zero-order hold, `1` linear, `2` cubic spline, and `-1` the
+  interpolation the sensor's own `interp` names. A sensor that keeps no history
+  answers its current value, which is `ExMujoco.Data.sensordata/1`'s reading of
+  it.
+  """
+  @spec read_sensor(data(), non_neg_integer(), float(), integer()) :: Tensor.t()
+  def read_sensor(data, id, time, interp \\ -1) do
+    bytes = guarded(fn -> Native.read_sensor(data, id, time, interp) end)
+
+    Tensor.new(:f64, {div(byte_size(bytes), 8)}, bytes)
+  end
+
+  @doc """
+  Seeds an actuator's history buffer — `mj_initCtrlHistory`.
+
+  `times` and `values` are binaries of float64, one number per sample the
+  model's `actuator_history` gives the actuator; either may be `nil`, which
+  keeps what the buffer holds: no times, and the values it has. `values` holds
+  one number per sample.
+  """
+  @spec init_ctrl_history(data(), non_neg_integer(), binary() | nil, binary() | nil) :: :ok
+  def init_ctrl_history(data, id, times, values) do
+    guarded(fn -> Native.init_ctrl_history(data, id, times, values) end)
+  end
+
+  @doc """
+  Seeds a sensor's history buffer — `mj_initSensorHistory`.
+
+  The same as `init_ctrl_history/4`, with `values` holding `sensor_dim` numbers
+  per sample, and `phase`: the user slot, which an interval sensor reads as the
+  time of its last computation.
+  """
+  @spec init_sensor_history(data(), non_neg_integer(), binary() | nil, binary() | nil, float()) ::
+          :ok
+  def init_sensor_history(data, id, times, values, phase) do
+    guarded(fn -> Native.init_sensor_history(data, id, times, values, phase) end)
+  end
+
+  @doc """
   The six numbers of one contact's force, as an `ExMujoco.Tensor`.
 
   MuJoCo writes them into an array the caller owns, which is why this is not a

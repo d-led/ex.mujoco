@@ -3175,6 +3175,18 @@ defmodule ExMujoco.Api do
   def mjp_resourceProviderCount(), do: Native.mjp_resourceProviderCount()
 
   @doc """
+  `mju_writeResource` — Write resource data via its resource provider, return bytes written or -1 on error. Nullable: vfs, error
+
+  `mjtSize mju_writeResource(char* name, void* buffer, mjtSize nbytes, mjVFS* vfs, char* error, size_t nerror)` in C.
+  """
+  @doc group: "Resources"
+
+  def mju_writeResource(name, buffer, nbytes, vfs, nerror) do
+    expect_buffer!(buffer, "buffer: void[nbytes]", nbytes * 1)
+    Native.mju_writeResource(name, buffer, nbytes, vfs, nerror)
+  end
+
+  @doc """
   `mju_threadpool` — Create a thread pool with nthread worker threads.
 
   `void mju_threadpool(mjData* d, int nthread)` in C.

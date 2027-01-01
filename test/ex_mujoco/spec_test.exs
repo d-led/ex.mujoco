@@ -385,4 +385,55 @@ defmodule ExMujoco.SpecTest do
       end
     end
   end
+
+  describe "a spec attached into another" do
+    @child """
+    <mujoco model="sub">
+      <worldbody>
+        <body name="other" pos="1 2 3">
+          <frame name="f"><geom name="other_geom" size="0.1" mass="1"/></frame>
+        </body>
+      </worldbody>
+    </mujoco>
+    """
+
+    test "is found by the model name it carries" do
+      spec = spec!()
+      {:ok, child} = Spec.parse_string(@child)
+
+      :ok = attach(spec, child)
+
+      found = Spec.find_spec(spec, "sub")
+      assert Spec.get(found, :body, "other", :pos) == [1.0, 2.0, 3.0]
+    end
+
+    test "a name no spec attached here carries is nil" do
+      assert Spec.find_spec(spec!(), "nothing") == nil
+    end
+  end
+
+  describe "the compiler's timers" do
+    test "are zero before a compile and seconds after one" do
+      spec = spec!()
+
+      assert Spec.timers(spec) |> Tensor.to_list() ==
+               List.duplicate(0.0, Types.CTimer.mjnctimer())
+
+      {:ok, _model} = Spec.compile(spec)
+
+      assert [total | _] = Spec.timers(spec) |> Tensor.to_list()
+      assert total > 0.0
+    end
+  end
+
+  # Attaches the child spec's frame into the spec's box body, which is how a
+  # child spec becomes attached: `mjs_attach` takes a frame, and registers the
+  # spec it came from.
+  defp attach(spec, child) do
+    frame = ExMujoco.Api.mjs_findElement(child, Types.Obj.frame(), "f")
+    box = ExMujoco.Api.mjs_findBody(spec, "box")
+
+    assert ExMujoco.Api.mjs_attach(box, frame, "sub_", "") != nil
+    :ok
+  end
 end

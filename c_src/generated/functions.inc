@@ -2269,6 +2269,14 @@ int64_t mjp_resourceProviderCount(ErlNifEnv *env) {
 }
 FINE_NIF(mjp_resourceProviderCount, 0);
 
+// Write resource data via its resource provider, return bytes written or -1 on error. Nullable: vfs, error
+std::tuple<int64_t, ErlNifBinary> mju_writeResource(ErlNifEnv *env, std::string name, ErlNifBinary buffer, int64_t nbytes, fine::ResourcePtr<exmujoco::Vfs> vfs, int64_t nerror) {
+  exmujoco::OutBuffer error_out(static_cast<size_t>((nerror)) * sizeof(char));
+  int64_t answer = exmujoco::call([&] { return ::mju_writeResource(name.c_str(), reinterpret_cast<const void *>(buffer.data), static_cast<mjtSize>(nbytes), vfs->vfs, reinterpret_cast<char *>(error_out.data()), static_cast<size_t>(nerror)); });
+  return std::make_tuple(answer, error_out.release());
+}
+FINE_NIF(mju_writeResource, 0);
+
 // Create a thread pool with nthread worker threads.
 fine::Atom mju_threadpool(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Data> d, int64_t nthread) {
   exmujoco::call([&] { ::mju_threadpool(d->data, static_cast<int>(nthread)); });

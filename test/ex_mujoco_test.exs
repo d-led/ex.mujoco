@@ -128,6 +128,167 @@ defmodule ExMujocoTest do
     end
   end
 
+  describe "a sensor's history" do
+    @history """
+    <mujoco>
+      <worldbody>
+        <body name="arm" pos="0 0 0">
+          <joint name="j" type="hinge" axis="0 1 0"/>
+          <geom name="arm_geom" pos="0.1 0 0" size="0.05" mass="1"/>
+        </body>
+      </worldbody>
+      <sensor>
+        <jointpos name="angle" joint="j" nsample="4" interp="linear"/>
+      </sensor>
+    </mujoco>
+    """
+
+    setup do
+      {:ok, model} = ExMujoco.load_string(@history)
+      %{model: model, data: ExMujoco.data(model)}
+    end
+
+    test "a time between two samples is their linear interpolation", %{data: data} do
+      samples =
+        for _ <- 1..6 do
+          # A step reads the sensors at the time it starts from and then
+          # advances the clock, so the sample belongs to the time before it.
+          sample = {ExMujoco.Data.time(data), angle(data)}
+          ExMujoco.step(data)
+          sample
+        end
+
+      [{t0, v0}, {t1, v1}] = Enum.take(samples, -2)
+
+      assert [between] =
+               ExMujoco.read_sensor(data, 0, (t0 + t1) / 2, 1) |> ExMujoco.Tensor.to_list()
+
+      assert_in_delta between, (v0 + v1) / 2, 1.0e-12
+    end
+
+    test "the interpolation the sensor names is what -1 asks for", %{data: data} do
+      for _ <- 1..6, do: ExMujoco.step(data)
+
+      time = ExMujoco.Data.time(data) - 0.001
+
+      assert ExMujoco.read_sensor(data, 0, time, -1) == ExMujoco.read_sensor(data, 0, time, 1)
+    end
+
+    test "a sensor that keeps no history answers its current reading", %{model: model} do
+      xml = String.replace(@history, ~s( nsample="4" interp="linear"), "")
+      {:ok, plain} = ExMujoco.load_string(xml)
+      data = ExMujoco.data(plain)
+
+      for _ <- 1..6, do: ExMujoco.step(data)
+
+      current = ExMujoco.Data.sensordata(data) |> ExMujoco.Tensor.to_list()
+
+      assert ExMujoco.read_sensor(data, 0, ExMujoco.Data.time(data), 1)
+             |> ExMujoco.Tensor.to_list() == current
+
+      assert ExMujoco.Model.sensor_history(model) |> ExMujoco.Tensor.to_list() == [[4, 1]]
+    end
+
+    test "a sensor the model does not have is refused, naming the count", %{data: data} do
+      error = assert_raise ArgumentError, fn -> ExMujoco.read_sensor(data, 7, 0.0, 1) end
+
+      assert error.message =~ "sensor 7 is not in this model: it has 1 sensor(s)"
+    end
+  end
+
+  describe "seeding a history buffer" do
+    @seeded """
+    <mujoco>
+      <worldbody>
+        <body name="arm" pos="0 0 0">
+          <joint name="j" type="hinge" axis="0 1 0"/>
+          <geom name="arm_geom" size="0.1" mass="1"/>
+        </body>
+      </worldbody>
+      <actuator>
+        <motor name="motor" joint="j" nsample="4" interp="linear"/>
+      </actuator>
+      <sensor>
+        <jointpos name="angle" joint="j" nsample="4" interp="linear"/>
+      </sensor>
+    </mujoco>
+    """
+
+    @times [0.0, 0.01, 0.02, 0.03]
+    @values [1.0, 2.0, 3.0, 4.0]
+
+    setup do
+      {:ok, model} = ExMujoco.load_string(@seeded)
+      %{model: model, data: ExMujoco.data(model)}
+    end
+
+    test "an actuator's control history is what the samples say", %{model: model, data: data} do
+      :ok = ExMujoco.init_ctrl_history(data, 0, binary(@times), binary(@values))
+
+      assert ExMujoco.Api.mj_readCtrl(model, data, 0, 0.015, 1) == 2.5
+    end
+
+    test "a sensor's history is what the samples say", %{data: data} do
+      :ok = ExMujoco.init_sensor_history(data, 0, binary(@times), binary(@values), 0.0)
+
+      assert ExMujoco.read_sensor(data, 0, 0.015, 1) |> ExMujoco.Tensor.to_list() == [2.5]
+    end
+
+    test "a sample array of another length is refused, by the count the model states", %{
+      data: data
+    } do
+      error =
+        assert_raise ArgumentError, fn ->
+          ExMujoco.init_ctrl_history(data, 0, nil, binary([1.0, 2.0]))
+        end
+
+      assert error.message =~ "expected 4 float64 values, got 16 bytes"
+    end
+
+    test "no times keeps the times the buffer holds", %{model: model, data: data} do
+      :ok = ExMujoco.init_ctrl_history(data, 0, binary(@times), binary(@values))
+      :ok = ExMujoco.init_ctrl_history(data, 0, nil, binary([5.0, 6.0, 7.0, 8.0]))
+
+      assert ExMujoco.Api.mj_readCtrl(model, data, 0, 0.015, 1) == 6.5
+    end
+
+    test "a buffer the model does not have is refused, naming what is missing" do
+      xml = String.replace(@seeded, ~s( nsample="4" interp="linear"), "")
+      {:ok, plain} = ExMujoco.load_string(xml)
+
+      error =
+        assert_raise ArgumentError, fn ->
+          ExMujoco.init_ctrl_history(ExMujoco.data(plain), 0, nil, binary(@values))
+        end
+
+      assert error.message =~ "actuator 0 has no history buffer"
+    end
+  end
+
+  describe "a state of another signature" do
+    setup do
+      {:ok, model} = ExMujoco.load_xml(@fixture)
+      %{model: model, data: ExMujoco.data(model)}
+    end
+
+    test "is the elements the signature names out of a wider one", %{data: data} do
+      ExMujoco.forward(data)
+      whole = ExMujoco.state(data, State.integration())
+
+      extracted = ExMujoco.extract_state(data, whole, State.integration(), State.physics())
+
+      assert extracted == ExMujoco.state(data, State.physics())
+    end
+
+    test "a state of another length is refused", %{data: data} do
+      assert_raise ArgumentError, fn ->
+        ExMujoco.extract_state(data, <<0.0::float-64>>, State.integration(), State.physics())
+      end
+    end
+  end
+
+  defp binary(numbers), do: for(value <- numbers, into: <<>>, do: <<value::float-64-native>>)
+
   defp angle(data) do
     data |> ExMujoco.Data.qpos() |> ExMujoco.Tensor.to_list() |> hd()
   end

@@ -51,6 +51,17 @@ defmodule ExMujoco.VfsTest do
       assert Api.mj_addBufferVFS(vfs, "one.bin", <<4, 5, 6>>, 3) == 2
     end
 
+    test "a resource written to a path lands there as the bytes given", %{dir: dir} do
+      path = Path.join(dir, "written.stl")
+      bytes = "solid\n"
+
+      {written, _error} =
+        Api.mju_writeResource(path, bytes, byte_size(bytes), ExMujoco.Vfs.new(), 512)
+
+      assert written == byte_size(bytes)
+      assert File.read!(path) == bytes
+    end
+
     test "the reference lives as long as a process holds it, not the one that made it", %{
       dir: dir
     } do

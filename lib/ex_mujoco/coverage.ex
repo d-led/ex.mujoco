@@ -523,7 +523,13 @@ defmodule ExMujoco.Coverage do
     name = "read sensor data"
 
     if "sensordata" in data.readable and "nsensordata" in model.readable do
-      capability(name, :yes, "`ExMujoco.Data.sensordata/1` with `ExMujoco.Model.nsensordata/1`")
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.Data.sensordata/1` with `ExMujoco.Model.nsensordata/1`; a sensor with " <>
+          "`nsample` keeps a history, and `ExMujoco.read_sensor/4` reads it at any time " <>
+          "the buffer holds, interpolated"
+      )
     else
       capability(name, :no, "`sensordata` or `nsensordata` is not exposed")
     end

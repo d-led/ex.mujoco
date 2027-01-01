@@ -219,6 +219,18 @@ const mjtNum *as_mjtNum(const ErlNifBinary &binary, size_t expected) {
   return reinterpret_cast<const mjtNum *>(binary.data);
 }
 
+// A float64 binary the caller may leave out: `nil` is the null pointer the
+// signature says means "the buffer's own", and anything else is checked against
+// the length the model states.
+const mjtNum *optional_mjtNum(const std::variant<ErlNifBinary, fine::Atom> &argument,
+                             size_t expected) {
+  if (std::holds_alternative<ErlNifBinary>(argument)) {
+    return as_mjtNum(std::get<ErlNifBinary>(argument), expected);
+  }
+
+  return nullptr;
+}
+
 }  // namespace
 }  // namespace exmujoco
 
@@ -351,6 +363,144 @@ fine::Term contact_force(ErlNifEnv *env, fine::ResourcePtr<Data> handle,
                                sizeof(force));
 }
 FINE_NIF(contact_force, 0);
+
+// ---------------------------------------------------------------------- history
+
+// `mj_readSensor` answers a pointer, not numbers: into `sensordata` when the
+// sensor keeps no history, into the history when the time is a sample it holds,
+// and into a buffer it is given when it interpolates. A NIF answers one thing,
+// so the buffer `sensor_dim` sizes is allocated here and the numbers are copied
+// out of whichever pointer says where they are.
+fine::Term read_sensor(ErlNifEnv *env, fine::ResourcePtr<Data> handle, int64_t id,
+                       double time, int64_t interp) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjModel *model = handle->model->model;
+    int sensor = static_cast<int>(id);
+
+    if (sensor < 0 || sensor >= model->nsensor) {
+      throw std::invalid_argument("sensor " + std::to_string(sensor) +
+                                  " is not in this model: it has " +
+                                  std::to_string(model->nsensor) + " sensor(s)");
+    }
+
+    int dim = model->sensor_dim[sensor];
+    std::vector<mjtNum> interpolated(static_cast<size_t>(dim), 0.0);
+
+    const mjtNum *values = exmujoco::call([&] {
+      return ::mj_readSensor(model, handle->data, sensor, time, interpolated.data(),
+                             static_cast<int>(interp));
+    });
+
+    const mjtNum *answer = values != nullptr ? values : interpolated.data();
+
+    return fine::make_new_binary(env, reinterpret_cast<const char *>(answer),
+                                 sizeof(mjtNum) * static_cast<size_t>(dim));
+  });
+}
+FINE_NIF(read_sensor, 0);
+
+// `mj_initCtrlHistory` fills an actuator's history buffer from the samples the
+// caller gives; either array may be absent, and the buffer's own is used. The
+// buffer is `actuator_history[2*id]` samples long — a length only the model
+// knows, which is why the NIF reads it and checks the binaries against it.
+fine::Atom init_ctrl_history(ErlNifEnv *env, fine::ResourcePtr<Data> handle, int64_t id,
+                             std::variant<ErlNifBinary, fine::Atom> times,
+                             std::variant<ErlNifBinary, fine::Atom> values) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjModel *model = handle->model->model;
+    int actuator = static_cast<int>(id);
+
+    if (actuator < 0 || actuator >= model->nactuator) {
+      throw std::invalid_argument("actuator " + std::to_string(actuator) +
+                                  " is not in this model: it has " +
+                                  std::to_string(model->nactuator) + " actuator(s)");
+    }
+
+    int samples = model->actuator_history[2 * actuator];
+
+    if (samples == 0) {
+      throw std::invalid_argument("actuator " + std::to_string(actuator) +
+                                  " has no history buffer");
+    }
+
+    size_t count = static_cast<size_t>(samples);
+    const mjtNum *given_times = exmujoco::optional_mjtNum(times, count);
+    const mjtNum *given_values = exmujoco::optional_mjtNum(values, count);
+
+    exmujoco::call([&] {
+      ::mj_initCtrlHistory(model, handle->data, actuator, given_times, given_values);
+    });
+
+    return exmujoco::ok();
+  });
+}
+FINE_NIF(init_ctrl_history, 0);
+
+// `mj_initSensorHistory` is the sensor's, with `dim` numbers per sample and a
+// `phase` for the interval sensors: the buffer is `sensor_history[2*id]`
+// samples long, so `values` holds that many `sensor_dim` numbers.
+fine::Atom init_sensor_history(ErlNifEnv *env, fine::ResourcePtr<Data> handle, int64_t id,
+                               std::variant<ErlNifBinary, fine::Atom> times,
+                               std::variant<ErlNifBinary, fine::Atom> values,
+                               double phase) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjModel *model = handle->model->model;
+    int sensor = static_cast<int>(id);
+
+    if (sensor < 0 || sensor >= model->nsensor) {
+      throw std::invalid_argument("sensor " + std::to_string(sensor) +
+                                  " is not in this model: it has " +
+                                  std::to_string(model->nsensor) + " sensor(s)");
+    }
+
+    int samples = model->sensor_history[2 * sensor];
+
+    if (samples == 0) {
+      throw std::invalid_argument("sensor " + std::to_string(sensor) +
+                                  " has no history buffer");
+    }
+
+    const mjtNum *given_times = exmujoco::optional_mjtNum(times, static_cast<size_t>(samples));
+    const mjtNum *given_values = exmujoco::optional_mjtNum(
+        values, static_cast<size_t>(samples) * static_cast<size_t>(model->sensor_dim[sensor]));
+
+    exmujoco::call([&] {
+      ::mj_initSensorHistory(model, handle->data, sensor, given_times, given_values, phase);
+    });
+
+    return exmujoco::ok();
+  });
+}
+FINE_NIF(init_sensor_history, 0);
+
+// `mj_extractState` picks the elements of one signature out of a state read
+// with another: a saved state, a state from a model that has since gained an
+// element. The destination is `mj_stateSize` numbers, which the NIF allocates.
+fine::Term extract_state(ErlNifEnv *env, fine::ResourcePtr<Data> handle, ErlNifBinary state,
+                         int64_t src_signature, int64_t dst_signature) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjModel *model = handle->model->model;
+
+    int src_size = exmujoco::call([&] {
+      return ::mj_stateSize(model, static_cast<int>(src_signature));
+    });
+    const mjtNum *source = exmujoco::as_mjtNum(state, static_cast<size_t>(src_size));
+
+    int dst_size = exmujoco::call([&] {
+      return ::mj_stateSize(model, static_cast<int>(dst_signature));
+    });
+    std::vector<mjtNum> extracted(static_cast<size_t>(dst_size), 0.0);
+
+    exmujoco::call([&] {
+      ::mj_extractState(model, source, static_cast<int>(src_signature), extracted.data(),
+                        static_cast<int>(dst_signature));
+    });
+
+    return fine::make_new_binary(env, reinterpret_cast<const char *>(extracted.data()),
+                                 sizeof(mjtNum) * extracted.size());
+  });
+}
+FINE_NIF(extract_state, 0);
 
 // ---------------------------------------------------------------------- rendering
 

@@ -85,18 +85,22 @@ defmodule ExMujoco.CoverageClangTest do
     refute Map.has_key?(disagreeing, "mjr_rectangle")
   end
 
-  test "where they disagree, the generator is the stricter — a buffer of unstated length", %{
+  test "where they disagree, the call is one the overrides hold back on purpose", %{
     cross_check: cross_check
   } do
-    disagreeing = Map.new(cross_check.disagreements, &{&1.name, &1})
+    held_back =
+      @project
+      |> Path.join("c_src/overrides.json")
+      |> File.read!()
+      |> JSON.decode!()
+      |> Map.fetch!("except")
 
-    # `mj_initCtrlHistory(m, d, id, times, values)` decays every buffer to one
-    # pointer in clang's type, so clang sees nothing to check; the generator
-    # leaves it out, because `times` is as long as `m->actuator_history[2*id]`
-    # says — a field indexed by a parameter, which no expression over the
-    # parameters names.
-    assert disagreeing["mj_initCtrlHistory"].generator == false
-    assert disagreeing["mj_initCtrlHistory"].clang == :bindable
+    disagreeing = Enum.map(cross_check.disagreements, & &1.name)
+
+    # Nothing is left unbound because the two readings argue: each of these the
+    # generator would bind and `except` names with its reason.
+    assert disagreeing != []
+    assert Enum.all?(disagreeing, &Map.has_key?(held_back, &1))
   end
 
   test "the metadata is what clang sees, function for function", %{cross_check: cross_check} do

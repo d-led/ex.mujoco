@@ -37,20 +37,33 @@ struct Model {
   }
 };
 
-// An mjSpec, owned: the editable description a model is compiled from. A spec
-// outlives the models compiled from it, and is the thing an edit is made to;
-// `spec.cpp` addresses its elements by name, because a pointer into the tree
-// would dangle at the next delete or re-parent.
+// An mjSpec, owned — or borrowed from the spec that owns it.
+//
+// A spec is the editable description a model is compiled from. It outlives the
+// models compiled from it, and is the thing an edit is made to; `spec.cpp`
+// addresses its elements by name, because a pointer into the tree would dangle
+// at the next delete or re-parent.
+//
+// A spec that MuJoCo attached into another is owned by that one and freed with
+// it: `mjs_getSpec`, `mjs_getOriginSpec` and `mjs_findSpec` answer such a spec,
+// and a handle that freed it would leave the parent with a child it no longer
+// has. So a borrowed handle keeps the owner alive through `owner` and frees
+// nothing, which is the same rule `Element` holds its spec by.
 struct Spec {
   mjSpec *spec;
+  bool owned;
+  fine::ResourcePtr<Spec> owner;
 
-  explicit Spec(mjSpec *s) : spec(s) {}
+  explicit Spec(mjSpec *s) : spec(s), owned(true), owner() {}
+
+  Spec(fine::ResourcePtr<Spec> parent, mjSpec *child)
+      : spec(child), owned(false), owner(std::move(parent)) {}
 
   Spec(const Spec &) = delete;
   Spec &operator=(const Spec &) = delete;
 
   ~Spec() {
-    if (spec != nullptr) {
+    if (owned && spec != nullptr) {
       mj_deleteSpec(spec);
     }
   }

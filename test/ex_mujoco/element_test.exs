@@ -14,6 +14,16 @@ defmodule ExMujoco.ElementTest do
   </mujoco>
   """
 
+  @child """
+  <mujoco model="sub">
+    <worldbody>
+      <body name="other" pos="1 2 3">
+        <frame name="f"><geom name="other_geom" size="0.1" mass="1"/></frame>
+      </body>
+    </worldbody>
+  </mujoco>
+  """
+
   setup do
     {:ok, spec} = Spec.parse_string(@xml)
     %{spec: spec}
@@ -125,6 +135,44 @@ defmodule ExMujoco.ElementTest do
       # The process that made the spec is gone; the element it named is not.
       assert Api.mjs_getParent(arm) != nil
     end
+  end
+
+  describe "an element's place in the tree" do
+    test "the name it was found by is the name it answers", %{spec: spec} do
+      arm = Api.mjs_findBody(spec, "arm")
+
+      assert ExMujoco.Element.name(arm) == "arm"
+    end
+
+    test "the spec it is in is the handle it was found through", %{spec: spec} do
+      arm = Api.mjs_findBody(spec, "arm")
+
+      assert ExMujoco.Element.spec(arm) == spec
+    end
+
+    test "an attached element is in the parent's spec, and comes from the child's" do
+      parent = spec!(@xml)
+      {:ok, child} = Spec.parse_string(@child)
+      frame = Api.mjs_findElement(child, Types.Obj.frame(), "f")
+      arm = Api.mjs_findBody(parent, "arm")
+
+      attached = Api.mjs_attach(arm, frame, "sub_", "")
+
+      # MuJoCo moved the frame into the parent's tree under its new name, so the
+      # origin spec is the one that defined it, not the one that holds it now.
+      assert ExMujoco.Element.name(attached) == "sub_f"
+      assert ExMujoco.Element.spec(attached) == parent
+
+      origin = ExMujoco.Element.origin_spec(attached)
+
+      refute origin == parent
+      assert Spec.get(origin, :body, "other", :pos) == [1.0, 2.0, 3.0]
+    end
+  end
+
+  defp spec!(xml) do
+    {:ok, spec} = Spec.parse_string(xml)
+    spec
   end
 
   defp geoms(spec), do: walk(spec, Api.mjs_firstElement(spec, Types.Obj.geom()))

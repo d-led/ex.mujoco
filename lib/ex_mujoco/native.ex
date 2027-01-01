@@ -2281,6 +2281,9 @@ defmodule ExMujoco.Native do
 
   def mjp_resourceProviderCount(), do: :erlang.nif_error(:nif_not_loaded)
 
+  def mju_writeResource(_name, _buffer, _nbytes, _vfs, _nerror),
+    do: :erlang.nif_error(:nif_not_loaded)
+
   def mju_threadpool(_d, _nthread), do: :erlang.nif_error(:nif_not_loaded)
 
   def mjs_attach(_parent, _child, _prefix, _suffix), do: :erlang.nif_error(:nif_not_loaded)
@@ -2603,6 +2606,18 @@ defmodule ExMujoco.Native do
 
   def contact_force(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
 
+  def read_sensor(_argument1, _argument2, _argument3, _argument4),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def init_ctrl_history(_argument1, _argument2, _argument3, _argument4),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def init_sensor_history(_argument1, _argument2, _argument3, _argument4, _argument5),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def extract_state(_argument1, _argument2, _argument3, _argument4),
+    do: :erlang.nif_error(:nif_not_loaded)
+
   def version(), do: :erlang.nif_error(:nif_not_loaded)
 
   def header_version(), do: :erlang.nif_error(:nif_not_loaded)
@@ -2668,4 +2683,14 @@ defmodule ExMujoco.Native do
   def camera_new(), do: :erlang.nif_error(:nif_not_loaded)
 
   def perturb_new(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def element_name(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def element_spec(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def element_origin_spec(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def spec_find_spec(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def spec_timer(_argument1), do: :erlang.nif_error(:nif_not_loaded)
 end

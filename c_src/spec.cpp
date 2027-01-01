@@ -27,6 +27,7 @@
 #include <cstring>
 #include <stdexcept>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include <fine.hpp>
@@ -902,5 +903,79 @@ fine::Atom spec_delete(ErlNifEnv *env, fine::ResourcePtr<Spec> spec, int64_t typ
   });
 }
 FINE_NIF(spec_delete, 0);
+
+// --------------------------------------------------- the tree around a spec
+
+// A spec MuJoCo answered as the handle to hold: the same handle when it is the
+// spec the caller already holds, a borrowed one when it is an attached child —
+// the parent owns that and frees it, so the handle keeps the parent alive and
+// frees nothing.
+std::variant<fine::ResourcePtr<Spec>, fine::Atom> spec_handle(
+    const fine::ResourcePtr<Spec> &owner, mjSpec *answered) {
+  if (answered == nullptr) {
+    return fine::Atom("nil");
+  }
+
+  if (answered == owner->spec) {
+    return owner;
+  }
+
+  return fine::make_resource<Spec>(owner, answered);
+}
+
+// `mjs_getSpec(element)`: the spec the element is in, which after an attach
+// into another spec is the one it was attached to.
+std::variant<fine::ResourcePtr<Spec>, fine::Atom> element_spec(
+    ErlNifEnv *, fine::ResourcePtr<exmujoco::Element> element) {
+  mjSpec *found = exmujoco::call([&] { return ::mjs_getSpec(element->element); });
+  return spec_handle(element->spec, found);
+}
+FINE_NIF(element_spec, 0);
+
+// `mjs_getOriginSpec(element)`: the spec that originally defined the element —
+// the attached child, after an attach, which the parent owns.
+std::variant<fine::ResourcePtr<Spec>, fine::Atom> element_origin_spec(
+    ErlNifEnv *, fine::ResourcePtr<exmujoco::Element> element) {
+  mjSpec *found = exmujoco::call([&] { return ::mjs_getOriginSpec(element->element); });
+  return spec_handle(element->spec, found);
+}
+FINE_NIF(element_origin_spec, 0);
+
+// `mjs_findSpec(spec, name)`: a spec attached into this one, by name.
+std::variant<fine::ResourcePtr<Spec>, fine::Atom> spec_find_spec(
+    ErlNifEnv *, fine::ResourcePtr<Spec> spec, std::string name) {
+  mjSpec *found =
+      exmujoco::call([&] { return ::mjs_findSpec(spec->spec, name.c_str()); });
+  return spec_handle(spec, found);
+}
+FINE_NIF(spec_find_spec, 0);
+
+// `mjs_getName(element)`: MuJoCo answers the element's `mjString`, which is its
+// own type across the library boundary, so `mjs_getString` is what reads it.
+std::variant<std::string, fine::Atom> element_name(ErlNifEnv *,
+                                                    fine::ResourcePtr<exmujoco::Element> element) {
+  const char *name = exmujoco::call(
+      [&] { return ::mjs_getString(::mjs_getName(element->element)); });
+
+  if (name == nullptr) {
+    return fine::Atom("nil");
+  }
+
+  return std::string(name);
+}
+FINE_NIF(element_name, 0);
+
+// `mjs_getTimer(spec)`: how long the last compile took, per `mjtCTimer`.
+fine::Term spec_timer(ErlNifEnv *env, fine::ResourcePtr<Spec> spec) {
+  const double *timers = exmujoco::call([&] { return ::mjs_getTimer(spec->spec); });
+
+  if (timers == nullptr) {
+    throw std::runtime_error("mjs_getTimer answered nothing for a spec");
+  }
+
+  return fine::make_new_binary(env, reinterpret_cast<const char *>(timers),
+                               sizeof(double) * mjNCTIMER);
+}
+FINE_NIF(spec_timer, 0);
 
 }  // namespace

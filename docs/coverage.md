@@ -10,11 +10,11 @@ disagrees with the headers.
 
 | MuJoCo functions | 539 |
 | --- | --- |
-| bound 1:1 by the generator | 411 |
-| bound by hand | 18 |
-| not bound | 110 |
+| bound 1:1 by the generator | 412 |
+| bound by hand | 27 |
+| not bound | 100 |
 | not bound, a signature a NIF can carry — held back by an override | 14 |
-| not bound, a signature a NIF cannot — a decision per function | 96 |
+| not bound, a signature a NIF cannot — a decision per function | 86 |
 
 
 ### Bound by hand
@@ -38,6 +38,10 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `set_state/3` — reads a buffer whose length `state_size` fixed; checked here
 * `data_state_size/2` — the same count, asked of the data `put_state` is given
 * `contact_force/2` — writes six numbers into a caller's array; allocated here
+* `read_sensor/4` — answers a pointer, into the data or into a result buffer only it writes; the buffer sensor_dim sizes is allocated here and the numbers copied out
+* `init_ctrl_history/4` — the two arrays are actuator_history[2*id] samples long — a length no signature states
+* `init_sensor_history/5` — the same for a sensor, with sensor_dim numbers per sample and a phase
+* `extract_state/4` — writes a state of another signature into a buffer mj_stateSize sizes; allocated here
 * `version/0` — the library's own version, checked against the headers at load time
 * `header_version/0` — the header's version, for the same check
 * `renderer_available/0` — the question a caller asks before rendering; the answer is this package's own (is there an OpenGL context here), not one MuJoCo declares
@@ -66,6 +70,11 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 * `renderer_context/1` — the render context a renderer owns, borrowed the same way
 * `camera_new/0` — a camera of the caller's own, made with mjv_defaultCamera and freed with the reference
 * `perturb_new/0` — a perturbation of the caller's own, made with mjv_defaultPerturb and freed with the reference
+* `element_name/1` — MuJoCo answers the element's mjString, its own type across the boundary: mjs_getString reads it and the answer is a binary
+* `element_spec/1` — the spec the element is in: the handle the element already holds, or a borrowed handle on the attached child the parent owns
+* `element_origin_spec/1` — the spec that originally defined the element, borrowed the same way
+* `spec_find_spec/2` — a spec attached into this one, by name, borrowed the same way
+* `spec_timer/1` — mjNCTIMER seconds the compiler wrote for the last compile; the array is copied out into a binary
 
 
 ### Not bound
@@ -109,20 +118,20 @@ why.
 | --- | --- |
 | Plugins | 14 |
 | Attribute setters | 11 |
-| Error and memory | 10 |
 | Initialization | 10 |
+| Error and memory | 9 |
 | UI framework | 8 |
-| Resources | 7 |
-| Support | 6 |
+| Resources | 6 |
 | Spec utilities | 5 |
-| Attribute getters | 4 |
-| Find and get utilities | 4 |
 | OpenGL rendering | 4 |
+| Attribute getters | 3 |
 | Signed Distance Functions | 3 |
 | Visualization | 3 |
 | Interaction | 2 |
+| Support | 2 |
 | Decompositions / Solvers | 1 |
 | Element initialization | 1 |
+| Find and get utilities | 1 |
 | Miscellaneous | 1 |
 | Parse and compile | 1 |
 | Virtual file system | 1 |
@@ -132,20 +141,23 @@ Decisions worth naming:
 
 * `mj_copyData` — it answers the destination it was given, and a handle to a data block you already hold is not a useful answer; copying state is `state/2` and `put_state/3`
 * `mj_copyModel` — it answers the destination it was given, as `mj_copyData` does: a handle to a model you already hold is not a useful answer — `load_xml/1` and `mj_loadModelBuffer` make models
-* `mj_initCtrlHistory` — its times and values buffers are sized by the model's per-actuator history array (`actuator_history[2*id]`), a length no signature and no count of the model states
-* `mj_initSensorHistory` — its times and values buffers are sized by the model's per-sensor history array (`sensor_history[2*id]`) and `sensor_dim`, lengths no signature states
+* `mj_defaultOption, mj_defaultVisual, mj_defaultLROpt, mjs_defaultOrientation, mjr_defaultRendererInfo, mjr_getRendererInfo, mju_getLogConfig, mj_setLengthRange, mj_addContact, mjs_resolveOrientation, mjs_getCompiler, mjs_getPluginAttributes, mjs_setPluginAttributes, mjs_setUserValue, mjs_setUserValueWithCleanup, mjs_getUserValue, mjv_initGeom, mjv_connector, mjv_defaultFigure, mjv_averageCamera, mjv_camera2GLCamera, mjr_figure, mju_setLogConfig, mjr_findRect` — each takes or answers a C struct by pointer or by value — `mjOption`, `mjVisual`, `mjLROpt`, `mjContact`, `mjsOrientation`, `mjvGLCamera`, `mjLogConfig` — and what a struct means here is its fields: the options are `ExMujoco.Spec.set_option/2`, an element's fields are `ExMujoco.Spec.set/4`, and `mjrRect` alone crosses as the tuple of its fields, because the viewport calls take it by value
 * `mj_loadXML, mj_parseXMLString without a spec` — `ExMujoco.load_xml/1` and `load_string/1` compile straight to a model; `ExMujoco.Spec.parse_xml/1` and `parse_string/1` keep the spec, which is what an in-memory edit starts from
 * `mj_stackAllocByte` — it allocates from the mjData stack, which only MuJoCo's own calls do — as with `mj_markStack` and `mj_freeStack`
 * `mj_stackAllocInt` — it allocates from the mjData stack, which only MuJoCo's own calls do
 * `mj_stackAllocNum` — it allocates from the mjData stack, which only MuJoCo's own calls do
+* `mjp_defaultPlugin, mjp_registerPlugin, mjp_getPlugin, mjp_getPluginAtSlot, mjp_defaultDecoder, mjp_registerDecoder, mjp_findDecoder, mjp_defaultEncoder, mjp_registerEncoder, mjp_findEncoder, mjp_defaultResourceProvider, mjp_registerResourceProvider, mjp_getResourceProvider, mjp_getResourceProviderAtSlot, mjc_getSDF` — a plugin, decoder, encoder or resource provider is a C struct of function pointers, filled in C: an Elixir value cannot be one, and a handle to a registered one would have nothing to call. `mj_loadPluginLibrary/1` is bound — a library registers what it exports; what is not here is building one from Elixir
 * `mjs element handles` — an element of a spec crosses as a reference: `mjs_findBody/2` or `mjs_addGeom/2` answers one, `mjs_asBody/1` turns the base `mjsElement` into a body, and the handle keeps the spec it came from alive. `mjs_delete/2` frees an element a handle still points at — MuJoCo's own rule, whose Python bindings hand out the same borrowed pointers — which is why `ExMujoco.Spec`, addressing elements by kind and name, stays the safer way to edit a spec
-* `mjs_findSpec` — an attached spec is its parent's, the same ownership as `mjs_getOriginSpec`
-* `mjs_getOriginSpec` — it answers the spec that originally defined an attached element, which its parent owns: handed out as a `Spec` handle it would free the parent's child — a borrowed-spec handle is a change to the resource model, not a binding
-* `mjs_getSpec` — the element handle already holds the spec it came from — `ExMujoco.Api.mjs_findBody(spec, name)` — so the getter would hand back what the caller passed, and `ExMujoco.Spec` addresses elements by kind and name
+* `mjs_setDouble, mjs_setFloat, mjs_setInt, mjs_setBuffer, mjs_setString, mjs_setStringVec, mjs_setInStringVec, mjs_appendString, mjs_appendIntVec, mjs_appendFloatVec, mjs_getString, mjs_getDouble` — each takes a raw pointer to one field of one element — the address of a `mjString*`, a `mjDoubleVec*`, inside a struct the tree owns — which no NIF can make up. What they do is what `ExMujoco.Spec` does: a field addressed by element kind, element name and field name, through the tables built from `mjspecmacro.h`, and `c_src/spec.cpp` calls these very functions
+* `mju_boxQPmalloc` — it allocates `mju_boxQP`'s arrays with `mju_malloc`; `mju_boxQP` is bound and takes them from the caller
+* `mju_error, mju_info, mju_warning` — variadic `printf`-style, and a NIF has a fixed arity. MuJoCo's own errors arrive as `ExMujoco.Error`, through the log handler the NIF installs, and the text a warning number names is `mju_warningText/2`
+* `mju_free` — the pair of `mju_malloc`: the BEAM owns the memory a NIF answers
 * `mju_malloc` — a C allocator: a NIF answers binaries and the BEAM owns its memory
+* `mju_openResource, mju_closeResource, mju_readResource, mju_getResourceDir, mju_isModifiedResource, mju_decodeResource, mju_message, mju_getXMLDependencies` — they take an `mjResource` — the handle a resource provider makes when it opens a name — and the providers are plugins. A model or spec is read through a VFS or a file, which is what `mj_loadModel`, `mj_parse` and `ExMujoco.Vfs` do
 * `mju_printMatSparse, mju_sparse2dense, mju_sym2dense` — a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored
 * `mju_setLogHandler` — it installs a log handler from C: the NIF installs its own to catch MuJoCo errors, and Elixir's loggers are the way to hear them
 * `mju_strncpy` — a C string copy: strings cross as binaries and Elixir copies them
+* `mjui_add, mjui_addToSection, mjui_render, mjui_resize, mjui_update, mjui_event, mjui_themeColor, mjui_themeSpacing` — MuJoCo's simulation UI: an `mjUI` of `mjuiDef` items drawn in a GL window, driven by `mjuiState` from its event loop. This package draws offscreen through `ExMujoco.Renderer` and has no window for the UI to live in
 * `mjv_copyData` — the same as `mj_copyData`: it answers the destination it was given; the data belongs to a model here (`data/1`), and copying state is `state/2` and `put_state/3`
 
 ## Answered as a reference
