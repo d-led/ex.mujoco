@@ -941,20 +941,15 @@ defmodule ExMujoco.Coverage do
     end
   end
 
-  defp xml_dependencies(bound) do
-    name = "know which files a model needs"
-
-    if bound?(bound, "mju_getXMLDependencies") do
-      capability(
-        name,
-        :yes,
-        "`ExMujoco.xml_dependencies/1` — the XML itself, what it includes or names as a " <>
-          "`<model>`, and the meshes, textures and height fields its assets name, resolved " <>
-          "against the model's directory: what to put in an `ExMujoco.Vfs` to load it from memory"
-      )
-    else
-      capability(name, :no, "`mju_getXMLDependencies` is not bound")
-    end
+  defp xml_dependencies(_bound) do
+    capability(
+      "know which files a model needs",
+      :no,
+      "`mju_getXMLDependencies` fills an `mjStringVec` — a `std::vector<std::string>`, whose " <>
+        "layout is the C++ library's own: MuJoCo's Linux library is built with libc++ and a NIF " <>
+        "with libstdc++, so a container of that type cannot cross. What a model names is read " <>
+        "from its `<asset>` elements, and `ExMujoco.Vfs` is how the files are supplied"
+    )
   end
 
   defp render(bound, renderer?) do

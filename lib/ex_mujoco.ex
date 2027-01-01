@@ -124,28 +124,6 @@ defmodule ExMujoco do
   end
 
   @doc """
-  The files an MJCF or URDF names — `mju_getXMLDependencies`.
-
-  The list is the file itself, the files it `<include>`s or names as `<model>`s,
-  and the meshes, textures and height fields its assets name, resolved against
-  the model's directory and in the order of their own file names. It is how a
-  caller sees what a model needs to be complete — and what to put into an
-  `ExMujoco.Vfs` to load the same model with no disk at all.
-
-      {:ok, files} = ExMujoco.xml_dependencies("model/scene.xml")
-
-  A file MuJoCo cannot open or parse fails the call with MuJoCo's own message,
-  as `ExMujoco.Error`.
-  """
-  @spec xml_dependencies(Path.t()) :: {:ok, [String.t()]} | {:error, Error.t()}
-  def xml_dependencies(path) when is_binary(path) do
-    ensure_compatible!()
-    {:ok, guarded(fn -> Native.xml_dependencies(path) end)}
-  rescue
-    error in Error -> {:error, error}
-  end
-
-  @doc """
   A fresh `mjData` for a model, at the model's initial state.
   """
   @spec data(model()) :: data()

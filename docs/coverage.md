@@ -11,10 +11,10 @@ disagrees with the headers.
 | MuJoCo functions | 539 |
 | --- | --- |
 | bound 1:1 by the generator | 412 |
-| bound by hand | 53 |
-| not bound | 74 |
+| bound by hand | 52 |
+| not bound | 75 |
 | not bound, a signature a NIF can carry — held back by an override | 14 |
-| not bound, a signature a NIF cannot — a decision per function | 60 |
+| not bound, a signature a NIF cannot — a decision per function | 61 |
 
 
 ### Bound by hand
@@ -29,7 +29,6 @@ and `renderer_render/4` name the two MuJoCo calls they rest on).
 
 * `load_xml/2` — the error is a caller-sized char buffer; here it is our buffer and an exception
 * `load_xml_string/2` — a parsed spec has to be compiled and freed around the model, which is a lifetime question
-* `xml_dependencies/1` — it fills an mjStringVec — a std::vector<std::string> in C++, which a NIF can build and answer as the list of files
 * `data/1` — the data block belongs to a model, so the handle holds both
 * `reset/1` — the step surface is `(data)`, because the handle carries its model
 * `forward/1` — same: `ExMujoco.forward/1` takes the data, not model and data
@@ -155,6 +154,7 @@ why.
 | Decompositions / Solvers | 1 |
 | Miscellaneous | 1 |
 | OpenGL rendering | 1 |
+| Parse and compile | 1 |
 | Virtual file system | 1 |
 
 
@@ -175,6 +175,7 @@ Decisions worth naming:
 * `mju_boxQPmalloc` — it allocates `mju_boxQP`'s arrays with `mju_malloc`; `mju_boxQP` is bound and takes them from the caller
 * `mju_error, mju_info, mju_warning` — variadic `printf`-style, and a NIF has a fixed arity. MuJoCo's own errors arrive as `ExMujoco.Error`, through the log handler the NIF installs, and the text a warning number names is `mju_warningText/2`
 * `mju_free` — the pair of `mju_malloc`: the BEAM owns the memory a NIF answers
+* `mju_getXMLDependencies` — it fills an `mjStringVec`, which in C++ is a `std::vector<std::string>`: MuJoCo's Linux library is built with libc++ and a NIF with libstdc++, so the container's layout is not one a NIF can build. The files a model names are its `<include>`, `<model>` and `<asset>` elements, and `ExMujoco.Vfs` is how they are supplied
 * `mju_malloc` — a C allocator: a NIF answers binaries and the BEAM owns its memory
 * `mju_openResource, mju_closeResource, mju_readResource, mju_getResourceDir, mju_isModifiedResource, mju_decodeResource, mju_message` — they take an `mjResource` — the handle a resource provider makes when it opens a name — and the providers are plugins. A model or spec is read through a VFS or a file, which is what `mj_loadModel`, `mj_parse` and `ExMujoco.Vfs` do
 * `mju_printMatSparse, mju_sparse2dense, mju_sym2dense` — a sparse matrix and its column indices are taken at the dense size — `nr x nc`, `n x n` — because the wrapper checks a length exactly and how many non-zeros a matrix has is a property of the data, not of the signature: MuJoCo reads the entries `rownnz`, `rowadr` and `colind` name, the rest of the binary is ignored

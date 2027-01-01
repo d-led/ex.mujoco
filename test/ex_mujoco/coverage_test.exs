@@ -548,7 +548,7 @@ defmodule ExMujoco.CoverageTest do
       assert verdict(report, "a mesh built in memory") == :partial
     end
 
-    test "the files a model needs is yes when mju_getXMLDependencies is bound" do
+    test "the files a model needs is no, and says why: an mjStringVec cannot cross" do
       report =
         judge(
           [
@@ -557,7 +557,10 @@ defmodule ExMujoco.CoverageTest do
           hand_written: ["mju_getXMLDependencies"]
         )
 
-      assert verdict(report, "know which files a model needs") == :yes
+      assert verdict(report, "know which files a model needs") == :no
+
+      capability = Enum.find(report.capabilities, &(&1.name =~ "files a model needs"))
+      assert capability.how =~ "libc++"
     end
 
     test "simulation options are no when mjOption is a by-value member no function takes" do
