@@ -414,11 +414,15 @@ defmodule ExMujoco.Coverage do
       state_io(bound),
       seed_state(data),
       actuator_command(model, data),
+      actuator_length_range(bound),
       external_force(data),
       sensors(model, data),
       contacts(bound, data),
+      contact_by_hand(bound),
       options(structs, model),
       in_memory_edit(bound, mjs, model, spec_edit?),
+      orientation_resolving(bound),
+      log_config(bound),
       vary_by_xml(bound),
       mesh_from_memory(bound),
       image_from_bytes(spec_edit?),
@@ -505,6 +509,25 @@ defmodule ExMujoco.Coverage do
     end
   end
 
+  defp actuator_length_range(bound) do
+    name = "compute an actuator's length range"
+
+    if bound?(bound, "mj_setLengthRange") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.set_length_range/3` over `mj_setLengthRange`, the options a map of " <>
+          "`mjLROpt`'s fields as `ExMujoco.default_length_range_options/0` answers them"
+      )
+    else
+      capability(
+        name,
+        :no,
+        "`mj_setLengthRange` is not bound: the length range is whatever the MJCF asked for"
+      )
+    end
+  end
+
   defp external_force(data) do
     name = "apply an external Cartesian force or torque"
 
@@ -561,6 +584,25 @@ defmodule ExMujoco.Coverage do
           :no,
           "`mjData.contact` is not exposed and `mj_contactForce` is not bound"
         )
+    end
+  end
+
+  defp contact_by_hand(bound) do
+    name = "add a contact by hand"
+
+    if bound?(bound, "mj_addContact") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.add_contact/2` — the contact is a map of `mjContact`'s fields, the shape " <>
+          "`ExMujoco.Data.contact/1` answers; `:contact_full` is the arena having no room"
+      )
+    else
+      capability(
+        name,
+        :no,
+        "`mj_addContact` is not bound: the contacts are the ones a step finds"
+      )
     end
   end
 
@@ -629,6 +671,42 @@ defmodule ExMujoco.Coverage do
           "a parameter is written by `mjs_setDouble` over an `mjsElement*` a NIF cannot make up; " <>
             "what is bound of the #{mjs.total} `mjs_*` functions is the spec's diagnostics: #{code(mjs.bound)}"
         )
+    end
+  end
+
+  defp orientation_resolving(bound) do
+    name = "resolve an MJCF orientation to a quaternion"
+
+    if bound?(bound, "mjs_resolveOrientation") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.Spec.resolve_orientation/3` — axis and angle, x and y axes, z axis or " <>
+          "Euler angles, as MJCF's `alt` attributes spell them, into the quaternion a " <>
+          "frame's `quat` field takes"
+      )
+    else
+      capability(
+        name,
+        :no,
+        "`mjs_resolveOrientation` is not bound: an orientation is the quaternion a spec field " <>
+          "holds, or the MJCF that names one"
+      )
+    end
+  end
+
+  defp log_config(bound) do
+    name = "configure MuJoCo's own log handler"
+
+    if bound?(bound, "mju_getLogConfig") and bound?(bound, "mju_setLogConfig") do
+      capability(
+        name,
+        :yes,
+        "`ExMujoco.log_config/0` and `set_log_config/1` — a map of `mjLogConfig`'s fields: " <>
+          "console, file, path and topics"
+      )
+    else
+      capability(name, :no, "`mju_getLogConfig` or `mju_setLogConfig` is not bound")
     end
   end
 

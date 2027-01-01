@@ -268,6 +268,90 @@ defmodule ExMujoco do
   def default_visual, do: guarded(fn -> Native.default_visual() end)
 
   @doc """
+  The options `mj_setLengthRange` starts from — `mj_defaultLROpt`.
+
+  A map of `mjLROpt`'s fields: `mode` which actuators to process
+  (`ExMujoco.Types.LRMode`), `useexisting` to leave an actuator that already has
+  a range alone, `uselimit` to take the range of a limited joint or tendon, and
+  `accel`, `maxforce`, `timeconst`, `timestep`, `inttotal`, `interval` and
+  `tolrange` for the simulation. `set_length_range/3` takes these for every
+  field it is not given — `mode` is muscles only, so an actuator of a gear or a
+  motor asks for `mode: ExMujoco.Types.LRMode.all()`.
+  """
+  @spec default_length_range_options() :: map()
+  def default_length_range_options, do: guarded(fn -> Native.default_length_range() end)
+
+  @doc """
+  Computes one actuator's length range and writes it into the model —
+  `mj_setLengthRange`.
+
+  `index` is one actuator (`0 .. nactuator - 1`): MuJoCo has no "all of them"
+  here, so a caller that wants every actuator loops over them. `options` names
+  the `mjLROpt` fields that differ from `default_length_range_options/0`.
+
+  This is the one call here that writes into a compiled model: the range lands
+  in `actuator_lengthrange`, and `data` is reset and stepped while the actuator
+  is simulated. `uselimit: 1` takes the range of the joint or tendon a limited
+  one transmits, without simulating; otherwise MuJoCo simulates for `inttotal`
+  seconds at `timestep` and takes the lengths reached. A simulation that does
+  not move answers `{:error, message}` with MuJoCo's own sentence.
+  """
+  @spec set_length_range(data(), non_neg_integer(), map() | Enumerable.t()) ::
+          :ok | {:error, String.t()}
+  def set_length_range(data, index, options \\ []) do
+    case guarded(fn -> Native.set_length_range(data, index, field_map(options)) end) do
+      {1, _message} -> :ok
+      {0, message} -> {:error, message}
+    end
+  end
+
+  @doc """
+  Adds one contact to the data's contact list — `mj_addContact`.
+
+  The contact is a map of `mjContact`'s fields, the shape
+  `ExMujoco.Data.contact/1` answers: `dist`, `pos` and `frame` place it,
+  `geom` names the two geoms, and `solref`, `solimp`, `friction`, `adhesion`
+  and `mu` are its parameters.
+
+  Answers `:ok` when the contact was added, and `:contact_full` when the arena
+  had no room for another — MuJoCo then raises its `CONTACT_FULL` warning,
+  which `ExMujoco.Data.warning/1` counts. MuJoCo empties the contact list at the
+  next collision pass, which `forward/1` and `mj_step1` each begin with, so a
+  contact a step is to solve for is added after `mj_step1` and before
+  `mj_step2`.
+  """
+  @spec add_contact(data(), map() | Enumerable.t()) :: :ok | :contact_full
+  def add_contact(data, contact) do
+    case guarded(fn -> Native.add_contact(data, field_map(contact)) end) do
+      0 -> :ok
+      1 -> :contact_full
+    end
+  end
+
+  @doc """
+  What MuJoCo's own log handler is set to write — `mju_getLogConfig`.
+
+  A map of `mjLogConfig`'s fields: `logto_console`, `logto_file`, `logfile` (a
+  path) and `topics` (`ExMujoco.Types.LogTopic`). It is MuJoCo's global, not a
+  model's.
+  """
+  @spec log_config() :: map()
+  def log_config, do: guarded(fn -> Native.get_log_config() end)
+
+  @doc """
+  Changes what MuJoCo's log handler writes — `mju_setLogConfig`.
+
+  `changes` names the fields it sets; the rest stay as `log_config/0` answers
+  them. MuJoCo's global, so the change holds for every model on the node.
+
+      ExMujoco.set_log_config(logto_console: false, topics: 1)
+  """
+  @spec set_log_config(map() | Enumerable.t()) :: :ok
+  def set_log_config(changes) do
+    guarded(fn -> Native.set_log_config(field_map(changes)) end)
+  end
+
+  @doc """
   The MuJoCo this package is built against, as MuJoCo spells it: `"#{@mujoco_version}"`.
 
   Compiled in from `mujoco.version`, so it answers in a dependency, where there
@@ -295,6 +379,21 @@ defmodule ExMujoco do
   # The library and the headers have to be one version; `ExMujoco.Loader` asks
   # once per node, on the first thing a caller does with a model.
   defp ensure_compatible!, do: ExMujoco.Loader.ensure_compatible!()
+
+  # A struct a caller writes is the map a struct read is: keyed by the field
+  # names MuJoCo's headers give, as atoms. A keyword list is the same map, and a
+  # name that is not an atom is refused here rather than as a decode failure
+  # inside the NIF.
+  defp field_map(changes) do
+    Map.new(changes, fn
+      {field, value} when is_atom(field) ->
+        {field, value}
+
+      {field, _value} ->
+        raise ArgumentError,
+              "the field names of a MuJoCo struct are atoms, not #{inspect(field)}"
+    end)
+  end
 
   # MuJoCo's own message, in this package's exception: see `ExMujoco.Error.wrap/1`.
   defp guarded(fun), do: Error.wrap(fun)

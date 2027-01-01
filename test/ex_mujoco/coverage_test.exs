@@ -281,6 +281,52 @@ defmodule ExMujoco.CoverageTest do
       assert verdict(report, "read contacts") == :yes
     end
 
+    test "adding a contact by hand is yes when mj_addContact is bound" do
+      report =
+        judge(
+          [
+            declaration("mj_addContact", [
+              "const mjModel *",
+              "mjData *",
+              "const mjContact *"
+            ])
+          ],
+          hand_written: ["mj_addContact"]
+        )
+
+      assert verdict(report, "add a contact by hand") == :yes
+    end
+
+    test "adding a contact by hand is no when only the step's own contacts exist" do
+      report = judge([declaration("mj_step", ["const mjModel *", "mjData *"])])
+
+      assert verdict(report, "add a contact by hand") == :no
+    end
+
+    test "computing a length range is yes when mj_setLengthRange is bound" do
+      report =
+        judge(
+          [declaration("mj_setLengthRange", ["mjModel *", "mjData *", "int", "const mjLROpt *"])],
+          hand_written: ["mj_setLengthRange"]
+        )
+
+      assert verdict(report, "compute an actuator's length range") == :yes
+    end
+
+    test "resolving an orientation is yes when mjs_resolveOrientation is bound" do
+      report =
+        judge(
+          [
+            declaration("mjs_resolveOrientation", ["double *", "mjtByte", "const char *"],
+              returns: "const char *"
+            )
+          ],
+          hand_written: ["mjs_resolveOrientation"]
+        )
+
+      assert verdict(report, "resolve an MJCF orientation to a quaternion") == :yes
+    end
+
     test "simulation options are no when mjOption is a by-value member no function takes" do
       report =
         judge([], structs: %{"mjModel" => [], "mjData" => [], "mjOption" => ["timestep"]})

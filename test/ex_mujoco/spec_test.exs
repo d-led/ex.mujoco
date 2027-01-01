@@ -426,6 +426,109 @@ defmodule ExMujoco.SpecTest do
     end
   end
 
+  describe "an orientation" do
+    test "nothing set is type quat with every axis zero" do
+      assert Spec.default_orientation() == %{
+               type: Types.Orientation.quat(),
+               axisangle: [0.0, 0.0, 0.0, 0.0],
+               xyaxes: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+               zaxis: [0.0, 0.0, 0.0],
+               euler: [0.0, 0.0, 0.0]
+             }
+    end
+
+    test "a quarter turn about x as Euler angles is the quaternion of that turn" do
+      {:ok, [w, x, y, z]} =
+        Spec.resolve_orientation(
+          %{type: Types.Orientation.euler(), euler: [90.0, 0.0, 0.0]},
+          true
+        )
+
+      assert_in_delta w, :math.cos(:math.pi() / 4), 1.0e-12
+      assert_in_delta x, :math.sin(:math.pi() / 4), 1.0e-12
+      assert y == 0.0 and z == 0.0
+    end
+
+    test "an axis and an angle is the same turn the same way round" do
+      {:ok, euler} =
+        Spec.resolve_orientation(
+          %{type: Types.Orientation.euler(), euler: [0.0, 90.0, 0.0]},
+          true
+        )
+
+      {:ok, axisangle} =
+        Spec.resolve_orientation(
+          %{type: Types.Orientation.axisangle(), axisangle: [0.0, 1.0, 0.0, 90.0]},
+          true
+        )
+
+      assert Enum.all?(Enum.zip(euler, axisangle), fn {a, b} -> abs(a - b) < 1.0e-12 end)
+    end
+
+    test "the angles are radians unless degree says otherwise" do
+      orientation = %{type: Types.Orientation.euler(), euler: [:math.pi() / 2, 0.0, 0.0]}
+
+      assert {:ok, radians} = Spec.resolve_orientation(orientation)
+
+      assert {:ok, degrees} =
+               Spec.resolve_orientation(%{orientation | euler: [90.0, 0.0, 0.0]}, true)
+
+      assert Enum.all?(Enum.zip(radians, degrees), fn {a, b} -> abs(a - b) < 1.0e-12 end)
+    end
+
+    test "a z axis of unit length is no turn at all" do
+      assert {:ok, quat} =
+               Spec.resolve_orientation(%{
+                 type: Types.Orientation.zaxis(),
+                 zaxis: [0.0, 0.0, 1.0]
+               })
+
+      assert quat == [1.0, 0.0, 0.0, 0.0]
+    end
+
+    test "an orientation of type quat names no alternative to resolve" do
+      assert {:ok, [1.0, 0.0, 0.0, 0.0]} == Spec.resolve_orientation(%{})
+    end
+
+    test "an axis of no length is MuJoCo's own answer" do
+      assert {:error, "axisangle too small"} ==
+               Spec.resolve_orientation(%{
+                 type: Types.Orientation.axisangle(),
+                 axisangle: [0.0, 0.0, 0.0, 90.0]
+               })
+    end
+
+    test "a sequence that is not x, y and z is MuJoCo's own answer" do
+      assert {:error, "euler sequence can only contain x, y, z, X, Y, Z"} ==
+               Spec.resolve_orientation(
+                 %{type: Types.Orientation.euler(), euler: [90.0, 0.0, 0.0]},
+                 true,
+                 "abc"
+               )
+    end
+
+    test "a sequence of another length than three axes is an argument error" do
+      assert_raise ArgumentError, ~r/three axes/, fn ->
+        Spec.resolve_orientation(%{}, false, "xy")
+      end
+    end
+
+    test "a name that is not a field of mjsOrientation is an argument error" do
+      assert_raise ArgumentError, "mjsOrientation has no field eulr", fn ->
+        Spec.resolve_orientation(%{eulr: [90.0, 0.0, 0.0]})
+      end
+    end
+
+    test "an axis array of another length is an argument error" do
+      assert_raise ArgumentError, "euler holds 3 numbers, not 2", fn ->
+        Spec.resolve_orientation(%{
+          type: Types.Orientation.euler(),
+          euler: [90.0, 0.0]
+        })
+      end
+    end
+  end
+
   # Attaches the child spec's frame into the spec's box body, which is how a
   # child spec becomes attached: `mjs_attach` takes a frame, and registers the
   # spec it came from.

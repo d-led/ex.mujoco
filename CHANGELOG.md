@@ -19,6 +19,18 @@ before. `ExMujoco.default_options/0` and `default_visual/0` are
 `docs/coverage.md` counts the fields of `mjModel` and `mjData` that stay out:
 the arenas, buffers and name storage MuJoCo points into.
 
+A struct a caller writes crosses the same way — the map read, with the fields
+the map names changed and MuJoCo's own defaults for the rest, and a name that
+is not a field of the struct refused as an `ArgumentError` rather than left
+alone. `ExMujoco.set_length_range/3` is `mj_setLengthRange`, its options a map
+of `mjLROpt`'s fields as `default_length_range_options/0` (`mj_defaultLROpt`)
+answers them; `ExMujoco.add_contact/2` is `mj_addContact`, its contact the map
+`ExMujoco.Data.contact/1` answers; `log_config/0` and `set_log_config/1` are
+`mju_getLogConfig` and `mju_setLogConfig`; `ExMujoco.Spec.resolve_orientation/3`
+is `mjs_resolveOrientation` and `default_orientation/0` is
+`mjs_defaultOrientation` — an orientation as MJCF's `alt` attributes spell it,
+resolved to the quaternion a frame's `quat` field takes.
+
 ## 0.4.0
 
 `ExMujoco.Spec` writes and reads the variable-length fields of a `mjSpec`: a

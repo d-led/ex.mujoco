@@ -246,6 +246,52 @@ defmodule ExMujoco.Spec do
   end
 
   @doc """
+  An orientation with nothing set — `mjs_defaultOrientation`.
+
+  A map of `mjsOrientation`'s fields: `type` (`ExMujoco.Types.Orientation`),
+  which of the four alternative specifiers counts, and `axisangle` (4 numbers),
+  `xyaxes` (6), `zaxis` (3) and `euler` (3). `resolve_orientation/3` takes a map
+  of the fields it sets and these for the rest.
+  """
+  @spec default_orientation() :: map()
+  def default_orientation do
+    Loader.ensure_compatible!()
+    Error.wrap(fn -> Native.default_orientation() end)
+  end
+
+  @doc """
+  The quaternion an orientation MJCF's `alt` attributes spell stands for —
+  `mjs_resolveOrientation`.
+
+  `orientation` names the fields it sets, from `default_orientation/0`; `degree`
+  says whether the angles are in degrees, and `sequence` is the three axes an
+  Euler orientation turns about — lower case for axes that move with the body,
+  upper case for fixed ones, as MJCF's `eulerseq` is. A quarter turn about x is
+
+      ExMujoco.Spec.resolve_orientation(
+        %{type: ExMujoco.Types.Orientation.euler(), euler: [90.0, 0.0, 0.0]},
+        true
+      )
+      # {:ok, [0.7071…, 0.7071…, 0.0, 0.0]}
+
+  Answers `{:ok, [w, x, y, z]}` — the quaternion a frame's `quat` field takes —
+  or `{:error, message}` with MuJoCo's own sentence when it cannot be resolved:
+  an axis of no length, or a sequence that is not x, y and z in either case.
+
+  An orientation of type `quat`, the type `default_orientation/0` gives, names
+  no alternative for MuJoCo to resolve and answers the identity quaternion.
+  """
+  @spec resolve_orientation(map() | Enumerable.t(), boolean(), String.t()) ::
+          {:ok, [float()]} | {:error, String.t()}
+  def resolve_orientation(orientation, degree \\ false, sequence \\ "xyz") do
+    Loader.ensure_compatible!()
+    fields = orientation_fields(orientation)
+    degree = if degree, do: 1, else: 0
+
+    Error.wrap(fn -> Native.resolve_orientation(fields, degree, sequence) end)
+  end
+
+  @doc """
   Sets fields of the spec's physics options — the `mjOption` struct.
 
   ```elixir
@@ -353,6 +399,21 @@ defmodule ExMujoco.Spec do
 
   defp field_name!(field) do
     raise ArgumentError, "a field name is an atom or a string, got: #{inspect(field)}"
+  end
+
+  # An orientation is named by its fields as atoms — the map
+  # `default_orientation/0` answers is the map `resolve_orientation/3` takes. A
+  # keyword list is that map, and a name that is not an atom is refused here
+  # rather than as a decode failure inside the NIF.
+  defp orientation_fields(orientation) do
+    Map.new(orientation, fn
+      {field, value} when is_atom(field) ->
+        {field, value}
+
+      {field, _value} ->
+        raise ArgumentError,
+              "the fields of an orientation are atoms, not #{inspect(field)}"
+    end)
   end
 
   defp single_or_list([value]), do: value

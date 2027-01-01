@@ -2711,4 +2711,19 @@ defmodule ExMujoco.Native do
   def default_option(), do: :erlang.nif_error(:nif_not_loaded)
 
   def default_visual(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def default_length_range(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def set_length_range(_argument1, _argument2, _argument3), do: :erlang.nif_error(:nif_not_loaded)
+
+  def add_contact(_argument1, _argument2), do: :erlang.nif_error(:nif_not_loaded)
+
+  def get_log_config(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def set_log_config(_argument1), do: :erlang.nif_error(:nif_not_loaded)
+
+  def default_orientation(), do: :erlang.nif_error(:nif_not_loaded)
+
+  def resolve_orientation(_argument1, _argument2, _argument3),
+    do: :erlang.nif_error(:nif_not_loaded)
 end

@@ -9,10 +9,15 @@
 #include "struct_maps.hpp"
 
 #include <cstdint>
+#include <cstring>
 #include <map>
+#include <stdexcept>
+#include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
+#include <mujoco/mjspecmacro.h>
 #include <mujoco/mjxmacro.h>
 
 #include "mj_call.hpp"
@@ -23,9 +28,10 @@ namespace {
 using Fields = std::map<fine::Atom, fine::Term>;
 
 // One number as a term: an integer for an integer field, a float for a float.
+// MuJoCo's `mjt*` enums are integers here, as they are everywhere else.
 template <typename T>
 fine::Term number_term(ErlNifEnv *env, const T &value) {
-  if constexpr (std::is_integral_v<T>) {
+  if constexpr (std::is_integral_v<T> || std::is_enum_v<T>) {
     return fine::Term(fine::encode(env, static_cast<int64_t>(value)));
   } else {
     return fine::Term(fine::encode(env, static_cast<double>(value)));
@@ -33,10 +39,13 @@ fine::Term number_term(ErlNifEnv *env, const T &value) {
 }
 
 // One field: a number, or a list of `Count` of them when the member is an
-// array — which is what the X-macro's extent says.
+// array — which is what the X-macro's extent says. A `char` array is text: the
+// path in `mjLogConfig.logfile`, ending where its NUL is.
 template <int Count, typename T>
 fine::Term value_term(ErlNifEnv *env, const T &value) {
-  if constexpr (std::is_array_v<T>) {
+  if constexpr (std::is_array_v<T> && std::is_same_v<std::remove_extent_t<T>, char>) {
+    return fine::Term(fine::encode(env, std::string(value)));
+  } else if constexpr (std::is_array_v<T>) {
     std::vector<ERL_NIF_TERM> terms;
     terms.reserve(static_cast<size_t>(Count));
 
@@ -120,7 +129,8 @@ Fields solver_fields(ErlNifEnv *env, const mjSolverStat &value) {
   return fields;
 }
 
-#undef MJCONTACT_FIELDS
+// `MJCONTACT_FIELDS` stays defined: `contact/1` below reads the same list the
+// other way, and the two must not drift apart.
 #undef MJTIMERSTAT_FIELDS
 #undef MJWARNINGSTAT_FIELDS
 #undef MJSOLVERSTAT_FIELDS
@@ -294,6 +304,304 @@ fine::Term default_visual(ErlNifEnv *env) {
 }
 FINE_NIF(default_visual, 0);
 
+// ------------------------------------------------- a struct the caller writes
+
+// The field lists of the structs a caller writes, expanded by the same `FIELD`
+// macro the maps above are built with: the field name and its extent, and the
+// type only the direction that needs it looks at.
+
+// mjLROpt, from `mjmodel.h`: what `mj_setLengthRange` is told about the
+// computation it is about to run.
+#define MJLROPT_FIELDS        \
+  FIELD(int, mode, 1)         \
+  FIELD(int, useexisting, 1)  \
+  FIELD(int, uselimit, 1)     \
+  FIELD(mjtNum, accel, 1)     \
+  FIELD(mjtNum, maxforce, 1)  \
+  FIELD(mjtNum, timeconst, 1) \
+  FIELD(mjtNum, timestep, 1)  \
+  FIELD(mjtNum, inttotal, 1)  \
+  FIELD(mjtNum, interval, 1)  \
+  FIELD(mjtNum, tolrange, 1)
+
+// mjsOrientation's fields are MuJoCo's own `MJSORIENTATION_FIELDS` from
+// `mjspecmacro.h`: the four ways MJCF spells a frame's orientation, of which
+// `type` names the one that counts.
+
+// mjLogConfig, from `mjtype.h`; `logfile` is a path, not a number.
+#define MJLOGCONFIG_FIELDS          \
+  FIELD(mjtBool, logto_console, 1)  \
+  FIELD(mjtBool, logto_file, 1)     \
+  FIELD(char, logfile, 1024)        \
+  FIELD(int, topics, 1)
+
+fine::Term length_range_option_map(ErlNifEnv *env, const mjLROpt &value) {
+  Fields fields;
+  MJLROPT_FIELDS
+  return fine::Term(fine::encode(env, fields));
+}
+
+fine::Term orientation_map(ErlNifEnv *env, const mjsOrientation &value) {
+  Fields fields;
+#define X(T, N, D) FIELD(T, N, D)
+#define XVEC(T, N, D) FIELD(T, N, D)
+  MJSORIENTATION_FIELDS
+#undef X
+#undef XVEC
+  return fine::Term(fine::encode(env, fields));
+}
+
+fine::Term log_config_map(ErlNifEnv *env, const mjLogConfig &value) {
+  Fields fields;
+  MJLOGCONFIG_FIELDS
+  return fine::Term(fine::encode(env, fields));
+}
+
+namespace {
+
+// A member the map gives a number for, or a list of them for: the field lists
+// above are read with `FIELD` building these calls, the way they build map
+// entries the other way round. The shapes are the ones those lists use — a
+// number, an array of them, text, an enum.
+
+template <typename T,
+          std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool>> * = nullptr>
+void decode_into(const FieldReader &fields, const char *name, T &dest) {
+  dest = static_cast<T>(fields.integer(name, static_cast<int>(dest)));
+}
+
+template <typename E, std::enable_if_t<std::is_enum_v<E>> * = nullptr>
+void decode_into(const FieldReader &fields, const char *name, E &dest) {
+  dest = static_cast<E>(fields.integer(name, static_cast<int>(dest)));
+}
+
+void decode_into(const FieldReader &fields, const char *name, double &dest) {
+  dest = fields.number(name, dest);
+}
+
+// A flag: `true` is the 1 `mjtBool` holds, and 0 is false.
+void decode_into(const FieldReader &fields, const char *name, bool &dest) {
+  dest = fields.integer(name, dest ? 1 : 0) != 0;
+}
+
+template <typename T, std::size_t Count,
+          std::enable_if_t<std::is_floating_point_v<T>> * = nullptr>
+void decode_into(const FieldReader &fields, const char *name, T (&dest)[Count]) {
+  const std::vector<double> numbers =
+      fields.numbers(name, std::vector<double>(dest, dest + Count));
+
+  for (std::size_t i = 0; i < Count; ++i) {
+    dest[i] = static_cast<T>(numbers[i]);
+  }
+}
+
+template <typename T, std::size_t Count,
+          std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, char>> * = nullptr>
+void decode_into(const FieldReader &fields, const char *name, T (&dest)[Count]) {
+  const std::vector<double> numbers =
+      fields.numbers(name, std::vector<double>(dest, dest + Count));
+
+  for (std::size_t i = 0; i < Count; ++i) {
+    dest[i] = static_cast<T>(numbers[i]);
+  }
+}
+
+template <std::size_t Count>
+void decode_into(const FieldReader &fields, const char *name, char (&dest)[Count]) {
+  fields.text(name, dest, Count);
+}
+
+}  // namespace
+
+const FieldValue *FieldReader::find(const char *name) const {
+  auto found = fields_.find(fine::Atom(std::string(name)));
+
+  if (found == fields_.end()) {
+    return nullptr;
+  }
+
+  read_.insert(name);
+  return &found->second;
+}
+
+int FieldReader::integer(const char *name, int current) const {
+  const FieldValue *value = find(name);
+
+  if (value == nullptr) {
+    return current;
+  }
+
+  if (const auto *integer = std::get_if<int64_t>(value)) {
+    return static_cast<int>(*integer);
+  }
+
+  // A flag a caller writes as `true` is the 1 MuJoCo's `mjtBool` holds.
+  if (const auto *flag = std::get_if<bool>(value)) {
+    return *flag ? 1 : 0;
+  }
+
+  throw std::invalid_argument(std::string(name) + " is an integer field");
+}
+
+double FieldReader::number(const char *name, double current) const {
+  const FieldValue *value = find(name);
+
+  if (value == nullptr) {
+    return current;
+  }
+
+  if (const auto *number = std::get_if<double>(value)) {
+    return *number;
+  }
+
+  // An integer for a float field is the float it equals: `accel: 20` is 20.0.
+  if (const auto *integer = std::get_if<int64_t>(value)) {
+    return static_cast<double>(*integer);
+  }
+
+  throw std::invalid_argument(std::string(name) + " is a float field");
+}
+
+std::vector<double> FieldReader::numbers(const char *name,
+                                         const std::vector<double> &current) const {
+  const FieldValue *value = find(name);
+
+  if (value == nullptr) {
+    return current;
+  }
+
+  const auto *list = std::get_if<std::vector<FieldNumber>>(value);
+
+  if (list == nullptr) {
+    throw std::invalid_argument(std::string(name) + " is an array of numbers");
+  }
+
+  if (list->size() != current.size()) {
+    throw std::invalid_argument(std::string(name) + " holds " +
+                                std::to_string(current.size()) + " numbers, not " +
+                                std::to_string(list->size()));
+  }
+
+  std::vector<double> numbers;
+  numbers.reserve(list->size());
+
+  for (const FieldNumber &number : *list) {
+    if (const auto *real = std::get_if<double>(&number)) {
+      numbers.push_back(*real);
+    } else {
+      numbers.push_back(static_cast<double>(std::get<int64_t>(number)));
+    }
+  }
+
+  return numbers;
+}
+
+void FieldReader::text(const char *name, char *dest, std::size_t count) const {
+  const FieldValue *value = find(name);
+
+  if (value == nullptr) {
+    return;
+  }
+
+  const auto *text = std::get_if<std::string>(value);
+
+  if (text == nullptr) {
+    throw std::invalid_argument(std::string(name) + " is a text field");
+  }
+
+  if (text->size() >= count) {
+    throw std::invalid_argument(std::string(name) + " holds at most " +
+                                std::to_string(count - 1) + " characters");
+  }
+
+  std::memcpy(dest, text->data(), text->size());
+  dest[text->size()] = '\0';
+}
+
+void FieldReader::refuse_unknown(const char *structure) const {
+  for (const auto &field : fields_) {
+    const std::string &name = field.first.to_string();
+
+    if (read_.count(name) == 0) {
+      throw std::invalid_argument(std::string(structure) + " has no field " + name);
+    }
+  }
+}
+
+// ---- the structs a caller writes, from the fields its map names
+
+// From here on the field lists are expanded with `FIELD` building the decode
+// calls rather than the map entries it built above.
 #undef FIELD
+
+mjLROpt length_range_option(const FieldMap &fields) {
+  mjLROpt value;
+  ::mj_defaultLROpt(&value);
+
+  FieldReader reader(fields);
+#define FIELD(T, N, D) decode_into(reader, #N, value.N);
+  MJLROPT_FIELDS
+#undef FIELD
+  reader.refuse_unknown("mjLROpt");
+
+  return value;
+}
+
+mjsOrientation orientation(const FieldMap &fields) {
+  mjsOrientation value;
+  ::mjs_defaultOrientation(&value);
+
+  FieldReader reader(fields);
+#define FIELD(T, N, D) decode_into(reader, #N, value.N);
+#define X(T, N, D) FIELD(T, N, D)
+#define XVEC(T, N, D) FIELD(T, N, D)
+  MJSORIENTATION_FIELDS
+#undef X
+#undef XVEC
+#undef FIELD
+  reader.refuse_unknown("mjsOrientation");
+
+  return value;
+}
+
+mjLogConfig log_config(const FieldMap &fields) {
+  mjLogConfig value;
+  exmujoco::call([&] { value = ::mju_getLogConfig(); });
+
+  FieldReader reader(fields);
+#define FIELD(T, N, D) decode_into(reader, #N, value.N);
+  MJLOGCONFIG_FIELDS
+#undef FIELD
+  reader.refuse_unknown("mjLogConfig");
+
+  return value;
+}
+
+mjContact contact(const FieldMap &fields) {
+  mjContact value;
+  std::memset(&value, 0, sizeof value);
+
+  FieldReader reader(fields);
+#define FIELD(T, N, D) decode_into(reader, #N, value.N);
+  MJCONTACT_FIELDS
+#undef FIELD
+  reader.refuse_unknown("mjContact");
+
+  return value;
+}
+
+// `mj_defaultLROpt` fills an `mjLROpt` the caller owns; as with the option and
+// the visualisation defaults, the fill is answered as a map of its fields.
+fine::Term default_length_range(ErlNifEnv *env) {
+  mjLROpt option;
+  exmujoco::call([&] { ::mj_defaultLROpt(&option); });
+  return length_range_option_map(env, option);
+}
+FINE_NIF(default_length_range, 0);
+
+#undef FIELD
+#undef MJLROPT_FIELDS
+#undef MJLOGCONFIG_FIELDS
+#undef MJCONTACT_FIELDS
 
 }  // namespace exmujoco

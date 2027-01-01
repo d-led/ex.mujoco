@@ -38,6 +38,7 @@
 #include "exceptions.hpp"
 #include "handles.hpp"
 #include "mj_call.hpp"
+#include "struct_maps.hpp"
 
 FINE_RESOURCE(exmujoco::Spec);
 
@@ -977,5 +978,53 @@ fine::Term spec_timer(ErlNifEnv *env, fine::ResourcePtr<Spec> spec) {
                                sizeof(double) * mjNCTIMER);
 }
 FINE_NIF(spec_timer, 0);
+
+// ---------------------------------------------------------------- orientations
+
+// `mjs_defaultOrientation`: an `mjsOrientation` with nothing set, as
+// `ExMujoco.Spec.default_orientation/0` answers it and `resolve_orientation/3`
+// takes its fields from.
+fine::Term default_orientation(ErlNifEnv *env) {
+  mjsOrientation orientation;
+  ::mjs_defaultOrientation(&orientation);
+  return exmujoco::orientation_map(env, orientation);
+}
+FINE_NIF(default_orientation, 0);
+
+// `mjs_resolveOrientation`: an orientation as MJCF's `alt` attributes spell it,
+// resolved to the quaternion a frame's `quat` holds. MuJoCo answers the
+// sentence saying why it cannot be resolved, and nothing when it can.
+fine::Term resolve_orientation(ErlNifEnv *env, exmujoco::FieldMap fields,
+                               int64_t degree, std::string sequence) {
+  return exmujoco::argument_errors(env, [&] {
+    // MuJoCo reads `sequence[0]`, `[1]` and `[2]` and knows no other length; a
+    // shorter string would be read past its end.
+    if (sequence.size() != 3u) {
+      throw std::invalid_argument("the euler sequence is three axes, e.g. \"xyz\": " +
+                                  sequence);
+    }
+
+    const mjsOrientation orientation = exmujoco::orientation(fields);
+
+    // MuJoCo sets the quaternion for the four alternative types only: an
+    // orientation of type `quat` (0) leaves it as it was, and what is here is
+    // the identity.
+    double quat[4] = {1, 0, 0, 0};
+
+    const char *error = exmujoco::call([&] {
+      return ::mjs_resolveOrientation(quat, static_cast<mjtByte>(degree),
+                                      sequence.c_str(), &orientation);
+    });
+
+    if (error != nullptr) {
+      return fine::Term(fine::encode(
+          env, std::make_tuple(fine::Atom("error"), std::string(error))));
+    }
+
+    return fine::Term(fine::encode(
+        env, std::make_tuple(fine::Atom("ok"), std::vector<double>(quat, quat + 4))));
+  });
+}
+FINE_NIF(resolve_orientation, 0);
 
 }  // namespace

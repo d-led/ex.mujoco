@@ -621,6 +621,72 @@ fine::Term renderer_render(ErlNifEnv *env, fine::ResourcePtr<exmujoco::Renderer>
 }
 FINE_NIF(renderer_render, 0);
 
+// ------------------------------------------------- a struct the caller writes
+
+// `mj_setLengthRange` computes one actuator's length range and writes it into
+// the model — the one call here that changes a compiled model — resetting and
+// stepping `d` while it measures. `index` is a single actuator: MuJoCo has no
+// "all of them" to name, so a caller that wants every actuator loops.
+// `options` names the `mjLROpt` fields that differ from `mj_defaultLROpt`.
+//
+// MuJoCo answers 1 when the range was set (including when the options said to
+// skip this actuator) and 0 with a sentence in `error` when the simulation
+// could not run; an index that is not an actuator is an error, not a 0.
+std::tuple<int64_t, std::string> set_length_range(ErlNifEnv *env,
+                                                 fine::ResourcePtr<Data> handle,
+                                                 int64_t index,
+                                                 exmujoco::FieldMap options) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjLROpt option = exmujoco::length_range_option(options);
+
+    char error[200] = {0};
+
+    int result = exmujoco::call([&] {
+      return ::mj_setLengthRange(handle->model->model, handle->data,
+                                 static_cast<int>(index), &option, error,
+                                 static_cast<int>(sizeof error));
+    });
+
+    return std::make_tuple(static_cast<int64_t>(result), std::string(error));
+  });
+}
+FINE_NIF(set_length_range, 0);
+
+// `mj_addContact` copies one contact into the data's contact list, answering 0
+// when it did and 1 when the arena had no room. The contact is a map of
+// mjContact's fields — the shape `ExMujoco.Data.contact/1` answers.
+int64_t add_contact(ErlNifEnv *env, fine::ResourcePtr<Data> handle,
+                    exmujoco::FieldMap fields) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjContact con = exmujoco::contact(fields);
+
+    return static_cast<int64_t>(exmujoco::call(
+        [&] { return ::mj_addContact(handle->model->model, handle->data, &con); }));
+  });
+}
+FINE_NIF(add_contact, 0);
+
+// ----------------------------------------------------------------- log config
+
+// `mju_getLogConfig`: what MuJoCo's own log handler is set to write, and where.
+fine::Term get_log_config(ErlNifEnv *env) {
+  mjLogConfig config;
+  exmujoco::call([&] { config = ::mju_getLogConfig(); });
+  return exmujoco::log_config_map(env, config);
+}
+FINE_NIF(get_log_config, 0);
+
+// `mju_setLogConfig`: the same, with the fields the caller names changed. It is
+// MuJoCo's global, not a model's: it holds for every model on the node.
+fine::Atom set_log_config(ErlNifEnv *env, exmujoco::FieldMap fields) {
+  return exmujoco::argument_errors(env, [&] {
+    const mjLogConfig config = exmujoco::log_config(fields);
+    exmujoco::call([&] { ::mju_setLogConfig(config); });
+    return exmujoco::ok();
+  });
+}
+FINE_NIF(set_log_config, 0);
+
 }  // namespace
 
 // ---------------------------------------------------------------------- versions
